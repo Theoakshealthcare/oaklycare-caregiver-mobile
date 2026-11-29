@@ -19,11 +19,14 @@ export const RELATIONS = same(["Myself", "My Mother", "My Father", "My Husband",
 /** The value that opens a typed answer under the dropdown. */
 export const OTHER = "Other";
 
-/** "What Assistance Do You Need?" */
+/** The condition that stands alone: ticking it clears the others, ticking another clears it. */
+export const NONE = "None";
+
+/** "What Assistance Do You Need?" (tick any number; the ticked ones are sent joined with ", ") */
 export const ASSISTANCE = same(["Walking assistance", "Wound dressing", "Personal care", "Medication assistance", "Post-surgery care", "Elderly care", OTHER]);
 
-/** "Do You Have Any Common Conditions?" (optional) */
-export const CONDITIONS = same(["None", "Hypertension", "Diabetes", "Arthritis", "Stroke recovery", "Dementia", "Heart condition", OTHER]);
+/** "Do You Have Any Common Conditions?" (optional; tick any number, "None" stands alone) */
+export const CONDITIONS = same([NONE, "Hypertension", "Diabetes", "Arthritis", "Stroke recovery", "Dementia", "Heart condition", OTHER]);
 
 /** The 36 states and the Federal Capital Territory (the same list the caregiver app falls back to). */
 export const STATES = same([

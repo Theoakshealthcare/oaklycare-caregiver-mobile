@@ -105,7 +105,7 @@ const BookingStep2: React.FC = () => {
       <Select label="Gender" required placeholder="Select" options={GENDERS} value={draft.genderPreference} onChange={(v) => patch({ genderPreference: v })} />
       <Input
         label="Notes for the caregiver (optional)"
-        placeholder="Anything the nurse should know"
+        placeholder="Any note the care provider should note?"
         value={draft.instructions}
         onChangeText={(v) => patch({ instructions: v })}
         multiline

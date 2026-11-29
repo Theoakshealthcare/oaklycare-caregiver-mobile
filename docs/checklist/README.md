@@ -351,3 +351,10 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [ ] **Not seen:** Android, a real phone, a real notification tap (Jest only)
 - [ ] Merge after the owner's "merge #N" with CI green; backend #81 is already on `develop`
 
+## Patient booking form: owner's phone-test feedback (2026-11-29)
+- [x] "What Assistance Do You Need?" multi-select (chips, count, checkable rows, Done); "Common Conditions" multi-select with exclusive "None"; "Other" keeps its typed answer; sent joined with ", " (branch `feature/patient-booking-form`, [SOP](../sop/2026-11-29-patient-booking-form-feedback.md); Jest, tsc, lint)
+- [x] Summary: one "Booking fee" (service + platform fee) and "Total" replace "Estimated Cost" / "Service fee" / "Platform fee" (presentation only, backend pricing untouched); notes placeholder "Any note the care provider should note?"
+- [ ] **Visual pass pending** (simulator not run for this change); not seen on Android or a phone
+- [ ] Owner decisions: "Live-in" duration (length per day, price per day or week, caregiver payout) and which services beyond Nurse to offer; see the SOP's follow-ups and the session notes
+- [ ] Remaining "Platform fee" wording to decide: WhatsApp quote copy, admin booking detail
+

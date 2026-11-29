@@ -36,6 +36,12 @@ const press = (name: string | RegExp) => fireEvent.press(screen.getByRole("butto
 const pick = (name: string) => fireEvent.press(screen.getByRole("radio", { name }));
 const tab = (name: string) => fireEvent.press(screen.getByRole("tab", { name }));
 const type = (label: string, value: string) => fireEvent.changeText(screen.getByLabelText(label), value);
+/** A multi-select: open it, tick each choice, press Done. */
+const tickAll = async (label: string, options: string[]) => {
+  await press(label);
+  for (const option of options) await fireEvent.press(screen.getByRole("checkbox", { name: option }));
+  await press(/^Done/);
+};
 const choose = async (label: string, option: string) => {
   await press(label);
   await press(option);
@@ -306,8 +312,8 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       await press("Start Booking");
       await screen.findByText("Book your Appointments in 2 steps");
       await choose("Who are you Booking for ?", "My Mother");
-      await choose("What Assistance Do You Need?", "Walking assistance");
-      await choose("Do You Have Any Common Conditions?", "Hypertension");
+      await tickAll("What Assistance Do You Need?", ["Wound dressing", "Walking assistance"]);
+      await tickAll("Do You Have Any Common Conditions?", ["Diabetes", "Hypertension"]);
       await press("Select Preferred Date and Time");
       await press("Next month");
       await press(/^\w+ 15$/);
@@ -469,16 +475,25 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       expect(await screen.findByText("Booking Summary")).toBeTruthy();
       // Figma's summary: the answers under their questions, section headings, and the cost in its own bar.
       expect(screen.getByText("Kindly confirm your appointment details")).toBeTruthy();
-      for (const heading of ["Where do you need Care ?", "Contact Details", "Preference", "Service Fee"]) expect(screen.getByText(heading)).toBeTruthy();
+      for (const heading of ["Where do you need Care ?", "Contact Details", "Preference"]) expect(screen.getByText(heading)).toBeTruthy();
       expect(screen.getByText("My Mother")).toBeTruthy();
       expect(screen.getByText("1 hour 30 minutes")).toBeTruthy();
       expect(screen.getByText(/^\w+ 15th 8:00 pm$/)).toBeTruthy();
       expect(screen.getByText("ada.placeholder@example.com")).toBeTruthy();
-      expect(screen.getByText("Estimated Cost")).toBeTruthy();
+      // Several choices read as one line each, in the list's order, however they were ticked.
+      expect(screen.getByText("Walking assistance, Wound dressing")).toBeTruthy();
+      expect(screen.getByText("Hypertension, Diabetes")).toBeTruthy();
+      // One "Booking fee" (service + platform together) and the "Total"; the old lines are gone.
+      expect(screen.getByRole("header", { name: "Booking fee" })).toBeTruthy();
+      expect(screen.getByText("Total")).toBeTruthy();
+      expect(screen.queryByText("Estimated Cost")).toBeNull();
+      expect(screen.queryByText("Platform fee")).toBeNull();
+      expect(screen.queryByText("Service fee")).toBeNull();
       // The price is the preview's, never computed here (90 minutes of anything on the device would not give 55,000).
-      expect(await screen.findByText("₦55,000")).toBeTruthy();
-      expect(screen.getByText("₦50,000")).toBeTruthy();
-      expect(screen.getByText("₦5,000")).toBeTruthy();
+      // The booking fee (50,000 + 5,000) and the total both read 55,000.
+      await waitFor(() => expect(screen.getAllByText("₦55,000")).toHaveLength(2));
+      expect(screen.queryByText("₦50,000")).toBeNull();
+      expect(screen.queryByText("₦5,000")).toBeNull();
       expect(screen.getByText("Gate code 4")).toBeTruthy();
       expect(calls.find((c) => c.path.endsWith("/booking/preview"))?.body).toEqual({
         service_type: "nurse",
@@ -495,9 +510,9 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       const body = calls.find((c) => c.path.endsWith("/booking/create"))?.body as Record<string, unknown>;
       expect(body).toMatchObject({
         service_type: "nurse",
-        assistance_type: "Walking assistance",
+        assistance_type: "Walking assistance, Wound dressing",
         duration_minutes: 90,
-        condition: "Hypertension",
+        condition: "Hypertension, Diabetes",
         patient_address: "12 Sample Street",
         patient_city: "Ikeja",
         patient_state: "Lagos",
@@ -542,9 +557,39 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       expect(screen.getByRole("button", { name: "24 hours" })).toBeTruthy();
       expect(screen.queryByRole("button", { name: "30 minutes" })).toBeNull();
       await press("Close");
-      await choose("What Assistance Do You Need?", "Other");
+      await tickAll("What Assistance Do You Need?", ["Other"]);
       await press("Save & Continue");
       expect(screen.getByText("Type the help that is needed")).toBeTruthy();
+      view.unmount();
+    });
+
+    it("step 1 takes several kinds of help and several conditions: 'None' is exclusive, each ticked 'Other' needs its typed answer, conditions stay optional", async () => {
+      const { view } = await renderSignedIn({ [SERVICES]: services });
+      await press("Start Booking");
+      await screen.findByText("Book your Appointments in 2 steps");
+      await waitFor(() => expect(screen.getByRole("button", { name: "What Services are you Booking ?" }).props.accessibilityValue.text).toBe("Nurse visit"));
+      const value = (label: string) => screen.getByRole("button", { name: label }).props.accessibilityValue.text;
+
+      await tickAll("What Assistance Do You Need?", ["Personal care", "Walking assistance"]);
+      expect(value("What Assistance Do You Need?")).toBe("2 selected: Walking assistance, Personal care");
+
+      await press("Do You Have Any Common Conditions?");
+      await fireEvent.press(screen.getByRole("checkbox", { name: "Diabetes" }));
+      await fireEvent.press(screen.getByRole("checkbox", { name: "Hypertension" }));
+      await fireEvent.press(screen.getByRole("checkbox", { name: "None" }));
+      expect(value("Do You Have Any Common Conditions?")).toBe("1 selected: None");
+      await fireEvent.press(screen.getByRole("checkbox", { name: "Diabetes" }));
+      await fireEvent.press(screen.getByRole("checkbox", { name: "Other" }));
+      expect(value("Do You Have Any Common Conditions?")).toBe("2 selected: Diabetes, Other");
+      await press(/^Done/);
+
+      // The typed answers of both lists are asked for before step 1 goes on.
+      await press("Save & Continue");
+      expect(screen.getByText("Type the condition")).toBeTruthy();
+      expect(screen.queryByText("Type the help that is needed")).toBeNull();
+      expect(useBookingDraft.getState().draft).toMatchObject({ assistance: ["Walking assistance", "Personal care"], condition: ["Diabetes", "Other"] });
+      await type("Describe the condition", "Asthma");
+      expect(screen.queryByText("Type the condition")).toBeNull();
       view.unmount();
     });
 
@@ -563,6 +608,8 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       await screen.findByText("Where do you need Care ?");
       expect(screen.getByLabelText("Email Address").props.value).toBe("ada.placeholder@example.com");
       expect(screen.getByLabelText("Phone Number").props.value).toBe("+234"); // the account has no phone yet: only the prefix shows
+      expect(screen.getByPlaceholderText("Any note the care provider should note?")).toBeTruthy();
+      expect(screen.queryByPlaceholderText("Anything the nurse should know")).toBeNull();
       await type("Email Address", "not-an-email");
       await press("Save & Continue");
       expect(screen.getByText("State is required")).toBeTruthy();
@@ -608,7 +655,7 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       await press("Use my current location");
       await screen.findByText("Location saved");
       await press("Save & Continue");
-      await screen.findByText("₦55,000");
+      await screen.findAllByText("₦55,000");
       await press("Proceed to Payment");
       await makePayment();
 
@@ -636,7 +683,7 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       await press("Use my current location");
       await screen.findByText("Location saved");
       await press("Save & Continue");
-      await screen.findByText("₦55,000");
+      await screen.findAllByText("₦55,000");
       await press("Proceed to Payment");
       await makePayment();
 
@@ -659,7 +706,7 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       await press("Use my current location");
       await screen.findByText("Location saved");
       await press("Save & Continue");
-      await screen.findByText("₦55,000");
+      await screen.findAllByText("₦55,000");
       await press("Proceed to Payment");
       await makePayment();
 
@@ -686,7 +733,7 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       await press("Use my current location");
       await screen.findByText("Location saved");
       await press("Save & Continue");
-      await screen.findByText("₦55,000");
+      await screen.findAllByText("₦55,000");
       await press("Proceed to Payment");
       await makePayment();
       expect(await screen.findByText(/We could not start the payment/)).toBeTruthy();
@@ -708,7 +755,7 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
         await press("Use my current location");
         await screen.findByText("Location saved");
         await press("Save & Continue");
-        await screen.findByText("₦55,000");
+        await screen.findAllByText("₦55,000");
         await press("Proceed to Payment");
         await screen.findByText("Payment Details");
         return rendered;
