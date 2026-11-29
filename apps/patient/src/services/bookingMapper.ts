@@ -1,6 +1,6 @@
 import type { Schemas } from "@oakly/api-client";
 
-import { conditionText, helpNeeded, type BookableService, type Booking, type BookingDraft, type BookingQuote, type CancelResult, type CancelTerms, type Refund } from "@/src/domain/booking";
+import { conditionText, helpNeeded, type BookableService, type Booking, type BookingDraft, type BookingQuote, type CancelResult, type CancelTerms, type Refund, type ReschedulePrice, type RescheduleResult, type RescheduleTerms } from "@/src/domain/booking";
 import { utcIso } from "@/src/domain/dates";
 import { firstNameOf } from "@/src/domain/names";
 import type { PaymentChannel } from "@/src/domain/paymentMethods";
@@ -47,6 +47,10 @@ export function toBooking(b: BookingResponse): Booking {
     refund: refundOf(b.refund),
     chatOpen: b.chat_open ?? null,
     chatClosesAt: b.chat_closes_at ? utcIso(b.chat_closes_at) : null,
+    reschedule:
+      typeof b.reschedule_count === "number" && typeof b.reschedules_left === "number" && typeof b.can_reschedule === "boolean"
+        ? { count: b.reschedule_count, left: b.reschedules_left, canReschedule: b.can_reschedule }
+        : null,
   };
 }
 
@@ -148,5 +152,52 @@ export function toCancelResult(r: Schemas["CancelBookingResponse"]): CancelResul
     refundableAmount: r.refundable_amount,
     refundQueued: r.refund_queued,
     refund: refundOf(r.refund),
+  };
+}
+
+export function toReschedulePrice(p: Schemas["_Price"]): ReschedulePrice {
+  return {
+    paidAmount: p.paid_amount,
+    paidAmountKobo: p.paid_amount_kobo,
+    newAmount: p.new_amount,
+    newAmountKobo: p.new_amount_kobo,
+    handling: p.handling === "credit_due" ? "credit_due" : "none",
+    creditAmount: p.credit_amount,
+    creditKobo: p.credit_kobo,
+  };
+}
+
+export function toRescheduleTerms(t: Schemas["RescheduleTermsResponse"]): RescheduleTerms {
+  return {
+    bookingId: t.booking_id,
+    canReschedule: t.can_reschedule,
+    reason: t.reason ?? null,
+    message: t.message ?? null,
+    currentScheduledAt: utcIso(t.current_scheduled_date),
+    freeHours: t.free_hours,
+    reschedulesUsed: t.reschedules_used,
+    reschedulesAllowed: t.reschedules_allowed,
+    reschedulesLeft: t.reschedules_left,
+    earliestNewTime: utcIso(t.earliest_new_time),
+    latestNewTime: utcIso(t.latest_new_time),
+    caregiverAssigned: t.caregiver_assigned,
+    price: t.price ? toReschedulePrice(t.price) : null,
+    newTimeOk: t.new_time_ok ?? null,
+    newTimeReason: t.new_time_reason ?? null,
+    newTimeMessage: t.new_time_message ?? null,
+  };
+}
+
+export function toRescheduleResult(r: Schemas["RescheduleResponse"]): RescheduleResult {
+  return {
+    bookingId: r.booking_id,
+    alreadyRescheduled: r.already_rescheduled,
+    previousScheduledAt: utcIso(r.previous_scheduled_date),
+    scheduledAt: utcIso(r.scheduled_date),
+    reschedulesUsed: r.reschedules_used,
+    reschedulesLeft: r.reschedules_left,
+    caregiverReleased: r.caregiver_released,
+    dispatchState: r.dispatch_state === "dispatching" || r.dispatch_state === "matched" || r.dispatch_state === "unmatched" ? r.dispatch_state : null,
+    price: toReschedulePrice(r.price),
   };
 }

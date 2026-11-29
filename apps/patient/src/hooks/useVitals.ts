@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { toCreateBody, toInsights, toReading, type VitalInput, type VitalReading } from "@/src/domain/vitals";
+import { toInsights, toReading, type VitalReading } from "@/src/domain/vitals";
 import { vitalsService } from "@/src/services/vitals.service";
 
 import { useMe } from "./queries";
@@ -58,21 +58,5 @@ export function useDownloadVitals() {
       if (!patientId) throw new Error("Your profile is not ready yet.");
       return vitalsService.downloadCsv(patientId);
     },
-  });
-}
-
-export function useAddVital() {
-  const client = useQueryClient();
-  const me = useMe();
-  return useMutation({
-    // Glucose can send up to three readings at once (one per box): in order, stopping at the first the server refuses.
-    mutationFn: async (inputs: VitalInput[]) => {
-      const patientId = me.data?.patient?.id;
-      const userId = me.data?.id;
-      if (!patientId || !userId) throw new Error("Your profile is not ready yet.");
-      for (const input of inputs) await vitalsService.create(toCreateBody(input, { patientId, userId }));
-    },
-    // Also after a failure: a reading saved before the refusal is on record.
-    onSettled: () => client.invalidateQueries({ queryKey: vitalKeys.all }),
   });
 }

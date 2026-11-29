@@ -13,6 +13,8 @@ import {
   MASKED_PATIENT,
   makeActionResult,
   makeDetail,
+  RESCHEDULE_ROW,
+  TWO_RESCHEDULES,
 } from "@/test/booking-fixtures";
 import { SHORT_VISIT } from "@/test/earning-fixtures";
 import { jsonResponse, stubFetch, withAuth } from "@/test/helpers";
@@ -133,6 +135,74 @@ describe("BookingView", () => {
     render(withAuth(["bookings.read"], <BookingView id={BOOKING_ID} />));
     await screen.findByRole("heading", { level: 1 });
     expect(card("Address").getByText(/Held: this WhatsApp booking's map pin is a city-centre placeholder/)).toBeInTheDocument();
+  });
+
+  describe("reschedule history", () => {
+    it("shows nothing for a visit that was never rescheduled", async () => {
+      stubFetch({ [`GET ${PATH}`]: () => jsonResponse(makeDetail()) });
+      render(withAuth(["bookings.read"], <BookingView id={BOOKING_ID} />));
+      await screen.findByRole("heading", { level: 1 });
+      expect(screen.queryByRole("heading", { level: 2, name: "Reschedules" })).not.toBeInTheDocument();
+    });
+
+    it("shows the row (backend capture 024): old and new time, quoted price, credit, who and state, and what is owed before the visit is completed", async () => {
+      stubFetch({
+        [`GET ${PATH}`]: () => jsonResponse(makeDetail({ reschedule_count: 1, reschedule_credit_due_kobo: 600000, reschedules: [RESCHEDULE_ROW] })),
+      });
+      render(withAuth(["bookings.read"], <BookingView id={BOOKING_ID} />));
+      await screen.findByRole("heading", { level: 1 });
+      const history = card("Reschedules");
+      expect(history.getByText("Rescheduled 1 time by the patient, free of charge.")).toBeInTheDocument();
+      const row = within(history.getByRole("table", { name: "Reschedule history" }).querySelector("tbody tr") as HTMLElement);
+      expect(row.getByText("25 Nov 2026, 23:23 WAT")).toBeInTheDocument(); // when
+      expect(row.getByText("Patient")).toBeInTheDocument();
+      expect(row.getByText("28 Nov 2026, 01:23 WAT")).toBeInTheDocument(); // old time
+      expect(row.getByText("28 Nov 2026, 23:23 WAT")).toBeInTheDocument(); // new time
+      expect(row.getByText("₦44,000 (paid ₦50,000, ₦6,000 less)")).toBeInTheDocument();
+      expect(row.getByText("₦6,000")).toBeInTheDocument();
+      expect(row.getByText("None assigned")).toBeInTheDocument();
+      expect(row.getByText("Current")).toBeInTheDocument();
+      expect(history.getByText(/₦6,000 will be owed to the family for the lower price at the new time/)).toBeInTheDocument();
+      expect(history.queryByRole("link", { name: "Open the refund queue" })).not.toBeInTheDocument(); // nothing is queued before completion
+    });
+
+    it("after completion (backend capture 026) says the amount is a pending refund and links to the refund queue; the price card names the reason", async () => {
+      const base = makeDetail().payment;
+      stubFetch({
+        [`GET ${PATH}`]: () =>
+          jsonResponse(
+            makeDetail({
+              status: "completed",
+              reschedule_count: 1,
+              reschedule_credit_due_kobo: 600000,
+              reschedules: [RESCHEDULE_ROW],
+              payment: { ...base, refund_required: true, refund_required_reason: "reschedule_price_difference", refund_amount_kobo: 600000 },
+            }),
+          ),
+      });
+      render(withAuth(["bookings.read"], <BookingView id={BOOKING_ID} />));
+      await screen.findByRole("heading", { level: 1 });
+      const history = card("Reschedules");
+      expect(history.getByText(/₦6,000 is owed to the family for the lower price at the new time. It is in the refund queue as a pending refund/)).toBeInTheDocument();
+      expect(history.getByRole("link", { name: "Open the refund queue" })).toHaveAttribute("href", "/queues/refunds");
+      expect(card("Price & payment").getByText(/Refund requested: ₦6,000 \(Reschedule price difference\)/)).toBeInTheDocument();
+    });
+
+    it("counts only the newest row's credit and marks the older row superseded (SYNTHETIC fixture)", async () => {
+      stubFetch({
+        [`GET ${PATH}`]: () => jsonResponse(makeDetail({ reschedule_count: 2, reschedule_credit_due_kobo: 100000, reschedules: TWO_RESCHEDULES })),
+      });
+      render(withAuth(["bookings.read"], <BookingView id={BOOKING_ID} />));
+      await screen.findByRole("heading", { level: 1 });
+      const history = card("Reschedules");
+      expect(history.getByText("Rescheduled 2 times by the patient, free of charge.")).toBeInTheDocument();
+      expect(history.getByText("Superseded")).toBeInTheDocument();
+      expect(history.getByText("₦2,000, replaced by a later reschedule")).toBeInTheDocument();
+      expect(history.getByText("Current")).toBeInTheDocument();
+      expect(history.getByText("Released")).toBeInTheDocument();
+      expect(history.getByText(/₦1,000 will be owed/)).toBeInTheDocument();
+      expect(history.queryByText(/₦3,000/)).not.toBeInTheDocument(); // never the sum of the rows
+    });
   });
 
   it("shows a requested refund as requested, not refunded", async () => {

@@ -3,6 +3,12 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Patient app: read-only vitals and the booking location read (2026-11-29, branch `feature/patient-vitals-readonly-gps`)
+- [x] Vitals tab is read-only for the patient: no "+" or entry screen, a plain line that readings come from a caregiver's visit; badges, History, Download Report kept; the server refuses a patient's write (backend `#90`) ([SOP](../sop/2026-11-29-patient-vitals-read-only.md))
+- [x] Booking location: last known position at once, Balanced 10 s then Low 10 s, "Getting your location…", a plain message per failure, Open settings, Find this address never blocked ([SOP](../sop/2026-11-29-patient-booking-location-gps.md))
+- [ ] **Device check on the owner's Android phone** after the next build (steps in the location SOP); the real GPS cannot be tested in Jest or the simulator
+- [ ] Visual pass on the Vitals tab note and the location card (simulator was held by another session)
+
 ## Caregiver iOS dev loop
 - [x] iOS **Debug** build links and runs on the simulator with Metro hot reload; one script, `pnpm --filter oaklycare-caregiver-mobile ios:debug dev` (2026-11-07, branch `chore/ios-debug-build`, see docs/sop/2026-11-07-caregiver-ios-debug-build.md). A JS edit shows on the simulator in seconds without a rebuild; no Release workaround, no manual `React.framework` copy
 - [ ] Physical iPhone build and signing (this script is simulator only)
@@ -61,6 +67,10 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [x] One `+234` phone input (booking contact, Edit Profile phone and emergency phone); one shared pinned-button spacing; chat composer above the Android keyboard; visit location read back, "Find this address" with Confirm / Edit and stale-clear; payment return link `oaklypatient://payment-complete`; chat push tap opens the chat; branch `fix/patient-field-gaps` ([SOP](../sop/2026-11-25-patient-field-gaps.md)); **iOS simulator for the phone input, chat photo and keyboard, and the return link; Android, the Find-this-address flow and the button spacing not seen**
 - [ ] Owner: re-test on the Android phone (keyboard, spacing under Make Payment, return from Paystack, a booking for a parent's address)
 
+## Care alerts, admin console page (slice 1c, 2026-11-25)
+- [x] "Care alerts" under Queues (`support.inbox`): list with status, severity and type filters, counts, acknowledge and resolve with an optional note, detail view (clinical detail only from the one-alert route, audited); branch `feature/care-alerts-console`, stacked on #75; backend `feature/care-alerts` stacked on backend #84 ([SOP](../sop/2026-11-25-care-alerts-console.md)). **Vitest, tsc and ESLint only; not run in a browser against the backend**
+- [ ] Open-count badge on the nav item; family screen and WhatsApp delivery stay parked (owner)
+
 ## Caregiver remaining parity with Figma: care plans, chat, vitals, bookings, account (2026-11-24)
 - [x] Care plan system: hub (teal header, tabs, search and filter, template and plan cards), details accordions in Figma order, goals, medications (full-page add), tasks (dropdowns), notes, create form, success pages
 - [x] Chat header, booking card, stamps, quick replies, composer; AI Notetaker "I'm Listening" with the orb and "Voice to text" (voice notes on); calling stays off
@@ -75,7 +85,8 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 ## Patient app parity with Figma, slice 3: bookings (2026-11-24)
 - [x] Bookings list (provider photo, name, Track chip, month heading and week strip, Chat / Cancel / Booking Details pills), Booking Details sheet, cancel dialogs, Caregiver Details (stage cards, Track opens the phone's maps), chat restyle; branch `feat/patient-bookings-parity` ([SOP](../sop/2026-11-24-patient-bookings-parity.md)); **seen on the iOS simulator only, not Android or a real phone**
 - [ ] Deferred: "Enter Booking Code" (no backend claim endpoint), nurse note after a visit (no patient endpoint), in-app map (no maps key), "Booking Canceled from website"
-- [ ] Not built, stay off (owner rule): Reschedule, Change Care Provider, ratings, calls, AI notetaker, prescription / nutritionist / physio, provider list
+- [x] Reschedule moved INTO v1 on 2026-11-29: see "Patient reschedule" below
+- [ ] Not built, stay off (owner rule): Change Care Provider, ratings, calls, AI notetaker, prescription / nutritionist / physio, provider list
 - [ ] Owner decisions: first names only, no verified tick or TAG chip, refund to the original method (not wallet), chat header without "Active", seven-day week strip
 
 ## FallGuard v2.0 in the patient app (2026-11-29)
@@ -360,3 +371,11 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [ ] **Not seen:** Android, a real phone, a real notification tap (Jest only)
 - [ ] Merge after the owner's "merge #N" with CI green; backend #81 is already on `develop`
 
+## Patient reschedule: screens (2026-11-29)
+- [x] Patient app: **Reschedule** on the booking detail only when the server says so (`can_reschedule`), with the free reschedules left; reschedule dialog (`RescheduleBooking`): picker bounded by the server's window, price at the new time shown BEFORE confirming (lower price: "refunded after your visit"), caregiver-release notice, success state, every server error in plain words, `request_id` and a UTC `Z` time sent, `accepted_total_kobo` echoed ([SOP](../sop/2026-11-29-reschedule-screens.md); backend Theoakshealthcare/backend#87, #89)
+- [x] Patient app: when the option is not offered (inside the window, or the free reschedules used) the detail says "Need a different time?" and opens Contact support instead of failing
+- [x] Admin console: booking detail "Reschedules" card (old and new time, quoted price, credit for the newest row only, `superseded`, who, when) and the "refund required" note links to the refund queue
+- [x] Caregiver app: `booking_rescheduled` push (tap opens the bookings list, foreground refreshes home, schedule and notices), and the "Visit rescheduled" notice opens the bookings list, never a stale offer
+- [x] `packages/api-client` regenerated from backend `oakly/feature/booking-reschedule-fixes` (#89); **re-run `pnpm api:sync` from `develop` once #89 has merged** (the schema also moved for FallGuard v2, see the SOP)
+- [ ] **Not seen on a simulator or phone**: the calendar sheet, the dialogs and the push taps are covered by Jest only. A real device is needed for push delivery and the visual pass
+- [ ] Admin console has no form for the three reschedule settings (`reschedule_free_hours`, `reschedule_max_free`, `reschedule_max_days_ahead`); the backend `GET/PATCH /admin/booking-policy` carries them

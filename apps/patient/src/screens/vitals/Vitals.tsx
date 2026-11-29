@@ -19,14 +19,18 @@ import { useDownloadVitals, useVitalInsights, useVitalReadings } from "@/src/hoo
 import { useNav } from "@/src/navigation/Navigations";
 import { shareVitalsReport } from "@/src/services/vitalsReport";
 
+/** Under "No reading yet": readings come from a caregiver's visit, a patient never types one. */
+export const NO_READING_HINT = "Appears after a caregiver's visit";
+
 /** How many AI notes the home shows before "View all History". */
 const HOME_INSIGHTS = 2;
 
 /**
  * The Vitals home (Figma "Vital Digital"): the teal header with "Download Report", the six tiles with the latest reading, and
  * "History & Insights". Wearables, Heart Alerts and caregiver access requests are not in v1 (no device or endpoint), so the
- * "Connect to Wearable Device" link, the Wearable / Manual switch and those two sections are left out. Every reading is typed in
- * by hand, so each tile carries a "+" (beside the Normal / High / Low / Critical badge, which is the server's rating of the latest reading).
+ * "Connect to Wearable Device" link, the Wearable / Manual switch and those two sections are left out. The screen is READ-ONLY
+ * for the patient: readings are recorded by a caregiver in the caregiver app (the server refuses a patient's write with 403), so a
+ * tile shows the latest reading with the Normal / High / Low / Critical badge (the server's rating) and nothing to add.
  */
 const Vitals: React.FC = () => {
   const navigation = useNav();
@@ -82,6 +86,12 @@ const Vitals: React.FC = () => {
       </View>
       <KeyboardScrollView contentContainerStyle={styles.content}>
         {readings.isError ? <QueryError what="your vitals" error={readings.error} onRetry={() => void readings.refetch()} /> : null}
+        <View style={styles.note} testID="vitals-readonly-note">
+          <Icon name="information-circle-outline" size={20} color={theme.colors.primary} />
+          <Text variant="small" style={styles.noteText}>
+            Your caregiver records these readings during a visit. You can see and download them here.
+          </Text>
+        </View>
         <View style={styles.grid}>
           {VITALS.map((meta) => {
             const latest = readings.data?.find((r) => r.kind === meta.kind);
@@ -95,17 +105,7 @@ const Vitals: React.FC = () => {
               >
                 <View style={styles.tileTop}>
                   <Icon name={meta.icon} size={22} color={meta.tint} />
-                  <View style={styles.tileCorner}>
-                    <StatusBadge flag={latest?.flag} showMessage={false} testID={`vital-status-${meta.kind}`} />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Add ${meta.label} reading`}
-                      hitSlop={10}
-                      onPress={() => navigation.navigate("AddVital", { kind: meta.kind })}
-                    >
-                      <Icon name="add-circle-outline" size={24} color={theme.colors.primary} />
-                    </Pressable>
-                  </View>
+                  <StatusBadge flag={latest?.flag} showMessage={false} testID={`vital-status-${meta.kind}`} />
                 </View>
                 <Text weight="medium" style={styles.tileName}>
                   {meta.label}
@@ -124,7 +124,9 @@ const Vitals: React.FC = () => {
                     No reading yet
                   </Text>
                 )}
-                <Text variant="small">{latest ? formatUpdated(latest.recordedAt) : " "}</Text>
+                <Text variant="small" color={latest ? undefined : theme.colors.textLight}>
+                  {latest ? formatUpdated(latest.recordedAt) : NO_READING_HINT}
+                </Text>
                 <EmergencyLine flag={latest?.flag} testID={`vital-status-${meta.kind}-emergency`} />
               </Pressable>
             );
@@ -169,10 +171,11 @@ const styles = StyleSheet.create({
   download: { flexDirection: "row", alignItems: "center", gap: theme.spacing.xs + 2, paddingBottom: theme.spacing.xs },
   // Extra bottom room: the last row must clear the floating tab bar without scrolling past it.
   content: { padding: theme.spacing.lg, paddingBottom: theme.spacing.xxl * 2, gap: theme.spacing.md },
+  note: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing.sm, backgroundColor: theme.colors.primaryLight, borderRadius: theme.borderRadius.lg, padding: theme.spacing.md },
+  noteText: { flex: 1 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.md },
   tile: { width: "47%", flexGrow: 1, backgroundColor: theme.colors.primaryLight, borderRadius: theme.borderRadius.xl, padding: theme.spacing.md, gap: theme.spacing.xs },
   tileTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  tileCorner: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
   tileName: { marginTop: theme.spacing.xs },
   valueRow: { flexDirection: "row", alignItems: "baseline", gap: theme.spacing.xs + 2 },
   value: { fontSize: theme.sizes.heading, lineHeight: Math.round(theme.sizes.heading * 1.3) },
