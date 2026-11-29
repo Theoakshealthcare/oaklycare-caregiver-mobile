@@ -57,6 +57,7 @@ export function toBookableServices(body: Schemas["BookableServicesOut"]): Bookab
     minMinutes: s.min_minutes,
     stepMinutes: s.step_minutes,
     maxMinutes: s.max_minutes,
+    liveInMinutes: s.live_in_minutes ?? null,
   }));
 }
 

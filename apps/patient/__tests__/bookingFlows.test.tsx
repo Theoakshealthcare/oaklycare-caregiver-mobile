@@ -308,7 +308,7 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
     const services = () => ({ status: 200, body: capture("201-p-services-nurse-only").body });
 
     /** Step 1 the way a person fills it: dropdowns, the calendar sheet (next month, so the day is never past), Duration. */
-    async function fillStepOne() {
+    async function fillStepOne(duration = "1 hour 30 minutes") {
       await press("Start Booking");
       await screen.findByText("Book your Appointments in 2 steps");
       await choose("Who are you Booking for ?", "My Mother");
@@ -319,7 +319,7 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       await press(/^\w+ 15$/);
       await press("8:00 PM");
       await press("Done");
-      await choose("Duration", "1 hour 30 minutes");
+      await choose("Duration", duration);
     }
 
     describe("the visit location", () => {
@@ -443,8 +443,8 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       await press("Make Payment");
     }
 
-    async function fillTheForm() {
-      await fillStepOne();
+    async function fillTheForm(duration?: string) {
+      await fillStepOne(duration);
       await press("Save & Continue");
       await screen.findByText("Where do you need Care ?");
       await choose("State", "Lagos");
@@ -452,6 +452,57 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       await type("House Address", "12 Sample Street");
       await type("Phone Number", "+2348000000001");
     }
+
+    it("Live-in is the last choice under Duration, the summary names it, and the preview and create calls carry its length (the price is the server's)", async () => {
+      // The catalogue answer of the capture run plus the `live_in_minutes` field the backend now sends (live capture: backend docs/fe-captures/live-in).
+      const withLiveIn = () => {
+        const body = capture("201-p-services-nurse-only").body;
+        return { status: 200, body: { services: body.services.map((x: object) => ({ ...x, live_in_minutes: 1440 })) } };
+      };
+      const { view, calls } = await renderSignedIn({
+        [SERVICES]: withLiveIn,
+        [PREVIEW]: () => ({ status: 200, body: preview }),
+        [CREATE]: () => ({ status: 200, body: created() }),
+        [`GET /api/v1/booking/booking/${NEW_ID}`]: () => ({ status: 200, body: created() }),
+        [VERIFY]: () => ({ status: 200, body: paid() }),
+      });
+      await fillStepOne("Live-in (24 hours)");
+      await press("Duration");
+      const names = screen.getAllByRole("button").map((b) => b.props.accessibilityLabel ?? "");
+      expect(names.filter((n: string) => /24 hours/.test(n))).toEqual(["Live-in (24 hours)"]); // shown once, as Live-in, and last in the list
+      expect(names.indexOf("Live-in (24 hours)")).toBeGreaterThan(names.indexOf("23 hours 30 minutes"));
+      await press("Close");
+      await press("Save & Continue");
+      await screen.findByText("Where do you need Care ?");
+      await choose("State", "Lagos");
+      await type("City", "Ikeja");
+      await type("House Address", "12 Sample Street");
+      await type("Phone Number", "+2348000000001");
+      await press("Save & Continue");
+      await press("Use my current location");
+      await screen.findByText("Location saved");
+      await press("Save & Continue");
+      expect(await screen.findByText("Booking Summary")).toBeTruthy();
+      expect(screen.getByText("Live-in (24 hours)")).toBeTruthy();
+      await screen.findAllByText("₦55,000");
+      expect(calls.find((c) => c.path.endsWith("/booking/preview"))?.body).toMatchObject({ duration_minutes: 1440 });
+      await press("Proceed to Payment");
+      await makePayment();
+      await waitFor(() => expect(calls.some((c) => c.path.endsWith("/booking/create"))).toBe(true));
+      expect(calls.find((c) => c.path.endsWith("/booking/create"))?.body).toMatchObject({ duration_minutes: 1440 });
+      view.unmount();
+    });
+
+    it("keeps the catalogue's own lengths and no Live-in when the server sends none", async () => {
+      const { view } = await renderSignedIn({ [SERVICES]: services });
+      await press("Start Booking");
+      await screen.findByText("Book your Appointments in 2 steps");
+      await waitFor(() => expect(screen.getByRole("button", { name: "What Services are you Booking ?" }).props.accessibilityValue.text).toBe("Nurse visit"));
+      await press("Duration");
+      expect(screen.getByRole("button", { name: "24 hours" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Live-in/ })).toBeNull();
+      view.unmount();
+    });
 
     it("needs the phone's location, sends it to the preview and the create call, and shows the backend's price", async () => {
       const { view, calls } = await renderSignedIn({

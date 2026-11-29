@@ -13,7 +13,7 @@ import {
 } from "../src/domain/booking";
 import { formatNaira } from "../src/domain/format";
 import { formatSlot, isPastDay, monthWeeks, ordinal, timeOptions, toLocalDate } from "../src/domain/slots";
-import { durationChoices, durationLabel } from "../src/domain/bookingChoices";
+import { durationChoices, durationLabel, durationText } from "../src/domain/bookingChoices";
 import { isEmail, passwordProblem } from "../src/domain/validation";
 import { readingText, validateEntry } from "../src/domain/vitals";
 import { digitsOnly } from "../src/components/ui/otp-input";
@@ -104,15 +104,32 @@ describe("domain helpers", () => {
   });
 
   it("builds the allowed visit lengths from the server's minimum, step and maximum, never from fixed numbers", () => {
-    expect(durationChoices({ minMinutes: 60, stepMinutes: 30, maxMinutes: 180 })).toEqual([
+    expect(durationChoices({ minMinutes: 60, stepMinutes: 30, maxMinutes: 180, liveInMinutes: null })).toEqual([
       { value: "60", label: "1 hour" },
       { value: "90", label: "1 hour 30 minutes" },
       { value: "120", label: "2 hours" },
       { value: "150", label: "2 hours 30 minutes" },
       { value: "180", label: "3 hours" },
     ]);
-    expect(durationChoices({ minMinutes: 30, stepMinutes: 30, maxMinutes: 60 }).map((c) => c.label)).toEqual(["30 minutes", "1 hour"]);
+    expect(durationChoices({ minMinutes: 30, stepMinutes: 30, maxMinutes: 60, liveInMinutes: null }).map((c) => c.label)).toEqual(["30 minutes", "1 hour"]);
     expect(durationLabel(1440)).toBe("24 hours");
+  });
+
+  it("adds Live-in last, above the maximum if need be, and shows an ordinary length that equals it only once", () => {
+    const above = durationChoices({ minMinutes: 60, stepMinutes: 60, maxMinutes: 180, liveInMinutes: 1440 });
+    expect(above.map((c) => c.label)).toEqual(["1 hour", "2 hours", "3 hours", "Live-in (24 hours)"]);
+    expect(above[above.length - 1].value).toBe("1440");
+    const inside = durationChoices({ minMinutes: 720, stepMinutes: 360, maxMinutes: 1440, liveInMinutes: 1440 });
+    expect(inside).toEqual([
+      { value: "720", label: "12 hours" },
+      { value: "1080", label: "18 hours" },
+      { value: "1440", label: "Live-in (24 hours)" },
+    ]);
+    // The length is the server's: 12 hours reads "Live-in (12 hours)".
+    expect(durationChoices({ minMinutes: 60, stepMinutes: 60, maxMinutes: 60, liveInMinutes: 720 }).pop()?.label).toBe("Live-in (12 hours)");
+    expect(durationText(1440, 1440)).toBe("Live-in (24 hours)");
+    expect(durationText(1440, null)).toBe("24 hours");
+    expect(durationText(90, 1440)).toBe("1 hour 30 minutes");
   });
 
   it("validates email and password the way the forms use them", () => {

@@ -53,9 +53,23 @@ export function durationLabel(minutes: number): string {
   return [hours, mins].filter(Boolean).join(" ");
 }
 
-/** Every length the service allows: `min`, `min + step`, ... up to `max` (read from the server, never hard-coded). */
-export function durationChoices(service: Pick<BookableService, "minMinutes" | "stepMinutes" | "maxMinutes">): Choice[] {
+/** "Live-in (24 hours)": the stay the server calls `live_in_minutes`; its length is the server's, never fixed here. */
+export const liveInLabel = (minutes: number) => `Live-in (${durationLabel(minutes)})`;
+
+/**
+ * Every length the service allows: `min`, `min + step`, ... up to `max` (read from the server, never hard-coded), then
+ * "Live-in" last when the server offers it. Live-in may sit above `max`; when it equals an ordinary length that length is
+ * shown once, as "Live-in".
+ */
+export function durationChoices(service: Pick<BookableService, "minMinutes" | "stepMinutes" | "maxMinutes" | "liveInMinutes">): Choice[] {
   const out: Choice[] = [];
-  for (let m = service.minMinutes; m <= service.maxMinutes && service.stepMinutes > 0; m += service.stepMinutes) out.push({ value: String(m), label: durationLabel(m) });
+  for (let m = service.minMinutes; m <= service.maxMinutes && service.stepMinutes > 0; m += service.stepMinutes) {
+    if (m !== service.liveInMinutes) out.push({ value: String(m), label: durationLabel(m) });
+  }
+  if (service.liveInMinutes) out.push({ value: String(service.liveInMinutes), label: liveInLabel(service.liveInMinutes) });
   return out;
 }
+
+/** The length as the summary words it: "Live-in (24 hours)" when it is the service's live-in length, else "1 hour 30 minutes". */
+export const durationText = (minutes: number, liveInMinutes: number | null | undefined): string =>
+  minutes === liveInMinutes ? liveInLabel(minutes) : durationLabel(minutes);

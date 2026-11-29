@@ -247,9 +247,15 @@ describe("mapping the real responses", () => {
 
   it("reads the service catalogue answer and offers only the services this app sells", () => {
     const services = toBookableServices(capture("201-p-services-nurse-only").body);
-    expect(services).toEqual([{ serviceType: "nurse", displayName: "Nurse visit", minMinutes: 60, stepMinutes: 30, maxMinutes: 1440 }]);
-    const withDoctor = [...services, { serviceType: "doctor", displayName: "Doctor visit", minMinutes: 60, stepMinutes: 30, maxMinutes: 1440 }];
+    expect(services).toEqual([{ serviceType: "nurse", displayName: "Nurse visit", minMinutes: 60, stepMinutes: 30, maxMinutes: 1440, liveInMinutes: null }]);
+    const withDoctor = [...services, { serviceType: "doctor", displayName: "Doctor visit", minMinutes: 60, stepMinutes: 30, maxMinutes: 1440, liveInMinutes: null }];
     expect(offeredServices(withDoctor).map((s) => s.serviceType)).toEqual(["nurse"]);
+  });
+
+  it("reads the Live-in length of a service (null when the server sends none or has it off)", () => {
+    const body = capture("201-p-services-nurse-only").body;
+    expect(toBookableServices({ services: [{ ...body.services[0], live_in_minutes: 1440 }] })[0].liveInMinutes).toBe(1440);
+    expect(toBookableServices({ services: [{ ...body.services[0], live_in_minutes: null }] })[0].liveInMinutes).toBeNull();
   });
 
   it("reads a booking's length in minutes, and from hours for an older answer", () => {

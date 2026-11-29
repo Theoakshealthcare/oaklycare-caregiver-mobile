@@ -252,6 +252,8 @@ export interface BookableService {
   minMinutes: number;
   stepMinutes: number;
   maxMinutes: number;
+  /** The length of the "Live-in" choice (a stay of that many minutes, valid even above `maxMinutes`), or null when the server has it off. */
+  liveInMinutes: number | null;
 }
 
 /** The backend takes the ticked choices as one free-text value: they are joined with this. */

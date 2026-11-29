@@ -8,11 +8,11 @@ import Icon from "@/src/components/ui/icon";
 import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
 import { bookingFee, conditionText, helpNeeded } from "@/src/domain/booking";
-import { durationLabel, GENDERS, LANGUAGES } from "@/src/domain/bookingChoices";
+import { durationText, GENDERS, LANGUAGES } from "@/src/domain/bookingChoices";
 import { formatNaira } from "@/src/domain/format";
 import { formatSlot } from "@/src/domain/slots";
 import { useBookingDraft } from "@/src/hooks/bookingDraft";
-import { useBookingQuote } from "@/src/hooks/useBookings";
+import { useBookableServices, useBookingQuote } from "@/src/hooks/useBookings";
 import { useNav } from "@/src/navigation/Navigations";
 
 /** Figma writes "Nil" for a value that was left empty. */
@@ -38,6 +38,7 @@ const BookingSummary: React.FC = () => {
   const navigation = useNav();
   const { draft } = useBookingDraft();
   const quote = useBookingQuote(draft);
+  const liveIn = useBookableServices().data?.find((s) => s.serviceType === draft.serviceType)?.liveInMinutes ?? null;
 
   // The booking is made on the next screen, with the payment method chosen there.
   const proceed = () => navigation.navigate("PaymentDetails");
@@ -59,7 +60,7 @@ const BookingSummary: React.FC = () => {
       <Row label="What Assistance Do You Need?" value={helpNeeded(draft)} />
       <Row label="Do You Have Any Common Conditions?" value={conditionText(draft) ?? ""} />
       <Row label="Select Preferred Date and Time" value={draft.date && draft.time ? formatSlot(draft.date, draft.time) : ""} />
-      <Row label="Duration" value={draft.durationMinutes === null ? "" : durationLabel(draft.durationMinutes)} />
+      <Row label="Duration" value={draft.durationMinutes === null ? "" : durationText(draft.durationMinutes, liveIn)} />
       <Heading>Where do you need Care ?</Heading>
       <Row label="State" value={draft.state} />
       <Row label="City" value={draft.city} />
