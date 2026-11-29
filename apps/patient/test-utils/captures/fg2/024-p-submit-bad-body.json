@@ -2,17 +2,20 @@
   "request": {
     "method": "POST",
     "path": "/api/v1/fallguard/submit",
-    "auth": "bearer",
+    "auth": "Bearer <ACCESS_TOKEN_JWT>",
     "body": {
       "answers": [
         {
-          "answer": "No"
+          "answer": 0
         }
       ]
     }
   },
   "response": {
-    "status": 422,
+    "status_code": 422,
+    "headers": {
+      "content-type": "application/json"
+    },
     "body": {
       "detail": [
         {
@@ -25,23 +28,11 @@
           ],
           "msg": "Field required",
           "input": {
-            "answer": "No"
-          }
-        },
-        {
-          "type": "missing",
-          "loc": [
-            "body",
-            "answers",
-            0,
-            "score"
-          ],
-          "msg": "Field required",
-          "input": {
-            "answer": "No"
+            "answer": 0
           }
         }
       ]
     }
-  }
+  },
+  "note": "A malformed body is still FastAPI's own 422 (detail is a LIST here, an object for the codes above)."
 }

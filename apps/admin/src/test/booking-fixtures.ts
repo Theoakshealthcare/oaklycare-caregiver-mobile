@@ -170,6 +170,9 @@ export function makeDetail(overrides: Partial<BookingDetail> = {}): BookingDetai
     no_show_flagged_at: null,
     no_show_suspected: false,
     note_count: 0,
+    // Added by the regenerated api-client (reschedule slice, backend #87): none yet on this booking.
+    reschedule_count: 0,
+    reschedules: [],
     timeline: [
       { at: "2026-10-07T19:08:05.522350", kind: "dispatch_started", title: "Dispatch started", actor: "system", detail: null },
       { at: "2026-10-07T19:58:05.521649", kind: "booking_created", title: "Booking created via app", actor: "system", detail: null },
@@ -252,6 +255,10 @@ export const POLICY: BookingPolicy = {
   cancel_late_hours: 2,
   cancel_fee_percent: 20,
   cancel_late_fee_percent: 50,
+  // Backend defaults of the reschedule slice (free more than 12 h before, 2 free per booking, within 28 days).
+  reschedule_free_hours: 12,
+  reschedule_max_free: 2,
+  reschedule_max_days_ahead: 28,
   dropout_redispatch_min_lead_minutes: 120,
   dropout_decision_lead_minutes: 60,
   onmyway_compensation_window_minutes: 120,

@@ -5,6 +5,7 @@ import { API_BASE_URL } from "@/src/api/config";
 import { queryClient } from "@/src/api/queryClient";
 import { useBookingDraft } from "@/src/hooks/bookingDraft";
 import { usePaymentLinks } from "@/src/hooks/paymentLinks";
+import { fallguardDraftStorage } from "@/src/services/fallguardDraft";
 
 import { secureTokenStorage } from "./secureStorage";
 import { createSession, type SessionState, type SessionTokens } from "./session";
@@ -29,12 +30,14 @@ async function refreshRequest(refreshToken: string): Promise<SessionTokens | nul
 export const session = createSession({
   storage: secureTokenStorage,
   refreshRequest,
-  // Everything about the person that lives in memory goes: cached answers, a half-filled booking (address, condition)
-  // and the checkout links of bookings made on this phone.
+  // Everything about the person that lives in memory goes: cached answers, a half-filled booking (address, condition),
+  // the checkout links of bookings made on this phone and a half-finished FallGuard assessment.
   onSignedOut: () => {
     queryClient.clear();
     useBookingDraft.getState().reset();
     usePaymentLinks.getState().clear();
+    // A half-finished FallGuard assessment is health data: it does not stay on the phone for the next person to sign in.
+    void fallguardDraftStorage.clear();
   },
 });
 

@@ -17,7 +17,9 @@ import CancelBooking from "@/src/screens/booking/CancelBooking";
 import PaymentDetails from "@/src/screens/booking/PaymentDetails";
 import PaymentResult from "@/src/screens/booking/PaymentResult";
 import FallAssessment from "@/src/screens/fall/FallAssessment";
+import FallHistory from "@/src/screens/fall/FallHistory";
 import FallResult from "@/src/screens/fall/FallResult";
+import FallUrgent from "@/src/screens/fall/FallUrgent";
 import Notifications from "@/src/screens/home/Notifications";
 import AccountData from "@/src/screens/profile/AccountData";
 import ChangePassword from "@/src/screens/profile/ChangePassword";
@@ -86,6 +88,8 @@ export const APP_SCREENS: ScreenDef[] = [
   { name: "VitalAccess", component: VitalAccess },
   { name: "FallAssessment", component: FallAssessment },
   { name: "FallResult", component: FallResult },
+  { name: "FallHistory", component: FallHistory },
+  { name: "FallUrgent", component: FallUrgent },
 ];
 
 /** The unverified-email step: signed in, but only able to verify or sign out. */

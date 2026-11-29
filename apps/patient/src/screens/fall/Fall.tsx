@@ -1,86 +1,76 @@
 import type React from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 
+import FallHeader from "@/src/components/fall/FallHeader";
+import TierIcon from "@/src/components/fall/TierIcon";
 import Button from "@/src/components/ui/button";
+import { Card } from "@/src/components/ui/card";
 import KeyboardScrollView from "@/src/components/ui/keyboard-scroll-view";
 import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
+import { utcIso } from "@/src/domain/dates";
+import { formatDate } from "@/src/domain/format";
+import { TIER_STYLES } from "@/src/domain/fallguard";
+import { useFallguardConfig, useFallguardDraft, useFallguardHistory } from "@/src/hooks/useFallguard";
 import { useNav } from "@/src/navigation/Navigations";
 
-const WHY_IT_MATTERS = [
-  "Falls are the second leading cause of unintentional injury deaths worldwide.",
-  "Each year an estimated 684,000 individuals die from falls globally.",
-  "Adults older than 60 years of age suffer the greatest number of fatal falls.",
-];
-
-const ASSESSED = [
-  "Your overall health and any medical conditions",
-  "Your daily activities and how you move around",
-  "Your strength, stability, and fall history",
-  "Potential hazards in your home or living space",
-];
-
-/** FallGuard intro (Figma "Oakly Fallguard Assessment"): what it is, why it matters, what is assessed, how long it takes. */
+/**
+ * FallGuard home (S0): the Assessment button, the last result, a way back into a saved draft, and the past assessments. The welcome
+ * text itself comes from the server (`welcome.1` to `welcome.3`) on the first screens of the assessment. "I need help now" is here
+ * too, and opens the Urgent screen that is bundled in the app.
+ */
 const Fall: React.FC = () => {
   const navigation = useNav();
+  const config = useFallguardConfig();
+  const draft = useFallguardDraft(config.data?.questionnaireVersion);
+  const last = useFallguardHistory().data?.[0];
   return (
-    <KeyboardScrollView contentContainerStyle={styles.content}>
-      <Text variant="h2" weight="bold">
-        Oakly FallGuard™
-      </Text>
-      <Text variant="small" color={theme.colors.textLight}>
-        Falls are the second leading cause of unintentional injury deaths worldwide. This evidence-based assessment will help us understand your fall risk so we can offer tailored advice.
-      </Text>
-      <Image source={require("../../../assets/images/pngs/fallguard.png")} style={styles.image} resizeMode="contain" />
-      <Text weight="bold">Why This Matters</Text>
-      <View style={styles.list}>
-        {WHY_IT_MATTERS.map((fact, i) => (
-          <View key={fact} style={styles.fact}>
-            <View style={styles.number}>
-              <Text variant="small" weight="bold" color={theme.colors.white}>
-                {String(i + 1)}
-              </Text>
-            </View>
-            <Text variant="small" color={theme.colors.textLight} style={styles.factText}>
-              {fact}
-            </Text>
-          </View>
-        ))}
-      </View>
-      <Text weight="bold">What Will Be Assessed ?</Text>
-      <View style={styles.list}>
-        {ASSESSED.map((item) => (
-          <View key={item} style={styles.fact}>
-            <View style={styles.bullet} />
-            <Text variant="small" color={theme.colors.textLight} style={styles.factText}>
-              {item}
-            </Text>
-          </View>
-        ))}
-      </View>
-      <View style={styles.time}>
-        <Text variant="h3" weight="bold" color={theme.colors.primary}>
-          How Long Will It Take?
+    <View style={styles.screen}>
+      <FallHeader onHelp={() => navigation.navigate("FallUrgent")} />
+      <KeyboardScrollView contentContainerStyle={styles.content}>
+        <Text variant="h2" weight="bold">
+          Oakly FallGuard™
         </Text>
         <Text variant="small" color={theme.colors.textLight}>
-          The assessment takes approximately 5-7 minutes to complete. Your results will be available immediately after completion.
+          A short set of questions about falls, your health and your home. You will see your result straight away, with steps you can take.
         </Text>
-      </View>
-      <Button title="Start Assessment" onPress={() => navigation.navigate("FallAssessment")} />
-    </KeyboardScrollView>
+        <Image source={require("../../../assets/images/pngs/fallguard.png")} style={styles.image} resizeMode="contain" />
+        {last ? (
+          <Card tone="tint" onPress={() => navigation.navigate("FallResult", { assessment: last })} accessibilityLabel="Open my last result">
+            <Text variant="small" color={theme.colors.textLight}>
+              {`Last result · ${last.createdAt ? formatDate(utcIso(last.createdAt)) : ""}`}
+            </Text>
+            {last.tier ? (
+              <View style={styles.row}>
+                <TierIcon tier={last.tier} size={24} />
+                <Text weight="bold" color={TIER_STYLES[last.tier].color}>
+                  {TIER_STYLES[last.tier].label}
+                </Text>
+              </View>
+            ) : (
+              <Text weight="bold">Earlier check</Text>
+            )}
+          </Card>
+        ) : null}
+        {draft.data ? <Button title="Continue my assessment" onPress={() => navigation.navigate("FallAssessment", { resume: true })} /> : null}
+        <Button title={draft.data ? "Start a new assessment" : "Assessment"} variant={draft.data ? "outline" : "primary"} onPress={() => navigation.navigate("FallAssessment")} />
+        <Pressable accessibilityRole="button" accessibilityLabel="My assessments" onPress={() => navigation.navigate("FallHistory")} style={styles.link}>
+          <Text weight="bold" color={theme.colors.primary}>
+            My assessments
+          </Text>
+        </Pressable>
+      </KeyboardScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.colors.white },
   // Extra bottom room: the last row must clear the floating tab bar without scrolling past it.
-  content: { padding: theme.spacing.lg, paddingTop: theme.spacing.xxl, paddingBottom: theme.spacing.xxl * 2, gap: theme.spacing.md },
+  content: { padding: theme.spacing.lg, paddingTop: theme.spacing.md, paddingBottom: theme.spacing.xxl * 2, gap: theme.spacing.md },
   image: { width: "100%", height: 170 },
-  list: { gap: theme.spacing.md },
-  fact: { flexDirection: "row", alignItems: "center", gap: theme.spacing.md },
-  factText: { flex: 1 },
-  number: { width: 28, height: 28, borderRadius: 14, backgroundColor: theme.colors.primary, alignItems: "center", justifyContent: "center" },
-  bullet: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.secondary, marginHorizontal: 10 },
-  time: { backgroundColor: theme.colors.primaryLight, borderRadius: theme.borderRadius.md, padding: theme.spacing.md, gap: theme.spacing.xs },
+  row: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
+  link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });
 
 export default Fall;

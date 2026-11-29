@@ -1,7 +1,7 @@
 import { useNavigation } from "@react-navigation/native";
 import type { StackNavigationProp } from "@react-navigation/stack";
 
-import type { FallguardResult } from "@/src/domain/fallguard";
+import type { FgAssessment } from "@/src/domain/fallguard";
 import type { VitalKind } from "@/src/domain/vitals";
 
 export type TabId = "home" | "bookings" | "vitals" | "fall";
@@ -44,8 +44,12 @@ export type ScreenParamLists = {
   VitalHistory: undefined;
   VitalReport: undefined;
   VitalAccess: undefined;
-  FallAssessment: undefined;
-  FallResult: { result: FallguardResult };
+  /** `resume`: restore the draft saved on this phone instead of starting again. */
+  FallAssessment: { resume?: boolean } | undefined;
+  FallResult: { assessment: FgAssessment };
+  FallHistory: undefined;
+  /** "I need help now" from the FallGuard home; works with no network. */
+  FallUrgent: undefined;
 };
 
 export type NavigationProp = StackNavigationProp<ScreenParamLists>;
