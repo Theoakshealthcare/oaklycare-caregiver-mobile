@@ -77,6 +77,11 @@ function parseMessages(raw: unknown): Record<string, string> {
   return { ...BUNDLED_MESSAGES, ...sent };
 }
 
+/** code -> sentence. Anything that is not a non-empty string is left out, so a bad entry shows nothing rather than a raw code. */
+function parseGateReasons(raw: unknown): Record<string, string> {
+  return isRecord(raw) ? Object.fromEntries(Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === "string" && e[1].trim() !== "")) : {};
+}
+
 /**
  * `GET /api/v1/fallguard/config?lang=en` as the runner uses it. Never trusts the shape: items are sorted by `order`, inactive
  * and unknown-type optional items are dropped, missing messages fall back to the bundled English, and the red-flag items fall back
@@ -110,5 +115,7 @@ export function parseConfig(raw: unknown): FgConfig {
     redFlags: redFlags.length > 0 ? redFlags : BUNDLED_RED_FLAGS,
     messages: parseMessages(raw.messages),
     welcome,
+    gateReasons: parseGateReasons(raw.gate_reasons),
+    consentTextVersion: str(raw.consent_text_version),
   };
 }

@@ -4052,6 +4052,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fallguard/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Consents */
+        get: operations["get_consents_api_v1_fallguard_consents_get"];
+        put?: never;
+        /** Post Consents */
+        post: operations["post_consents_api_v1_fallguard_consents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -11263,6 +11281,44 @@ export interface components {
             /** Items */
             items: components["schemas"]["Candidate"][];
         };
+        /**
+         * FallGuardConsentRecord
+         * @description POST /fallguard/consents. One body can carry several decisions (screen S4 sends all three); they are recorded together.
+         */
+        FallGuardConsentRecord: {
+            /** Decisions */
+            decisions: components["schemas"]["FallGuardConsentDecision"][];
+            /**
+             * Text Version
+             * @description The text_version the person saw. Required when any decision is a grant; must be the current one.
+             */
+            text_version?: string | null;
+            /**
+             * Given By Role
+             * @description Who is answering: CLIENT (me), FAMILY, CARER or NURSE
+             * @default CLIENT
+             */
+            given_by_role: string;
+            /**
+             * Proxy Attested
+             * @description true when the person ticked the proxy line; required unless given_by_role is CLIENT
+             * @default false
+             */
+            proxy_attested: boolean;
+        };
+        /** FallGuardConsentDecision */
+        FallGuardConsentDecision: {
+            /**
+             * Consent Type
+             * @description SERVICE, SHARING or RESEARCH_TRAINING
+             */
+            consent_type: string;
+            /**
+             * Granted
+             * @description true to agree, false to decline or withdraw
+             */
+            granted: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -15955,6 +16011,13 @@ export interface operations {
                     "application/json": components["schemas"]["FallGuardAssessmentResponse"];
                 };
             };
+            /** @description detail.code fallguard_consent_required (fields.consent_type SERVICE, fields.reason missing, withdrawn or outdated): show the consent screen (S4), then submit again */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description detail = {code, message[, question_id][, fields]}; code is one of fallguard_no_answers, fallguard_duplicate_question, fallguard_unknown_question, fallguard_invalid_option, fallguard_missing_required, fallguard_date_of_birth_required, fallguard_invalid_date_of_birth, fallguard_invalid_assessment_date, fallguard_invalid_payload */
             422: {
                 headers: {
@@ -19677,6 +19740,68 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+        };
+    };
+    get_consents_api_v1_fallguard_consents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    post_consents_api_v1_fallguard_consents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FallGuardConsentRecord"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description detail.code fallguard_consent_text_outdated: the text changed; fetch GET /consents and ask again */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code fallguard_invalid_consent, fallguard_invalid_role or fallguard_proxy_confirmation_required */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

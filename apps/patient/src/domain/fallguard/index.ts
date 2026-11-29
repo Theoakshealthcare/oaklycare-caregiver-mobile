@@ -1,5 +1,6 @@
 export * from "./bundled";
 export * from "./config";
+export * from "./consent";
 export * from "./draft";
 export * from "./errors";
 export * from "./flow";

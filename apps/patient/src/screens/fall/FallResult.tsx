@@ -17,7 +17,7 @@ import { utcIso } from "@/src/domain/dates";
 import {
   BUNDLED_MESSAGES,
   DEFAULT_EMERGENCY_NUMBER,
-  GATE_REASON_SENTENCES,
+  gateReasonSentences,
   tierMessageKey,
   TIER_STYLES,
   type FgAssessment,
@@ -34,7 +34,9 @@ const BOOKING_RECOMMENDATIONS = new Set(["REC-BOOK-NURSE", "REC-CLINICAL", "REC-
 
 /** The result sentences of the "Why this result" card: gate reasons first (only those with a sentence), then the top factors. */
 export function whyLines(assessment: FgAssessment, config: FgConfig | undefined): string[] {
-  const gate = assessment.gateReasons.flatMap((code) => (GATE_REASON_SENTENCES[code] ? [GATE_REASON_SENTENCES[code]] : []));
+  // The server's sentences first; the bundled draft only fills a code the server did not send. A code with neither shows nothing, never itself.
+  const sentences = gateReasonSentences(config?.gateReasons);
+  const gate = assessment.gateReasons.flatMap((code) => (sentences[code] ? [sentences[code]] : []));
   const factors = assessment.topFactors.flatMap((id) => {
     const item = config?.items.find((i) => i.id === id);
     if (!item?.explain) return [];

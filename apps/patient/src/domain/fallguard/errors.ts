@@ -12,6 +12,8 @@ import { FgContractError } from "./result";
  *  - `dob`: the date of birth is missing, in the future, or not a date.
  *  - `reload`: an item id the server does not know (the questionnaire changed under the person): reload it, start again.
  *  - `message`: any other 422 or 4xx: say the server's sentence.
+ *  - `consent`: 403 `fallguard_consent_required` (no active SERVICE consent at the current text: never given, withdrawn, or the text
+ *    changed). Show the consent screen (S4); the answers stay on the screen and in the draft.
  *  - `signin`: 401.
  */
 export type SubmitFailure =
@@ -21,9 +23,12 @@ export type SubmitFailure =
   | { kind: "dob"; message: string }
   | { kind: "reload"; message: string }
   | { kind: "message"; message: string }
+  | { kind: "consent"; reason: "missing" | "withdrawn" | "outdated" }
   | { kind: "signin" };
 
 const DOB_CODES = new Set(["fallguard_date_of_birth_required", "fallguard_invalid_date_of_birth", "INVALID_DATE"]);
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function detailOf(body: unknown): Record<string, unknown> | null {
   const detail = body && typeof body === "object" ? (body as { detail?: unknown }).detail : undefined;
@@ -37,6 +42,10 @@ export function classifySubmitError(error: unknown): SubmitFailure {
   if (status === 0 || status === CLIENT_FAILURE_STATUS || status >= 500 || error.code === "SCORING_UNAVAILABLE") return { kind: "safety" };
   if (status === 401) return { kind: "signin" };
   const detail = detailOf(error.body);
+  if (status === 403 && error.code === "fallguard_consent_required") {
+    const reason = isRecord(detail?.fields) ? detail.fields.reason : undefined;
+    return { kind: "consent", reason: reason === "withdrawn" || reason === "outdated" ? reason : "missing" };
+  }
   const message = typeof detail?.message === "string" && detail.message ? detail.message : null;
   if (status === 429) return { kind: "wait", message: message ?? "Too many assessments in the last hour. Please try again later." };
   const fallback = "Something in your answers could not be accepted. Please check them and try again.";

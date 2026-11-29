@@ -6535,6 +6535,9 @@
           },
           "503": {
             "description": "detail.code SCORING_UNAVAILABLE: no tier was stored or returned; show the safety screen"
+          },
+          "403": {
+            "description": "detail.code fallguard_consent_required (fields.consent_type SERVICE, fields.reason missing, withdrawn or outdated): show the consent screen (S4), then submit again"
           }
         },
         "security": [
@@ -13051,6 +13054,76 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/fallguard/consents": {
+      "get": {
+        "tags": [
+          "fallguard"
+        ],
+        "summary": "Get Consents",
+        "operationId": "get_consents_api_v1_fallguard_consents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Consents Api V1 Fallguard Consents Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "fallguard"
+        ],
+        "summary": "Post Consents",
+        "operationId": "post_consents_api_v1_fallguard_consents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FallGuardConsentRecord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Consents Api V1 Fallguard Consents Post"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "detail.code fallguard_consent_text_outdated: the text changed; fetch GET /consents and ask again"
+          },
+          "422": {
+            "description": "detail.code fallguard_invalid_consent, fallguard_invalid_role or fallguard_proxy_confirmation_required"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
       }
     }
   },
@@ -32024,6 +32097,67 @@
           "items"
         ],
         "title": "CandidateList"
+      },
+      "FallGuardConsentRecord": {
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/FallGuardConsentDecision"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "text_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Version",
+            "description": "The text_version the person saw. Required when any decision is a grant; must be the current one."
+          },
+          "given_by_role": {
+            "type": "string",
+            "title": "Given By Role",
+            "description": "Who is answering: CLIENT (me), FAMILY, CARER or NURSE",
+            "default": "CLIENT"
+          },
+          "proxy_attested": {
+            "type": "boolean",
+            "title": "Proxy Attested",
+            "description": "true when the person ticked the proxy line; required unless given_by_role is CLIENT",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "decisions"
+        ],
+        "title": "FallGuardConsentRecord",
+        "description": "POST /fallguard/consents. One body can carry several decisions (screen S4 sends all three); they are recorded together."
+      },
+      "FallGuardConsentDecision": {
+        "properties": {
+          "consent_type": {
+            "type": "string",
+            "title": "Consent Type",
+            "description": "SERVICE, SHARING or RESEARCH_TRAINING"
+          },
+          "granted": {
+            "type": "boolean",
+            "title": "Granted",
+            "description": "true to agree, false to decline or withdraw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "consent_type",
+          "granted"
+        ],
+        "title": "FallGuardConsentDecision"
       }
     },
     "securitySchemes": {

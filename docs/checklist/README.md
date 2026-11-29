@@ -3,6 +3,12 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Patient app: FallGuard consent (S4), settings and gate sentences (2026-11-30, branch `feature/fallguard-consent-app`, stacked on #80)
+- [x] S4 with who is answering, the proxy line, three toggles (SERVICE required, the other two optional and off), the server's DRAFT text; FallGuard settings (read again, change, withdraw); the 403 `fallguard_consent_required` recovery; the server's gate sentences on the result ([SOP](../sop/2026-11-30-fallguard-consent-app.md); backend `feature/fallguard-consent`, migration `0037`)
+- [ ] Legal approves the consent text and the retention period (placeholder 7 years); the clinical lead approves the gate sentences (server data, no app release)
+- [ ] Visual and screen-reader pass on S4 and the settings screen (not seen on a simulator or phone)
+- [ ] 'Alert my carer' (needs the backend route; show only while SHARING is active)
+
 ## Patient app: read-only vitals and the booking location read (2026-11-29, branch `feature/patient-vitals-readonly-gps`)
 - [x] Vitals tab is read-only for the patient: no "+" or entry screen, a plain line that readings come from a caregiver's visit; badges, History, Download Report kept; the server refuses a patient's write (backend `#90`) ([SOP](../sop/2026-11-29-patient-vitals-read-only.md))
 - [x] Booking location: last known position at once, Balanced 10 s then Low 10 s, "Getting your location…", a plain message per failure, Open settings, Find this address never blocked ([SOP](../sop/2026-11-29-patient-booking-location-gps.md))
