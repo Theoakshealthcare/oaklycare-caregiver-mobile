@@ -3,6 +3,12 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Patient app: read-only vitals and the booking location read (2026-11-29, branch `feature/patient-vitals-readonly-gps`)
+- [x] Vitals tab is read-only for the patient: no "+" or entry screen, a plain line that readings come from a caregiver's visit; badges, History, Download Report kept; the server refuses a patient's write (backend `#90`) ([SOP](../sop/2026-11-29-patient-vitals-read-only.md))
+- [x] Booking location: last known position at once, Balanced 10 s then Low 10 s, "Getting your location…", a plain message per failure, Open settings, Find this address never blocked ([SOP](../sop/2026-11-29-patient-booking-location-gps.md))
+- [ ] **Device check on the owner's Android phone** after the next build (steps in the location SOP); the real GPS cannot be tested in Jest or the simulator
+- [ ] Visual pass on the Vitals tab note and the location card (simulator was held by another session)
+
 ## Caregiver iOS dev loop
 - [x] iOS **Debug** build links and runs on the simulator with Metro hot reload; one script, `pnpm --filter oaklycare-caregiver-mobile ios:debug dev` (2026-11-07, branch `chore/ios-debug-build`, see docs/sop/2026-11-07-caregiver-ios-debug-build.md). A JS edit shows on the simulator in seconds without a rebuild; no Release workaround, no manual `React.framework` copy
 - [ ] Physical iPhone build and signing (this script is simulator only)

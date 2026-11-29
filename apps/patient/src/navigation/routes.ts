@@ -26,7 +26,6 @@ import EditProfile from "@/src/screens/profile/EditProfile";
 import Profile from "@/src/screens/profile/Profile";
 import CaregiverDetail from "@/src/screens/tracking/CaregiverDetail";
 import Chat from "@/src/screens/tracking/Chat";
-import AddVital from "@/src/screens/vitals/AddVital";
 import VitalAccess from "@/src/screens/vitals/VitalAccess";
 import VitalDetail from "@/src/screens/vitals/VitalDetail";
 import VitalHistory from "@/src/screens/vitals/VitalHistory";
@@ -80,7 +79,6 @@ export const APP_SCREENS: ScreenDef[] = [
   { name: "CaregiverDetail", component: CaregiverDetail },
   { name: "Chat", component: Chat },
   { name: "VitalDetail", component: VitalDetail },
-  { name: "AddVital", component: AddVital, options: { presentation: "transparentModal", cardStyle: { backgroundColor: "transparent" } } },
   { name: "VitalHistory", component: VitalHistory },
   { name: "VitalReport", component: VitalReport },
   { name: "VitalAccess", component: VitalAccess },

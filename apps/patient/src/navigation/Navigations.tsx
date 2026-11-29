@@ -40,7 +40,6 @@ export type ScreenParamLists = {
   CaregiverDetail: { id: string };
   Chat: { id: string };
   VitalDetail: { kind: VitalKind };
-  AddVital: { kind: VitalKind };
   VitalHistory: undefined;
   VitalReport: undefined;
   VitalAccess: undefined;

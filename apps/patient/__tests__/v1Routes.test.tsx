@@ -49,7 +49,6 @@ describe("nothing outside v1 is reachable", () => {
       "CaregiverDetail",
       "Chat",
       "VitalDetail",
-      "AddVital",
       "VitalHistory",
       "VitalReport",
       "VitalAccess",
