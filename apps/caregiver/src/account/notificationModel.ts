@@ -18,8 +18,12 @@ export interface NotificationView {
   stateLabel: string | null;
   received: string;
   isRead: boolean;
-  /** The booking opens as an offer (patient hidden, maybe unavailable) or as the caregiver's own job. */
-  opensAs: "offer" | "job";
+  /**
+   * The booking opens as an offer (patient hidden, maybe unavailable), as the caregiver's own job, or, for a notice about a visit
+   * that is no longer theirs (a reschedule moved it away from them), as their bookings list: opening it as an offer would put a
+   * stale request on screen.
+   */
+  opensAs: "offer" | "job" | "bookings";
 }
 
 /** "New nurse request - 0.22km away, ETA 5 min" -> "0.22 km away". The ETA is meaningless for a visit days away. */
@@ -34,9 +38,11 @@ export function notificationView(n: CaregiverNotification): NotificationView {
   const assignedToMe = Boolean(n.booking.caregiver_id) && (response === null || MINE_AFTER_ACCEPT.has(response));
   const received = `Received ${formatVisitTime(n.created_at)}`;
   if (!isOffer) {
+    // An informational update (`response: "info"`, e.g. "Visit rescheduled") about a booking that is not theirs any more.
+    const moved = n.notification_type === "booking_update" && response === "info" && !n.booking.caregiver_id;
     return {
       id: n.id, title: n.title, detail: n.message, distance: null, state: null, stateLabel: null,
-      received, isRead: n.is_read, opensAs: assignedToMe ? "job" : "offer",
+      received, isRead: n.is_read, opensAs: moved ? "bookings" : assignedToMe ? "job" : "offer",
     };
   }
   const area = [n.booking.patient_city, n.booking.patient_state].filter(Boolean).join(", ");

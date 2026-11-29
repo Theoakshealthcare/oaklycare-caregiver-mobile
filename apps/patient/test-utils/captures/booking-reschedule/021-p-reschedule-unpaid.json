@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/booking/7769be56-5f78-42da-8e4d-08fc5cb89a06/reschedule",
+    "query": null,
+    "auth": "Bearer <ACCESS_TOKEN_JWT>",
+    "body": {
+      "new_scheduled_date": "2026-11-28T22:23:13.085780Z"
+    }
+  },
+  "response": {
+    "status_code": 409,
+    "body": {
+      "detail": {
+        "code": "booking_unpaid",
+        "message": "Pay for this booking first, or make a new booking."
+      }
+    }
+  }
+}

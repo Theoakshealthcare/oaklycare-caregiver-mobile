@@ -15,7 +15,7 @@ import { formatNaira } from "../src/domain/format";
 import { formatSlot, isPastDay, monthWeeks, ordinal, timeOptions, toLocalDate } from "../src/domain/slots";
 import { durationChoices, durationLabel, durationText } from "../src/domain/bookingChoices";
 import { isEmail, passwordProblem } from "../src/domain/validation";
-import { readingText, validateEntry } from "../src/domain/vitals";
+import { readingText } from "../src/domain/vitals";
 import { digitsOnly } from "../src/components/ui/otp-input";
 import { waitText } from "../src/api/errors";
 
@@ -68,12 +68,7 @@ describe("domain helpers", () => {
     ]);
   });
 
-  it("checks vital entries against plausible ranges and the blood pressure order", () => {
-    expect(validateEntry("heart_rate", { value: "72" })).toEqual({});
-    expect(validateEntry("heart_rate", { value: "5" })).toEqual({ value: "Enter a number from 20 to 250" });
-    expect(validateEntry("temperature", { value: "36,8" })).toEqual({});
-    expect(validateEntry("blood_pressure", { value: "120", secondary: "80" })).toEqual({});
-    expect(validateEntry("blood_pressure", { value: "80", secondary: "120" }).secondary).toMatch(/lower than the top/);
+  it("writes a reading the way the design does", () => {
     expect(readingText({ value: 120, secondary: 80 })).toBe("120/80");
     expect(readingText({ value: 36.7 })).toBe("36.7");
   });

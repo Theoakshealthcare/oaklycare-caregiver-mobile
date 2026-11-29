@@ -1,0 +1,31 @@
+{
+  "note": "The re-offer to caregivers for the new time (existing job_offer push; scheduled_at is the NEW time).",
+  "observed": [
+    {
+      "to": "ExponentPushToken[placeholder-caregiver]",
+      "title": "New visit request",
+      "body": "Nurse visit in Lagos, Sat 28 Nov, 23:23",
+      "data": {
+        "type": "job_offer",
+        "booking_id": "a71bf046-a903-4caa-bcb7-52975cf607c0",
+        "area": "Lagos",
+        "scheduled_at": "2026-11-28T22:23:13.085780Z"
+      },
+      "sound": "default",
+      "priority": "high"
+    },
+    {
+      "to": "ExponentPushToken[placeholder-caregiver]",
+      "title": "New visit request",
+      "body": "Nurse visit in Lagos, Sun 29 Nov, 23:23",
+      "data": {
+        "type": "job_offer",
+        "booking_id": "4732e516-669f-4ec8-a71b-3f04b9bc138a",
+        "area": "Lagos",
+        "scheduled_at": "2026-11-29T22:23:13.085780Z"
+      },
+      "sound": "default",
+      "priority": "high"
+    }
+  ]
+}

@@ -16,7 +16,10 @@ jest.mock("expo-font", () => ({
   useFonts: () => [true, null],
 }));
 jest.mock("expo-location", () => ({
-  Accuracy: { Balanced: 3 },
+  Accuracy: { Low: 2, Balanced: 3 },
+  getForegroundPermissionsAsync: jest.fn(async () => ({ status: "undetermined", canAskAgain: true })),
+  hasServicesEnabledAsync: jest.fn(async () => true),
+  getLastKnownPositionAsync: jest.fn(async () => null),
   requestForegroundPermissionsAsync: jest.fn(async () => ({ status: "granted", canAskAgain: true })),
   getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: 6.4474, longitude: 3.4723 } })),
   reverseGeocodeAsync: jest.fn(async () => [{ streetNumber: "5", street: "Own Road", city: "Lekki", region: "Lagos" }]),

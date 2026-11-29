@@ -1,0 +1,44 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/booking/a71bf046-a903-4caa-bcb7-52975cf607c0/reschedule-terms",
+    "query": {
+      "new_scheduled_date": "2026-11-28T22:23:13.085780Z"
+    },
+    "auth": "Bearer <ACCESS_TOKEN_JWT>",
+    "body": null
+  },
+  "response": {
+    "status_code": 200,
+    "body": {
+      "booking_id": "a71bf046-a903-4caa-bcb7-52975cf607c0",
+      "booking_code": "56C8E8D8",
+      "can_reschedule": true,
+      "reason": null,
+      "message": null,
+      "current_scheduled_date": "2026-11-27T14:23:13.344988",
+      "free_hours": 12,
+      "reschedules_used": 0,
+      "reschedules_allowed": 2,
+      "reschedules_left": 2,
+      "earliest_new_time": "2026-11-26T10:23:13.424799",
+      "latest_new_time": "2026-12-23T22:23:13.424799",
+      "caregiver_assigned": false,
+      "price": {
+        "paid_amount": 44000.0,
+        "paid_amount_kobo": 4400000,
+        "new_amount": 44000.0,
+        "new_amount_kobo": 4400000,
+        "difference_amount": 0.0,
+        "difference_kobo": 0,
+        "handling": "none",
+        "credit_amount": 0.0,
+        "credit_kobo": 0
+      },
+      "new_time_ok": true,
+      "new_time_reason": null,
+      "new_time_message": null,
+      "as_of": "2026-11-25T22:23:13.424799"
+    }
+  }
+}
