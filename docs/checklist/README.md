@@ -75,7 +75,8 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 ## Patient app parity with Figma, slice 3: bookings (2026-11-24)
 - [x] Bookings list (provider photo, name, Track chip, month heading and week strip, Chat / Cancel / Booking Details pills), Booking Details sheet, cancel dialogs, Caregiver Details (stage cards, Track opens the phone's maps), chat restyle; branch `feat/patient-bookings-parity` ([SOP](../sop/2026-11-24-patient-bookings-parity.md)); **seen on the iOS simulator only, not Android or a real phone**
 - [ ] Deferred: "Enter Booking Code" (no backend claim endpoint), nurse note after a visit (no patient endpoint), in-app map (no maps key), "Booking Canceled from website"
-- [ ] Not built, stay off (owner rule): Reschedule, Change Care Provider, ratings, calls, AI notetaker, prescription / nutritionist / physio, provider list
+- [x] Reschedule moved INTO v1 on 2026-11-29: see "Patient reschedule" below
+- [ ] Not built, stay off (owner rule): Change Care Provider, ratings, calls, AI notetaker, prescription / nutritionist / physio, provider list
 - [ ] Owner decisions: first names only, no verified tick or TAG chip, refund to the original method (not wallet), chat header without "Active", seven-day week strip
 
 ## Patient app parity with Figma, slice 4: profile, vitals and FallGuard (2026-11-24)
@@ -351,3 +352,11 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [ ] **Not seen:** Android, a real phone, a real notification tap (Jest only)
 - [ ] Merge after the owner's "merge #N" with CI green; backend #81 is already on `develop`
 
+## Patient reschedule: screens (2026-11-29)
+- [x] Patient app: **Reschedule** on the booking detail only when the server says so (`can_reschedule`), with the free reschedules left; reschedule dialog (`RescheduleBooking`): picker bounded by the server's window, price at the new time shown BEFORE confirming (lower price: "refunded after your visit"), caregiver-release notice, success state, every server error in plain words, `request_id` and a UTC `Z` time sent, `accepted_total_kobo` echoed ([SOP](../sop/2026-11-29-reschedule-screens.md); backend Theoakshealthcare/backend#87, #89)
+- [x] Patient app: when the option is not offered (inside the window, or the free reschedules used) the detail says "Need a different time?" and opens Contact support instead of failing
+- [x] Admin console: booking detail "Reschedules" card (old and new time, quoted price, credit for the newest row only, `superseded`, who, when) and the "refund required" note links to the refund queue
+- [x] Caregiver app: `booking_rescheduled` push (tap opens the bookings list, foreground refreshes home, schedule and notices), and the "Visit rescheduled" notice opens the bookings list, never a stale offer
+- [x] `packages/api-client` regenerated from backend `oakly/feature/booking-reschedule-fixes` (#89); **re-run `pnpm api:sync` from `develop` once #89 has merged** (the schema also moved for FallGuard v2, see the SOP)
+- [ ] **Not seen on a simulator or phone**: the calendar sheet, the dialogs and the push taps are covered by Jest only. A real device is needed for push delivery and the visual pass
+- [ ] Admin console has no form for the three reschedule settings (`reschedule_free_hours`, `reschedule_max_free`, `reschedule_max_days_ahead`); the backend `GET/PATCH /admin/booking-policy` carries them

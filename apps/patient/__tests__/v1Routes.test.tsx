@@ -10,9 +10,9 @@ jest.mock("expo-font", () => ({
   useFonts: () => [true, null],
 }));
 
-/** Features the owner kept out of v1 (LEDGER-patient-screens.md): none may be reachable as a route, a tab, a menu row or a button. */
+/** Features the owner kept out of v1 (LEDGER-patient-screens.md; patient reschedule moved INTO v1 on 2026-11-29): none may be reachable as a route, a tab, a menu row or a button. */
 const OUT_OF_V1 =
-  /wallet|reschedul|provider list|change care provider|prescription|nutrition|physio|rating|rate (doctor|caregiver)|reminder|family|subscription|refer (and|&) earn|referral|invoice|video|\bcall\b|ai note|notetaker|note taker|support chat|live chat|wearable|heart alerts|request refund|satisfaction|complaint/i;
+  /wallet|provider list|change care provider|prescription|nutrition|physio|rating|rate (doctor|caregiver)|reminder|family|subscription|refer (and|&) earn|referral|invoice|video|\bcall\b|ai note|notetaker|note taker|support chat|live chat|wearable|heart alerts|request refund|satisfaction|complaint/i;
 
 describe("nothing outside v1 is reachable", () => {
   beforeAll(() => disableCacheGcForTests(queryClient));
@@ -46,6 +46,7 @@ describe("nothing outside v1 is reachable", () => {
       "PaymentResult",
       "BookingDetails",
       "CancelBooking",
+      "RescheduleBooking",
       "CaregiverDetail",
       "Chat",
       "VitalDetail",

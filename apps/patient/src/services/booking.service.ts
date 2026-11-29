@@ -4,9 +4,9 @@ import { api } from "@/src/api/client";
 import { ApiError } from "@/src/api/errors";
 import { unwrap } from "@/src/api/unwrap";
 import type { PaymentChannel } from "@/src/domain/paymentMethods";
-import type { BookableService, Booking, BookingDraft, BookingQuote, CancelResult, CancelTerms } from "@/src/domain/booking";
+import type { BookableService, Booking, BookingDraft, BookingQuote, CancelResult, CancelTerms, ReschedulePrice, RescheduleResult, RescheduleTerms } from "@/src/domain/booking";
 
-import { toBookableServices, toBooking, toCancelResult, toCancelTerms, toCreateBody, toQuote } from "./bookingMapper";
+import { toBookableServices, toBooking, toCancelResult, toCancelTerms, toCreateBody, toQuote, toReschedulePrice, toRescheduleResult, toRescheduleTerms } from "./bookingMapper";
 
 /** What `POST /booking/create` gives back: the booking, and where to pay for it. */
 export interface CreatedBooking {
@@ -45,6 +45,13 @@ export function termsFromChangedError(error: unknown): CancelTerms | null {
   if (!(error instanceof ApiError) || error.code !== "terms_changed") return null;
   const detail = (error.body as { detail?: { terms?: Parameters<typeof toCancelTerms>[0] } }).detail;
   return detail?.terms ? toCancelTerms(detail.terms) : null;
+}
+
+/** `detail.price` of a `409 price_changed` (or `price_increase_needs_support`): the price to show before asking again. Null for any other error. */
+export function priceFromRescheduleError(error: unknown): ReschedulePrice | null {
+  if (!(error instanceof ApiError) || (error.code !== "price_changed" && error.code !== "price_increase_needs_support")) return null;
+  const price = (error.body as { detail?: { price?: Parameters<typeof toReschedulePrice>[0] } }).detail?.price;
+  return price ? toReschedulePrice(price) : null;
 }
 
 export const bookingService = {
@@ -121,5 +128,33 @@ export const bookingService = {
       }),
     );
     return toCancelResult(body);
+  },
+
+  /**
+   * `GET /booking/{id}/reschedule-terms`: always 200 for the booker. With `newTime` (an explicit-UTC ISO instant) the answer also
+   * checks that time (`newTimeOk`). The value is sent as a query parameter, which openapi-fetch encodes (a `+01:00` offset
+   * would otherwise turn into a space and be refused).
+   */
+  async rescheduleTerms(id: string, newTime?: string): Promise<RescheduleTerms> {
+    const body = await unwrap(
+      api.GET("/api/v1/booking/{booking_id}/reschedule-terms", {
+        params: { path: { booking_id: id }, query: newTime ? { new_scheduled_date: newTime } : {} },
+      }),
+    );
+    return toRescheduleTerms(body);
+  },
+
+  /**
+   * Moves the visit. `requestId` makes a retry or a double tap a no-op (the answer then has `alreadyRescheduled`), and
+   * `acceptedTotalKobo` is the price the person saw: a different price now is `409 price_changed`. `newTime` is sent with a `Z`.
+   */
+  async reschedule(id: string, input: { newTime: string; requestId: string; acceptedTotalKobo: number }): Promise<RescheduleResult> {
+    const body = await unwrap(
+      api.POST("/api/v1/booking/{booking_id}/reschedule", {
+        params: { path: { booking_id: id } },
+        body: { new_scheduled_date: input.newTime, request_id: input.requestId, accepted_total_kobo: input.acceptedTotalKobo },
+      }),
+    );
+    return toRescheduleResult(body);
   },
 };

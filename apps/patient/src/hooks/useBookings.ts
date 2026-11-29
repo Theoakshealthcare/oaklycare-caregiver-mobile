@@ -1,10 +1,10 @@
 import { useIsFocused } from "@react-navigation/native";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { queryKeys } from "@/src/api/keys";
 import { useSession } from "@/src/auth";
-import { isActive, type Booking, type BookingDraft, type CancelResult } from "@/src/domain/booking";
+import { isActive, type Booking, type BookingDraft, type CancelResult, type RescheduleResult } from "@/src/domain/booking";
 import type { PaymentChannel } from "@/src/domain/paymentMethods";
 import { bookingService, type CreatedBooking } from "@/src/services/booking.service";
 
@@ -108,6 +108,34 @@ export function useCancelBooking(id: string) {
           ? { ...booking, status: "cancelled", visitCode: null, cancelFee: result.feeAmount, cancelFeeTier: result.feeTier, refund: result.refund }
           : booking,
       );
+      void client.invalidateQueries({ queryKey: queryKeys.booking(id) });
+      void client.invalidateQueries({ queryKey: queryKeys.bookings });
+    },
+  });
+}
+
+/**
+ * What rescheduling allows right now, and (with `newTime`) whether that time works. Never reused from the cache: the window, the
+ * price and the reschedules left all move. The previous answer stays on screen while the next one loads, so picking a time does
+ * not blank the screen.
+ */
+export function useRescheduleTerms(id: string, newTime: string | null) {
+  return useQuery({
+    queryKey: queryKeys.rescheduleTerms(id, newTime),
+    queryFn: () => bookingService.rescheduleTerms(id, newTime ?? undefined),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Reschedules, sending the id of this attempt and the price the person saw. The booking and the list are read again afterwards. */
+export function useRescheduleBooking(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { newTime: string; requestId: string; acceptedTotalKobo: number }): Promise<RescheduleResult> => bookingService.reschedule(id, input),
+    onSuccess: () => {
       void client.invalidateQueries({ queryKey: queryKeys.booking(id) });
       void client.invalidateQueries({ queryKey: queryKeys.bookings });
     },

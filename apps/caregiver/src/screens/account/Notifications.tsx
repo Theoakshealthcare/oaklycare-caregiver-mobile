@@ -28,6 +28,10 @@ const NoNotifications: React.FC = () => (
   </View>
 );
 
+/** `at` is a fresh stamp so the tab re-focuses even when the person is already on it (module level: the stamp is read at tap time, not during render). */
+const openBookingsTab = (navigation: { navigate: (screen: "BottomNavigation", params: { tab: "booking"; at: number }) => void }) =>
+  navigation.navigate("BottomNavigation", { tab: "booking", at: Date.now() });
+
 const Notifications: React.FC = () => {
   const { navigation } = useNavigation();
   const rnNavigation = useRNNavigation();
@@ -47,10 +51,14 @@ const Notifications: React.FC = () => {
    * A booking nobody is assigned to is an offer (the backend hides patient details until accepted),
    * so it opens as one; an assigned booking opens as the full job.
    */
-  const open = (n: CaregiverNotification) =>
-    notificationView(n).opensAs === "job"
+  const open = (n: CaregiverNotification) => {
+    const target = notificationView(n).opensAs;
+    // "Visit rescheduled": the visit is no longer theirs, so their bookings list opens, never an offer they cannot accept.
+    if (target === "bookings") return openBookingsTab(navigation);
+    return target === "job"
       ? navigation.navigate("BookingDetails", { bookingId: n.booking_id })
       : navigation.navigate("BookingDetails", { bookingId: n.booking_id, offer: toOffer(n.booking, n.response ?? null) });
+  };
 
   const body = () => {
     if (query.isError && !query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
