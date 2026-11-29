@@ -2,8 +2,8 @@ import type { FgRedFlag } from "./types";
 
 /**
  * What ships inside the app so the red-flag check, the Urgent screen and the safety screen work with NO network (handover SR-1 and
- * SR-5). The wording is the handover package's own (`questionnaire_v2_0.json` red_flags, Appendix C messages) and is NOT signed
- * off by the clinical lead (Appendix E is blank). A test keeps these equal to what the server sends, so a wording change on the
+ * SR-5). The wording is the handover package's own (`questionnaire_v2_0.json` red_flags, Appendix C messages), signed off by the
+ * owner on 2026-11-29. A test keeps these equal to what the server sends, so a wording change on the
  * server cannot silently leave the offline copy behind.
  */
 export const BUNDLED_RED_FLAGS: FgRedFlag[] = [

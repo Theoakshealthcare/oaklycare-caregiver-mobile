@@ -1,7 +1,7 @@
 /**
  * What the handover PDF or the backend leaves open (`backend/docs/sop/2026-11-25-fallguard-v2-backend.md`, "Still open", and the
  * monorepo SOP `docs/sop/2026-11-29-fallguard-v2-patient-app.md`). Nothing here is clinical text invented by the app: an empty entry
- * means the screen shows nothing for it. Fill an entry in ONLY with wording the clinical lead has signed.
+ * means the screen shows nothing for it. Fill an entry in only with wording the clinical lead supplies.
  */
 
 /**
@@ -13,7 +13,7 @@ export const GATE_REASON_SENTENCES: Readonly<Record<string, string>> = {};
 
 /**
  * Labels for the C8 codes (sex, education). The package gives the codes only. These are the plain-language labels of the app, not
- * clinical wording; C8 is optional and used only to check the tool works fairly. TODO(clinical lead): confirm.
+ * clinical wording; C8 is optional and used only to check the tool works fairly. TODO: confirm with the clinical lead.
  */
 export const DEMOGRAPHIC_LABELS: Readonly<Record<string, Record<string, string>>> = {
   sex: { F: "Female", M: "Male", OTHER: "Other", NO_ANSWER: "I would rather not say" },
