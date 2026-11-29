@@ -165,6 +165,9 @@ export function makeDetail(overrides: Partial<BookingDetail> = {}): BookingDetai
       attempts: [],
     },
     cancel_terms: CANCEL_TERMS_LIVE_POLICY,
+    reschedule_count: 0,
+    reschedule_credit_due_kobo: 0,
+    reschedules: [],
     dispatch: { state: "unmatched", started_at: "2026-10-07T19:08:05.522350", waves: [], offers: [] },
     events: [],
     no_show_flagged_at: null,
@@ -262,6 +265,31 @@ export const POLICY: BookingPolicy = {
   payout_min_naira: 5000,
   finance_refund_limit_naira: 50000,
   short_visit_min_percent: 50,
+  reschedule_free_hours: 12,
+  reschedule_max_free: 2,
+  reschedule_max_days_ahead: 28,
   updated_at: "2026-10-07T20:31:25.551552",
   updated_by: null,
 };
+
+/** Backend capture booking-reschedule/024 (admin booking detail, one reschedule with a lower price). Placeholder data. */
+export const RESCHEDULE_ROW: BookingDetail["reschedules"][number] = {
+  created_at: "2026-11-25T22:23:13.518555",
+  old_scheduled_date: "2026-11-28T00:23:13.507455",
+  new_scheduled_date: "2026-11-28T22:23:13.085780",
+  old_total_kobo: 5000000,
+  new_total_kobo: 4400000,
+  price_difference_kobo: -600000,
+  price_handling: "credit_due",
+  caregiver_released: false,
+  superseded: false,
+};
+
+/**
+ * SYNTHETIC (no capture holds two rows; the backend's own tests prove the rule): two reschedules priced against the same
+ * 50,000 paid. 48,000 first (credit 2,000), then 49,000 (credit 1,000): only the newest counts, so 1,000 is owed, not 3,000.
+ */
+export const TWO_RESCHEDULES: BookingDetail["reschedules"] = [
+  { ...RESCHEDULE_ROW, created_at: "2026-11-25T10:00:00", new_total_kobo: 4800000, price_difference_kobo: -200000, superseded: true },
+  { ...RESCHEDULE_ROW, created_at: "2026-11-26T10:00:00", old_scheduled_date: "2026-11-28T22:23:13.085780", new_scheduled_date: "2026-11-30T09:00:00", new_total_kobo: 4900000, price_difference_kobo: -100000, caregiver_released: true },
+];

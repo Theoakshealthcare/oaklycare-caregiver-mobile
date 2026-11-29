@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/booking/c7b3bf4b-93ad-415e-a3cc-d3831c733365/reschedule",
+    "query": null,
+    "auth": "Bearer <ACCESS_TOKEN_JWT>",
+    "body": {
+      "new_scheduled_date": "2026-11-26T04:23:13.085780Z"
+    }
+  },
+  "response": {
+    "status_code": 422,
+    "body": {
+      "detail": {
+        "code": "new_time_too_soon",
+        "message": "The new time must be more than 12 hours from now."
+      }
+    }
+  }
+}

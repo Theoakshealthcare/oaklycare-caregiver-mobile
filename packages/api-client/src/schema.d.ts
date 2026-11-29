@@ -1395,6 +1395,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/booking/{booking_id}/reschedule-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Can this booking be rescheduled, and at what price? (booker only)
+         * @description What rescheduling allows right now: free only when the visit is more than ``free_hours`` away and fewer than
+         *     ``reschedules_allowed`` were used; the new time must be more than ``free_hours`` from now and at most 28 days ahead
+         *     (the numbers come from the admin settings, in this response). Always 200 for the booker: ``can_reschedule`` is false
+         *     with a ``reason`` when it cannot be done. ``price`` is what the visit costs at the live prices; the booking keeps the
+         *     price it was paid at (a lower price is refunded after the visit, a higher one needs support). A preview only: confirm
+         *     with POST ``/reschedule``.
+         */
+        get: operations["get_reschedule_terms_api_v1_booking__booking_id__reschedule_terms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/booking/{booking_id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reschedule a paid booking (booker only)
+         * @description Move a paid booking to a new time, free of charge (see ``reschedule-terms`` for the limits).
+         *
+         *     The assigned caregiver, if any, is released and told; the booking is offered to caregivers again for the new time and,
+         *     if nobody accepts, goes to Oakly operations for manual matching (``dispatch_state`` ``unmatched``). Never moves money.
+         *     Idempotent: send a ``request_id``; repeating it (or repeating the same target time) returns the first result with
+         *     ``already_rescheduled`` true and uses no second free reschedule. Send ``accepted_total_kobo`` (the price you showed)
+         *     so a price change since is caught (409 ``price_changed``).
+         */
+        post: operations["reschedule_booking_api_v1_booking__booking_id__reschedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/booking/{booking_id}/payment-link": {
         parameters: {
             query?: never;
@@ -2093,6 +2144,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fallguard/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Config */
+        get: operations["get_config_api_v1_fallguard_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fallguard/submit": {
         parameters: {
             query?: never;
@@ -2119,6 +2187,23 @@ export interface paths {
         };
         /** Get History */
         get: operations["get_history_api_v1_fallguard_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fallguard/admin/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Get Questions */
+        get: operations["admin_get_questions_api_v1_fallguard_admin_questions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2157,23 +2242,6 @@ export interface paths {
         post?: never;
         /** Admin Delete Question */
         delete: operations["admin_delete_question_api_v1_fallguard_admin_question__question_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/fallguard/admin/questions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin Get Questions */
-        get: operations["admin_get_questions_api_v1_fallguard_admin_questions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5164,6 +5232,22 @@ export interface components {
             timeline: components["schemas"]["TimelineEntry"][];
             /** Available Actions */
             available_actions: ("redispatch" | "assign" | "force_assign" | "reassign" | "cancel" | "confirm_address" | "flag_no_show" | "correct_status")[];
+            /**
+             * Reschedule Count
+             * @default 0
+             */
+            reschedule_count: number;
+            /**
+             * Reschedule Credit Due Kobo
+             * @description What the family is owed back for a lower price after a reschedule: the NEWEST reschedule's credit only (not the sum of the rows). Queued as a pending refund when the visit is completed.
+             * @default 0
+             */
+            reschedule_credit_due_kobo: number;
+            /**
+             * Reschedules
+             * @default []
+             */
+            reschedules: components["schemas"]["RescheduleOut"][];
         };
         /** BookingList */
         BookingList: {
@@ -5386,6 +5470,21 @@ export interface components {
              * @description A completed visit with under this percent of the booked time on site is credited already held for Finance review (50 = under half). Copied onto each booking when it is created
              */
             short_visit_min_percent: number;
+            /**
+             * Reschedule Free Hours
+             * @description A patient may reschedule free of charge only when the visit is MORE than this many hours away; the new time must also be more than this far from now (the app hides the option otherwise)
+             */
+            reschedule_free_hours: number;
+            /**
+             * Reschedule Max Free
+             * @description Free reschedules per booking; the next one is refused with a contact-support message
+             */
+            reschedule_max_free: number;
+            /**
+             * Reschedule Max Days Ahead
+             * @description The new time may be at most this many days from now; further needs support to adjust manually
+             */
+            reschedule_max_days_ahead: number;
             /** Updated At */
             updated_at?: string | null;
             /** Updated By */
@@ -5426,6 +5525,12 @@ export interface components {
             finance_refund_limit_naira?: number | null;
             /** Short Visit Min Percent */
             short_visit_min_percent?: number | null;
+            /** Reschedule Free Hours */
+            reschedule_free_hours?: number | null;
+            /** Reschedule Max Free */
+            reschedule_max_free?: number | null;
+            /** Reschedule Max Days Ahead */
+            reschedule_max_days_ahead?: number | null;
         };
         /** BookingPreviewRequest */
         BookingPreviewRequest: {
@@ -5729,6 +5834,21 @@ export interface components {
              * @example Payment gateway temporarily unavailable
              */
             payment_error?: string | null;
+            /**
+             * Reschedule Count
+             * @description Free reschedules used so far. The patient's own views only; null elsewhere.
+             */
+            reschedule_count?: number | null;
+            /**
+             * Can Reschedule
+             * @description Whether the booker may reschedule this booking right now (paid, not started, more than the free window away, reschedules left). Hide the option when false. The patient's own views only; null elsewhere. The server decides again when they confirm.
+             */
+            can_reschedule?: boolean | null;
+            /**
+             * Reschedules Left
+             * @description Free reschedules still available. The patient's own views only; null elsewhere.
+             */
+            reschedules_left?: number | null;
         };
         /** BookingSettingsResponse */
         BookingSettingsResponse: {
@@ -7556,44 +7676,44 @@ export interface components {
         };
         /**
          * FallGuardAnswerInput
-         * @description One answer as the patient app sends it.
+         * @description One answer as the app sends it: ``question_id`` is the item id (``"A1"``, ``"B8"``, ``"R2"``) and ``answer`` is the
+         *     choice's code: an integer for most items, a list of codes for B8, B14 and B17, ``"UNKNOWN"`` for a Part B item the person
+         *     cannot or will not answer, ``true`` or ``false`` for a red-flag item R1 to R7, a list of text for C7.
          *
-         *     ``score`` is accepted so the clients already shipped keep working, but it is IGNORED: the server looks the score
-         *     up from the stored option whose ``text`` equals ``answer`` and computes the total itself.
+         *     ``score`` is accepted so the clients already shipped keep working, but it is IGNORED: the server scores the answers itself.
          */
         FallGuardAnswerInput: {
-            /**
-             * Question Id
-             * Format: uuid
-             */
+            /** Question Id */
             question_id: string;
             /** Answer */
-            answer: string;
+            answer: unknown;
             /**
              * Score
-             * @description Ignored. Accepted for older clients; the server scores from the stored options.
+             * @description Ignored. Accepted for older clients; the server scores from the stored questionnaire.
              */
             score?: number | null;
         };
-        /** FallGuardAnswerResponse */
+        /**
+         * FallGuardAnswerResponse
+         * @description An answer as stored. ``score`` is the Part B points of that item (null for Part A and C items).
+         */
         FallGuardAnswerResponse: {
-            /**
-             * Question Id
-             * Format: uuid
-             */
+            /** Question Id */
             question_id: string;
             /** Answer */
             answer: string;
             /** Score */
-            score: number;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
+            score?: number | null;
+            /** Id */
+            id?: string | null;
         };
         /** FallGuardAssessmentCreate */
         FallGuardAssessmentCreate: {
+            /**
+             * Date Of Birth
+             * @description Used for the age. Left out: the date of birth on the patient's profile is used.
+             */
+            date_of_birth?: string | null;
             /** Answers */
             answers: components["schemas"]["FallGuardAnswerInput"][];
         };
@@ -7610,11 +7730,11 @@ export interface components {
              */
             patient_id: string;
             /** Total Score */
-            total_score: number;
+            total_score?: number | null;
             /** Ai Summary */
-            ai_summary: string | null;
+            ai_summary?: string | null;
             /** Ai Recommendations */
-            ai_recommendations: string[] | null;
+            ai_recommendations?: string[] | null;
             /**
              * Created At
              * Format: date-time
@@ -7622,61 +7742,48 @@ export interface components {
             created_at: string;
             /** Answers */
             answers: components["schemas"]["FallGuardAnswerResponse"][];
+            /** Questionnaire Version */
+            questionnaire_version?: string | null;
+            /** Algorithm Version */
+            algorithm_version?: string | null;
+            /** Content Version */
+            content_version?: string | null;
+            /** Result */
+            result?: {
+                [key: string]: unknown;
+            } | null;
+            /** Recommendations */
+            recommendations?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            } | null;
+            /** Ai Review Status */
+            ai_review_status?: string | null;
         };
-        /** FallGuardOption */
+        /**
+         * FallGuardOption
+         * @description One choice. ``text`` is the choice's label (the older field); ``code`` is what v2.0 expects back as the answer.
+         *     ``score`` is the points the choice is worth (null where a code carries no points, e.g. C2).
+         */
         FallGuardOption: {
             /** Text */
             text: string;
             /** Score */
-            score: number;
+            score?: number | null;
+            /** Code */
+            code?: unknown | null;
         };
-        /** FallGuardQuestionCreate */
-        FallGuardQuestionCreate: {
-            /** Question */
-            question: string;
-            /** Options */
-            options: components["schemas"]["FallGuardOption"][];
-            /** Order */
-            order: number;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean | null;
-        };
-        /** FallGuardQuestionResponse */
+        /**
+         * FallGuardQuestionResponse
+         * @description One questionnaire item, v2.0. ``id``, ``question``, ``options``, ``order`` and ``is_active`` are the older fields
+         *     (``id`` is now an item id such as ``"A1"``, not a UUID); the rest is additive.
+         */
         FallGuardQuestionResponse: {
-            /** Question */
-            question: string;
-            /** Options */
-            options: components["schemas"]["FallGuardOption"][];
-            /** Order */
-            order: number;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean | null;
-            /**
-             * Id
-             * Format: uuid
-             */
+            /** Id */
             id: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** FallGuardQuestionUpdate */
-        FallGuardQuestionUpdate: {
             /** Question */
-            question: string;
+            question?: string | null;
             /** Options */
             options: components["schemas"]["FallGuardOption"][];
             /** Order */
@@ -7685,7 +7792,39 @@ export interface components {
              * Is Active
              * @default true
              */
-            is_active: boolean | null;
+            is_active: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Part */
+            part?: string | null;
+            /** Type */
+            type?: string | null;
+            /** Required */
+            required?: boolean | null;
+            /** Allows Unknown */
+            allows_unknown?: boolean | null;
+            /** Show If */
+            show_if?: {
+                [key: string]: unknown;
+            } | null;
+            /** Icon */
+            icon?: string | null;
+            /** Explain */
+            explain?: string | null;
+            /** Exclusive Codes */
+            exclusive_codes?: string[] | null;
+            /** Scoring */
+            scoring?: {
+                [key: string]: unknown;
+            } | null;
+            /** Fields */
+            fields?: {
+                [key: string]: unknown;
+            } | null;
+            /** Wording Status */
+            wording_status?: string | null;
         };
         /** FormOptionsOut */
         FormOptionsOut: {
@@ -9000,6 +9139,21 @@ export interface components {
              */
             payment_error?: string | null;
             /**
+             * Reschedule Count
+             * @description Free reschedules used so far. The patient's own views only; null elsewhere.
+             */
+            reschedule_count?: number | null;
+            /**
+             * Can Reschedule
+             * @description Whether the booker may reschedule this booking right now (paid, not started, more than the free window away, reschedules left). Hide the option when false. The patient's own views only; null elsewhere. The server decides again when they confirm.
+             */
+            can_reschedule?: boolean | null;
+            /**
+             * Reschedules Left
+             * @description Free reschedules still available. The patient's own views only; null elsewhere.
+             */
+            reschedules_left?: number | null;
+            /**
              * Paystack Reference
              * @description The booking's one Paystack reference (the same for every link)
              * @example BKG_AB12CD34_0a1b2c3d
@@ -9767,6 +9921,180 @@ export interface components {
             items: string[];
             /** Note */
             note: string;
+        };
+        /** RescheduleOut */
+        RescheduleOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Old Scheduled Date
+             * Format: date-time
+             */
+            old_scheduled_date: string;
+            /**
+             * New Scheduled Date
+             * Format: date-time
+             */
+            new_scheduled_date: string;
+            /**
+             * Old Total Kobo
+             * @description What the booking was paid at (the booking keeps this price)
+             */
+            old_total_kobo: number;
+            /**
+             * New Total Kobo
+             * @description The price at the live settings when it was rescheduled
+             */
+            new_total_kobo: number;
+            /**
+             * Price Difference Kobo
+             * @description new minus paid; negative = the family is owed this much back
+             */
+            price_difference_kobo: number;
+            /**
+             * Price Handling
+             * @description credit_due: Finance refunds the difference (staff refund) once the visit is completed or cancelled
+             * @enum {string}
+             */
+            price_handling: "none" | "credit_due";
+            /** Caregiver Released */
+            caregiver_released: boolean;
+            /**
+             * Superseded
+             * @description True for every row but the newest: each row is priced against the amount originally paid, so only the newest row's difference counts (see reschedule_credit_due_kobo)
+             */
+            superseded: boolean;
+        };
+        /** RescheduleRequest */
+        RescheduleRequest: {
+            /**
+             * New Scheduled Date
+             * Format: date-time
+             * @description The new start time (ISO 8601; an offset is converted to UTC)
+             */
+            new_scheduled_date: string;
+            /**
+             * Request Id
+             * @description A client-generated id (a UUID) for this tap. Sending the same id again returns the first result with already_rescheduled true and changes nothing.
+             */
+            request_id?: string | null;
+            /**
+             * Accepted Total Kobo
+             * @description new_amount_kobo from reschedule-terms: the price the person saw. If the price is different when the reschedule is decided, nothing changes and the answer is 409 price_changed.
+             */
+            accepted_total_kobo?: number | null;
+        };
+        /** RescheduleResponse */
+        RescheduleResponse: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Booking Code */
+            booking_code: string;
+            /** Status */
+            status: string;
+            /**
+             * Already Rescheduled
+             * @description True when this repeated a reschedule already made: nothing changed and the first result is returned again
+             */
+            already_rescheduled: boolean;
+            /**
+             * Previous Scheduled Date
+             * Format: date-time
+             */
+            previous_scheduled_date: string;
+            /**
+             * Scheduled Date
+             * Format: date-time
+             */
+            scheduled_date: string;
+            /**
+             * Scheduled End Date
+             * Format: date-time
+             */
+            scheduled_end_date: string;
+            /** Reschedules Used */
+            reschedules_used: number;
+            /** Reschedules Left */
+            reschedules_left: number;
+            /** Caregiver Released */
+            caregiver_released: boolean;
+            /**
+             * Dispatch State
+             * @description dispatching: a new caregiver is being matched; unmatched: waiting for Oakly operations
+             */
+            dispatch_state?: string | null;
+            price: components["schemas"]["_Price"];
+        };
+        /** RescheduleTermsResponse */
+        RescheduleTermsResponse: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Booking Code */
+            booking_code: string;
+            /** Can Reschedule */
+            can_reschedule: boolean;
+            /**
+             * Reason
+             * @description Why not: booking_already_cancelled, booking_not_reschedulable, booking_unpaid, reschedule_window_closed, reschedule_limit_reached or price_increase_needs_support
+             */
+            reason?: string | null;
+            /** Message */
+            message?: string | null;
+            /**
+             * Current Scheduled Date
+             * Format: date-time
+             */
+            current_scheduled_date: string;
+            /** Free Hours */
+            free_hours: number;
+            /** Reschedules Used */
+            reschedules_used: number;
+            /** Reschedules Allowed */
+            reschedules_allowed: number;
+            /** Reschedules Left */
+            reschedules_left: number;
+            /**
+             * Earliest New Time
+             * Format: date-time
+             * @description The earliest start the patient may pick (now plus the free window, exclusive)
+             */
+            earliest_new_time: string;
+            /**
+             * Latest New Time
+             * Format: date-time
+             * @description The latest start the patient may pick (now plus the maximum days ahead, inclusive)
+             */
+            latest_new_time: string;
+            /** Caregiver Assigned */
+            caregiver_assigned: boolean;
+            /** @description The price at the new time, when the booking can be rescheduled at all */
+            price?: components["schemas"]["_Price"] | null;
+            /**
+             * New Time Ok
+             * @description Only when new_scheduled_date was sent
+             */
+            new_time_ok?: boolean | null;
+            /**
+             * New Time Reason
+             * @description same_time, new_time_too_soon or new_time_too_far
+             */
+            new_time_reason?: string | null;
+            /** New Time Message */
+            new_time_message?: string | null;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
         };
         /** RoleOption */
         RoleOption: {
@@ -10687,6 +11015,34 @@ export interface components {
             expires_at: string;
             /** Notified Count */
             notified_count: number;
+        };
+        /** _Price */
+        _Price: {
+            /** Paid Amount */
+            paid_amount: number;
+            /** Paid Amount Kobo */
+            paid_amount_kobo: number;
+            /** New Amount */
+            new_amount: number;
+            /** New Amount Kobo */
+            new_amount_kobo: number;
+            /**
+             * Difference Amount
+             * @description New price minus what was paid, in naira (negative: the family paid more than the price now)
+             */
+            difference_amount: number;
+            /** Difference Kobo */
+            difference_kobo: number;
+            /**
+             * Handling
+             * @description credit_due: the booking keeps the price it was paid at and the difference is refunded after the visit is completed or cancelled
+             * @enum {string}
+             */
+            handling: "none" | "credit_due";
+            /** Credit Amount */
+            credit_amount: number;
+            /** Credit Kobo */
+            credit_kobo: number;
         };
         /** CandidateList */
         app__schemas__admin_booking__CandidateList: {
@@ -13872,6 +14228,127 @@ export interface operations {
             };
         };
     };
+    get_reschedule_terms_api_v1_booking__booking_id__reschedule_terms_get: {
+        parameters: {
+            query?: {
+                /** @description Optional: the time the person picked, to check it and to see the price before confirming */
+                new_scheduled_date?: string | null;
+            };
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RescheduleTermsResponse"];
+                };
+            };
+            /** @description Not the booker. detail = {code: not_your_booking, message} */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking. detail = {code: booking_not_found, message} */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code is one of booking_already_cancelled, booking_not_reschedulable, booking_unpaid, reschedule_window_closed, reschedule_limit_reached, price_increase_needs_support, service_unavailable, request_id_reused or price_changed (detail.price holds the new quote) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code is one of same_time, new_time_too_soon, new_time_too_far or request_id_too_long */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code booking_settings_not_configured: pricing is not set up; nothing changed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reschedule_booking_api_v1_booking__booking_id__reschedule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RescheduleResponse"];
+                };
+            };
+            /** @description Not the booker. detail = {code: not_your_booking, message} */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such booking. detail = {code: booking_not_found, message} */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code is one of booking_already_cancelled, booking_not_reschedulable, booking_unpaid, reschedule_window_closed, reschedule_limit_reached, price_increase_needs_support, service_unavailable, request_id_reused or price_changed (detail.price holds the new quote) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code is one of same_time, new_time_too_soon, new_time_too_far or request_id_too_long */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code booking_settings_not_configured: pricing is not set up; nothing changed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_payment_link_api_v1_booking__booking_id__payment_link_post: {
         parameters: {
             query?: never;
@@ -15273,6 +15750,40 @@ export interface operations {
             };
         };
     };
+    get_config_api_v1_fallguard_config_get: {
+        parameters: {
+            query?: {
+                /** @description Only English exists today; every string falls back to English. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     submit_assessment_api_v1_fallguard_submit_post: {
         parameters: {
             query?: never;
@@ -15295,8 +15806,22 @@ export interface operations {
                     "application/json": components["schemas"]["FallGuardAssessmentResponse"];
                 };
             };
-            /** @description detail = {code, message[, question_id]}; code is one of fallguard_no_answers, fallguard_duplicate_question, fallguard_unknown_question, fallguard_invalid_option */
+            /** @description detail = {code, message[, question_id][, fields]}; code is one of fallguard_no_answers, fallguard_duplicate_question, fallguard_unknown_question, fallguard_invalid_option, fallguard_missing_required, fallguard_date_of_birth_required, fallguard_invalid_date_of_birth, fallguard_invalid_assessment_date, fallguard_invalid_payload */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code fallguard_rate_limited (10 submissions per hour per patient) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code SCORING_UNAVAILABLE: no tier was stored or returned; show the safety screen */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15324,18 +15849,14 @@ export interface operations {
             };
         };
     };
-    admin_create_question_api_v1_fallguard_admin_question_post: {
+    admin_get_questions_api_v1_fallguard_admin_questions_get: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FallGuardQuestionCreate"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -15343,16 +15864,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FallGuardQuestionResponse"];
+                    "application/json": components["schemas"]["FallGuardQuestionResponse"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+        };
+    };
+    admin_create_question_api_v1_fallguard_admin_question_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": unknown;
                 };
             };
         };
@@ -15366,19 +15898,15 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FallGuardQuestionUpdate"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FallGuardQuestionResponse"];
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -15404,7 +15932,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15419,26 +15947,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_get_questions_api_v1_fallguard_admin_questions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FallGuardQuestionResponse"][];
                 };
             };
         };

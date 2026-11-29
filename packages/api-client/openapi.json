@@ -905,6 +905,9 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "description": "The caregiver's active attempt, returned again."
+          },
           "201": {
             "description": "Successful Response",
             "content": {
@@ -915,17 +918,11 @@
               }
             }
           },
-          "200": {
-            "description": "The caregiver's active attempt, returned again."
-          },
           "404": {
             "description": "No caregiver profile, or (client-event) no such attempt of yours: VERIFICATION_NOT_FOUND."
           },
           "409": {
             "description": "ALREADY_VERIFIED, UNDER_REVIEW, IDENTITY_REJECTED, PROFILE_INCOMPLETE, POLICY_VERSION_MISMATCH, ATTEMPTS_EXHAUSTED or PROVIDER_AVAILABLE."
-          },
-          "503": {
-            "description": "PROVIDER_UNAVAILABLE: Dojah is flagged down or the widget is not configured."
           },
           "422": {
             "description": "Validation Error",
@@ -936,6 +933,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "PROVIDER_UNAVAILABLE: Dojah is flagged down or the widget is not configured."
           }
         },
         "security": [
@@ -1857,11 +1857,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "409": {
             "description": "`care_plan_exists` (body has `plan_id`) or `client_not_identified`."
@@ -1968,11 +1968,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "409": {
             "description": "`version_conflict` (body has the current `plan`) or `plan_not_editable`."
@@ -2036,11 +2036,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "422": {
             "description": "Validation Error",
@@ -2101,11 +2101,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "422": {
             "description": "Validation Error",
@@ -2164,11 +2164,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "422": {
             "description": "Validation Error",
@@ -2229,11 +2229,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "422": {
             "description": "Validation Error",
@@ -2363,11 +2363,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "422": {
             "description": "Validation Error",
@@ -2426,11 +2426,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "422": {
             "description": "Validation Error",
@@ -2788,11 +2788,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "409": {
             "description": "`plan_not_editable` (completed or archived plan)."
@@ -2849,11 +2849,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "409": {
             "description": "`version_conflict` (body has the current `plan`), `plan_not_editable` or `medication_stopped`."
@@ -2910,11 +2910,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "409": {
             "description": "`version_conflict` (body has the current `plan`) or `plan_not_editable`."
@@ -3086,6 +3086,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "The note already existed for this `client_request_id`."
+          },
           "201": {
             "description": "Successful Response",
             "content": {
@@ -3095,9 +3098,6 @@
                 }
               }
             }
-          },
-          "200": {
-            "description": "The note already existed for this `client_request_id`."
           },
           "404": {
             "description": "`not_found`: one answer for no access of any kind.",
@@ -3119,6 +3119,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
             "content": {
@@ -3135,16 +3145,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3206,6 +3206,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
             "content": {
@@ -3222,16 +3232,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3285,26 +3285,6 @@
               }
             }
           },
-          "413": {
-            "description": "`audio_too_large`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "`unsupported_audio_type`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
           "404": {
             "description": "`not_found`: one answer for no access of any kind.",
             "content": {
@@ -3325,6 +3305,36 @@
               }
             }
           },
+          "413": {
+            "description": "`audio_too_large`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceNoteErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_audio_type`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceNoteErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
             "content": {
@@ -3341,16 +3351,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3450,6 +3450,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
             "content": {
@@ -3466,16 +3476,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3527,9 +3527,6 @@
               }
             }
           },
-          "422": {
-            "description": "Text limits."
-          },
           "404": {
             "description": "`not_found`: one answer for no access of any kind.",
             "content": {
@@ -3549,6 +3546,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Text limits."
           },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
@@ -3620,6 +3620,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
             "content": {
@@ -3636,16 +3646,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3709,6 +3709,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
             "content": {
@@ -3725,16 +3735,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3867,6 +3867,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "503": {
             "description": "No pricing version exists yet (a new environment). detail.code is booking_settings_not_configured",
             "content": {
@@ -3876,16 +3886,6 @@
                     "code": "booking_settings_not_configured",
                     "message": "Pricing is not available right now. Please try again later."
                   }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3933,6 +3933,9 @@
               }
             }
           },
+          "422": {
+            "description": "detail.code service_unavailable (the service is not on offer: disabled or unpriced) or invalid_duration (the length is not one the service allows; the detail lists the allowed values)"
+          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -3942,9 +3945,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "detail.code service_unavailable (the service is not on offer: disabled or unpriced) or invalid_duration (the length is not one the service allows; the detail lists the allowed values)"
           },
           "503": {
             "description": "No pricing version exists yet. detail.code is booking_settings_not_configured"
@@ -4174,9 +4174,6 @@
           "409": {
             "description": "detail.code is one of booking_in_progress, booking_completed, booking_already_cancelled, booking_closed, terms_changed (detail.terms holds the new terms) or payment_under_review"
           },
-          "503": {
-            "description": "detail.code payment_check_unavailable: Paystack could not be asked; nothing changed, retry"
-          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4186,6 +4183,148 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "detail.code payment_check_unavailable: Paystack could not be asked; nothing changed, retry"
+          }
+        }
+      }
+    },
+    "/api/v1/booking/{booking_id}/reschedule-terms": {
+      "get": {
+        "tags": [
+          "booking",
+          "Patient Bookings"
+        ],
+        "summary": "Can this booking be rescheduled, and at what price? (booker only)",
+        "description": "What rescheduling allows right now: free only when the visit is more than ``free_hours`` away and fewer than\n``reschedules_allowed`` were used; the new time must be more than ``free_hours`` from now and at most 28 days ahead\n(the numbers come from the admin settings, in this response). Always 200 for the booker: ``can_reschedule`` is false\nwith a ``reason`` when it cannot be done. ``price`` is what the visit costs at the live prices; the booking keeps the\nprice it was paid at (a lower price is refunded after the visit, a higher one needs support). A preview only: confirm\nwith POST ``/reschedule``.",
+        "operationId": "get_reschedule_terms_api_v1_booking__booking_id__reschedule_terms_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "new_scheduled_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional: the time the person picked, to check it and to see the price before confirming",
+              "title": "New Scheduled Date"
+            },
+            "description": "Optional: the time the person picked, to check it and to see the price before confirming"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescheduleTermsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the booker. detail = {code: not_your_booking, message}"
+          },
+          "404": {
+            "description": "No such booking. detail = {code: booking_not_found, message}"
+          },
+          "409": {
+            "description": "detail.code is one of booking_already_cancelled, booking_not_reschedulable, booking_unpaid, reschedule_window_closed, reschedule_limit_reached, price_increase_needs_support, service_unavailable, request_id_reused or price_changed (detail.price holds the new quote)"
+          },
+          "422": {
+            "description": "detail.code is one of same_time, new_time_too_soon, new_time_too_far or request_id_too_long"
+          },
+          "503": {
+            "description": "detail.code booking_settings_not_configured: pricing is not set up; nothing changed"
+          }
+        }
+      }
+    },
+    "/api/v1/booking/{booking_id}/reschedule": {
+      "post": {
+        "tags": [
+          "booking",
+          "Patient Bookings"
+        ],
+        "summary": "Reschedule a paid booking (booker only)",
+        "description": "Move a paid booking to a new time, free of charge (see ``reschedule-terms`` for the limits).\n\nThe assigned caregiver, if any, is released and told; the booking is offered to caregivers again for the new time and,\nif nobody accepts, goes to Oakly operations for manual matching (``dispatch_state`` ``unmatched``). Never moves money.\nIdempotent: send a ``request_id``; repeating it (or repeating the same target time) returns the first result with\n``already_rescheduled`` true and uses no second free reschedule. Send ``accepted_total_kobo`` (the price you showed)\nso a price change since is caught (409 ``price_changed``).",
+        "operationId": "reschedule_booking_api_v1_booking__booking_id__reschedule_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescheduleResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the booker. detail = {code: not_your_booking, message}"
+          },
+          "404": {
+            "description": "No such booking. detail = {code: booking_not_found, message}"
+          },
+          "409": {
+            "description": "detail.code is one of booking_already_cancelled, booking_not_reschedulable, booking_unpaid, reschedule_window_closed, reschedule_limit_reached, price_increase_needs_support, service_unavailable, request_id_reused or price_changed (detail.price holds the new quote)"
+          },
+          "422": {
+            "description": "detail.code is one of same_time, new_time_too_soon, new_time_too_far or request_id_too_long"
+          },
+          "503": {
+            "description": "detail.code booking_settings_not_configured: pricing is not set up; nothing changed"
           }
         }
       }
@@ -4254,9 +4393,6 @@
           "409": {
             "description": "detail.code is one of booking_already_paid, booking_already_cancelled, booking_not_payable, payment_window_expired, payment_link_in_progress (a first request is still running: retry in a moment) or payment_under_review"
           },
-          "503": {
-            "description": "detail.code payment_check_unavailable (Paystack could not be asked whether it was paid) or payment_link_unavailable (Paystack would not start the payment); nothing changed, retry"
-          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4266,6 +4402,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "detail.code payment_check_unavailable (Paystack could not be asked whether it was paid) or payment_link_unavailable (Paystack would not start the payment); nothing changed, retry"
           }
         }
       }
@@ -4596,7 +4735,7 @@
           "Caregiver Location (Legacy REST)"
         ],
         "summary": "Update caregiver's real-time location (REST - Legacy)",
-        "description": "Update caregiver's current GPS location for real-time tracking and matching. **\u26a0\ufe0f DEPRECATED: Consider using WebSocket endpoint `/ws/caregiver/location` for better scalability and real-time performance.**",
+        "description": "Update caregiver's current GPS location for real-time tracking and matching. **⚠️ DEPRECATED: Consider using WebSocket endpoint `/ws/caregiver/location` for better scalability and real-time performance.**",
         "operationId": "update_caregiver_location_api_v1_booking_caregiver_location_post",
         "requestBody": {
           "content": {
@@ -4684,22 +4823,22 @@
               }
             }
           },
-          "404": {
-            "description": "Booking not found or no tracking data available",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": "No tracking data available"
-                }
-              }
-            }
-          },
           "403": {
             "description": "Access denied",
             "content": {
               "application/json": {
                 "example": {
                   "detail": "Access denied"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Booking not found or no tracking data available",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No tracking data available"
                 }
               }
             }
@@ -6314,6 +6453,58 @@
         ]
       }
     },
+    "/api/v1/fallguard/config": {
+      "get": {
+        "tags": [
+          "fallguard"
+        ],
+        "summary": "Get Config",
+        "operationId": "get_config_api_v1_fallguard_config_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Only English exists today; every string falls back to English.",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Only English exists today; every string falls back to English."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Config Api V1 Fallguard Config Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/fallguard/submit": {
       "post": {
         "tags": [
@@ -6343,7 +6534,13 @@
             }
           },
           "422": {
-            "description": "detail = {code, message[, question_id]}; code is one of fallguard_no_answers, fallguard_duplicate_question, fallguard_unknown_question, fallguard_invalid_option"
+            "description": "detail = {code, message[, question_id][, fields]}; code is one of fallguard_no_answers, fallguard_duplicate_question, fallguard_unknown_question, fallguard_invalid_option, fallguard_missing_required, fallguard_date_of_birth_required, fallguard_invalid_date_of_birth, fallguard_invalid_assessment_date, fallguard_invalid_payload"
+          },
+          "429": {
+            "description": "detail.code fallguard_rate_limited (10 submissions per hour per patient)"
+          },
+          "503": {
+            "description": "detail.code SCORING_UNAVAILABLE: no tier was stored or returned; show the safety screen"
           }
         },
         "security": [
@@ -6383,6 +6580,36 @@
         ]
       }
     },
+    "/api/v1/fallguard/admin/questions": {
+      "get": {
+        "tags": [
+          "fallguard"
+        ],
+        "summary": "Admin Get Questions",
+        "operationId": "admin_get_questions_api_v1_fallguard_admin_questions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FallGuardQuestionResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Admin Get Questions Api V1 Fallguard Admin Questions Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/fallguard/admin/question": {
       "post": {
         "tags": [
@@ -6390,34 +6617,12 @@
         ],
         "summary": "Admin Create Question",
         "operationId": "admin_create_question_api_v1_fallguard_admin_question_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FallGuardQuestionCreate"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
-          "200": {
+          "410": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FallGuardQuestionResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
+                "schema": {}
               }
             }
           }
@@ -6448,29 +6653,16 @@
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid",
               "title": "Question Id"
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FallGuardQuestionUpdate"
-              }
-            }
-          }
-        },
         "responses": {
-          "200": {
+          "410": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FallGuardQuestionResponse"
-                }
+                "schema": {}
               }
             }
           },
@@ -6504,13 +6696,12 @@
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid",
               "title": "Question Id"
             }
           }
         ],
         "responses": {
-          "200": {
+          "410": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -6529,36 +6720,6 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/fallguard/admin/questions": {
-      "get": {
-        "tags": [
-          "fallguard"
-        ],
-        "summary": "Admin Get Questions",
-        "operationId": "admin_get_questions_api_v1_fallguard_admin_questions_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/FallGuardQuestionResponse"
-                  },
-                  "type": "array",
-                  "title": "Response Admin Get Questions Api V1 Fallguard Admin Questions Get"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "AdminBearer": []
-          }
-        ]
       }
     },
     "/api/v1/patient/wallet": {
@@ -12965,8 +13126,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 365.0,
-                "minimum": 1.0
+                "maximum": 365,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -12979,8 +13140,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 90.0,
-                "minimum": 7.0
+                "maximum": 90,
+                "minimum": 7
               },
               {
                 "type": "null"
@@ -15704,16 +15865,16 @@
           },
           "patient_latitude": {
             "type": "number",
-            "maximum": 90.0,
-            "minimum": -90.0,
+            "maximum": 90,
+            "minimum": -90,
             "title": "Patient Latitude",
             "description": "Latitude coordinate of service location (-90 to 90)",
             "example": 6.5244
           },
           "patient_longitude": {
             "type": "number",
-            "maximum": 180.0,
-            "minimum": -180.0,
+            "maximum": 180,
+            "minimum": -180,
             "title": "Patient Longitude",
             "description": "Longitude coordinate of service location (-180 to 180)",
             "example": 3.3792
@@ -15988,6 +16149,25 @@
             },
             "type": "array",
             "title": "Available Actions"
+          },
+          "reschedule_count": {
+            "type": "integer",
+            "title": "Reschedule Count",
+            "default": 0
+          },
+          "reschedule_credit_due_kobo": {
+            "type": "integer",
+            "title": "Reschedule Credit Due Kobo",
+            "description": "What the family is owed back for a lower price after a reschedule: the NEWEST reschedule's credit only (not the sum of the rows). Queued as a pending refund when the visit is completed.",
+            "default": 0
+          },
+          "reschedules": {
+            "items": {
+              "$ref": "#/components/schemas/RescheduleOut"
+            },
+            "type": "array",
+            "title": "Reschedules",
+            "default": []
           }
         },
         "type": "object",
@@ -16486,6 +16666,21 @@
             "title": "Short Visit Min Percent",
             "description": "A completed visit with under this percent of the booked time on site is credited already held for Finance review (50 = under half). Copied onto each booking when it is created"
           },
+          "reschedule_free_hours": {
+            "type": "integer",
+            "title": "Reschedule Free Hours",
+            "description": "A patient may reschedule free of charge only when the visit is MORE than this many hours away; the new time must also be more than this far from now (the app hides the option otherwise)"
+          },
+          "reschedule_max_free": {
+            "type": "integer",
+            "title": "Reschedule Max Free",
+            "description": "Free reschedules per booking; the next one is refused with a contact-support message"
+          },
+          "reschedule_max_days_ahead": {
+            "type": "integer",
+            "title": "Reschedule Max Days Ahead",
+            "description": "The new time may be at most this many days from now; further needs support to adjust manually"
+          },
           "updated_at": {
             "anyOf": [
               {
@@ -16526,7 +16721,10 @@
           "payout_cadence",
           "payout_min_naira",
           "finance_refund_limit_naira",
-          "short_visit_min_percent"
+          "short_visit_min_percent",
+          "reschedule_free_hours",
+          "reschedule_max_free",
+          "reschedule_max_days_ahead"
         ],
         "title": "BookingPolicyOut"
       },
@@ -16695,6 +16893,39 @@
               }
             ],
             "title": "Short Visit Min Percent"
+          },
+          "reschedule_free_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reschedule Free Hours"
+          },
+          "reschedule_max_free": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reschedule Max Free"
+          },
+          "reschedule_max_days_ahead": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reschedule Max Days Ahead"
           }
         },
         "additionalProperties": false,
@@ -16753,8 +16984,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 90.0,
-                "minimum": -90.0
+                "maximum": 90,
+                "minimum": -90
               },
               {
                 "type": "null"
@@ -16768,8 +16999,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 180.0,
-                "minimum": -180.0
+                "maximum": 180,
+                "minimum": -180
               },
               {
                 "type": "null"
@@ -16817,37 +17048,37 @@
             "type": "number",
             "title": "Base Fee Per Hour",
             "description": "Base fee per hour",
-            "example": 5000.0
+            "example": 5000
           },
           "service_multiplier": {
             "type": "number",
             "title": "Service Multiplier",
             "description": "Service type multiplier",
-            "example": 1.0
+            "example": 1
           },
           "service_fee": {
             "type": "number",
             "title": "Service Fee",
             "description": "Total service fee before additional charges",
-            "example": 20000.0
+            "example": 20000
           },
           "platform_fee": {
             "type": "number",
             "title": "Platform Fee",
             "description": "Platform commission fee",
-            "example": 2000.0
+            "example": 2000
           },
           "platform_fee_percent": {
             "type": "number",
             "title": "Platform Fee Percent",
             "description": "Platform fee percentage",
-            "example": 10.0
+            "example": 10
           },
           "total_amount": {
             "type": "number",
             "title": "Total Amount",
             "description": "Total amount to be charged",
-            "example": 22000.0
+            "example": 22000
           },
           "currency": {
             "type": "string",
@@ -16891,7 +17122,7 @@
             ],
             "title": "Discount Percent",
             "description": "Discount percentage",
-            "example": 15.0
+            "example": 15
           },
           "pricing_breakdown": {
             "additionalProperties": {
@@ -16901,12 +17132,12 @@
             "title": "Pricing Breakdown",
             "description": "Detailed pricing breakdown",
             "example": {
-              "base_calculation": 20000.0,
-              "discount_savings": 0.0,
-              "platform_fee": 2000.0,
-              "service_fee_final": 20000.0,
-              "surge_adjustment": 0.0,
-              "total": 22000.0
+              "base_calculation": 20000,
+              "discount_savings": 0,
+              "platform_fee": 2000,
+              "service_fee_final": 20000,
+              "surge_adjustment": 0,
+              "total": 22000
             }
           },
           "estimated_caregivers_available": {
@@ -17175,7 +17406,7 @@
             ],
             "title": "Caregiver Earning",
             "description": "Naira the assigned caregiver earns for completing this visit (their share of the service fee, from the terms copied onto the booking when it was created). Caregiver views only, for an accepted, en route, in progress or completed booking; null for everyone else and when the booking carries no snapshot.",
-            "example": 12000.0
+            "example": 12000
           },
           "visit_code": {
             "anyOf": [
@@ -17218,7 +17449,7 @@
             ],
             "title": "Cancel Fee",
             "description": "Naira the booker was charged for cancelling (0 for a free cancel). Null unless the booker cancelled; patient views only.",
-            "example": 8000.0
+            "example": 8000
           },
           "refund": {
             "anyOf": [
@@ -17326,6 +17557,42 @@
             "title": "Payment Error",
             "description": "Error message if payment initialization failed",
             "example": "Payment gateway temporarily unavailable"
+          },
+          "reschedule_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reschedule Count",
+            "description": "Free reschedules used so far. The patient's own views only; null elsewhere."
+          },
+          "can_reschedule": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Can Reschedule",
+            "description": "Whether the booker may reschedule this booking right now (paid, not started, more than the free window away, reschedules left). Hide the option when false. The patient's own views only; null elsewhere. The server decides again when they confirm."
+          },
+          "reschedules_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reschedules Left",
+            "description": "Free reschedules still available. The patient's own views only; null elsewhere."
           }
         },
         "type": "object",
@@ -17404,7 +17671,7 @@
             ],
             "title": "Surge Multiplier",
             "description": "Surge multiplier",
-            "default": 1.0
+            "default": 1
           },
           "discount": {
             "anyOf": [
@@ -17417,7 +17684,7 @@
             ],
             "title": "Discount",
             "description": "Discount in percent",
-            "default": 0.0
+            "default": 0
           },
           "id": {
             "type": "string",
@@ -17449,15 +17716,15 @@
         "properties": {
           "base_fee": {
             "type": "number",
-            "maximum": 1000000.0,
+            "maximum": 1000000,
             "minimum": 0.01,
             "title": "Base Fee",
             "description": "Base fee per hour, in naira"
           },
           "platform_fee_percent": {
             "type": "number",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "maximum": 100,
+            "minimum": 0,
             "title": "Platform Fee Percent",
             "description": "Platform fee in percent"
           },
@@ -17484,19 +17751,19 @@
           },
           "surge_multiplier": {
             "type": "number",
-            "maximum": 5.0,
-            "minimum": 1.0,
+            "maximum": 5,
+            "minimum": 1,
             "title": "Surge Multiplier",
             "description": "Surge multiplier",
-            "default": 1.0
+            "default": 1
           },
           "discount": {
             "type": "number",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "maximum": 100,
+            "minimum": 0,
             "title": "Discount",
             "description": "Discount in percent",
-            "default": 0.0
+            "default": 0
           },
           "reason": {
             "type": "string",
@@ -17588,7 +17855,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -17746,7 +18013,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "exclusiveMinimum": 0.0
+                "exclusiveMinimum": 0
               },
               {
                 "type": "null"
@@ -17976,7 +18243,7 @@
             "type": "number",
             "title": "Fee Amount",
             "description": "Naira kept if the booking is cancelled now",
-            "example": 8000.0
+            "example": 8000
           },
           "fee_amount_kobo": {
             "type": "integer",
@@ -18521,8 +18788,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 365.0,
-                "minimum": 1.0
+                "maximum": 365,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -18535,8 +18802,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 90.0,
-                "minimum": 7.0
+                "maximum": 90,
+                "minimum": 7
               },
               {
                 "type": "null"
@@ -18875,7 +19142,7 @@
         "properties": {
           "expected_version": {
             "type": "integer",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Expected Version"
           },
           "diagnosis": {
@@ -18923,8 +19190,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 365.0,
-                "minimum": 1.0
+                "maximum": 365,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -18936,8 +19203,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 90.0,
-                "minimum": 7.0
+                "maximum": 90,
+                "minimum": 7
               },
               {
                 "type": "null"
@@ -19920,8 +20187,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 90.0,
-                "minimum": -90.0
+                "maximum": 90,
+                "minimum": -90
               },
               {
                 "type": "null"
@@ -19935,8 +20202,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 180.0,
-                "minimum": -180.0
+                "maximum": 180,
+                "minimum": -180
               },
               {
                 "type": "null"
@@ -19950,7 +20217,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -19964,7 +20231,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -20142,16 +20409,16 @@
         "properties": {
           "latitude": {
             "type": "number",
-            "maximum": 90.0,
-            "minimum": -90.0,
+            "maximum": 90,
+            "minimum": -90,
             "title": "Latitude",
             "description": "GPS latitude coordinate (-90 to 90)",
             "example": 6.5244
           },
           "longitude": {
             "type": "number",
-            "maximum": 180.0,
-            "minimum": -180.0,
+            "maximum": 180,
+            "minimum": -180,
             "title": "Longitude",
             "description": "GPS longitude coordinate (-180 to 180)",
             "example": 3.3792
@@ -20160,7 +20427,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -20174,8 +20441,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 360.0,
-                "minimum": 0.0
+                "maximum": 360,
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -20183,13 +20450,13 @@
             ],
             "title": "Heading",
             "description": "Direction of movement in degrees (0-360, where 0 is North)",
-            "example": 45.0
+            "example": 45
           },
           "speed": {
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -22110,7 +22377,36 @@
         "properties": {
           "question_id": {
             "type": "string",
-            "format": "uuid",
+            "title": "Question Id"
+          },
+          "answer": {
+            "title": "Answer"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score",
+            "description": "Ignored. Accepted for older clients; the server scores from the stored questionnaire."
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_id",
+          "answer"
+        ],
+        "title": "FallGuardAnswerInput",
+        "description": "One answer as the app sends it: ``question_id`` is the item id (``\"A1\"``, ``\"B8\"``, ``\"R2\"``) and ``answer`` is the\nchoice's code: an integer for most items, a list of codes for B8, B14 and B17, ``\"UNKNOWN\"`` for a Part B item the person\ncannot or will not answer, ``true`` or ``false`` for a red-flag item R1 to R7, a list of text for C7.\n\n``score`` is accepted so the clients already shipped keep working, but it is IGNORED: the server scores the answers itself."
+      },
+      "FallGuardAnswerResponse": {
+        "properties": {
+          "question_id": {
+            "type": "string",
             "title": "Question Id"
           },
           "answer": {
@@ -22126,8 +22422,19 @@
                 "type": "null"
               }
             ],
-            "title": "Score",
-            "description": "Ignored. Accepted for older clients; the server scores from the stored options."
+            "title": "Score"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
           }
         },
         "type": "object",
@@ -22135,41 +22442,24 @@
           "question_id",
           "answer"
         ],
-        "title": "FallGuardAnswerInput",
-        "description": "One answer as the patient app sends it.\n\n``score`` is accepted so the clients already shipped keep working, but it is IGNORED: the server looks the score\nup from the stored option whose ``text`` equals ``answer`` and computes the total itself."
-      },
-      "FallGuardAnswerResponse": {
-        "properties": {
-          "question_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Question Id"
-          },
-          "answer": {
-            "type": "string",
-            "title": "Answer"
-          },
-          "score": {
-            "type": "integer",
-            "title": "Score"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "question_id",
-          "answer",
-          "score",
-          "id"
-        ],
-        "title": "FallGuardAnswerResponse"
+        "title": "FallGuardAnswerResponse",
+        "description": "An answer as stored. ``score`` is the Part B points of that item (null for Part A and C items)."
       },
       "FallGuardAssessmentCreate": {
         "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth",
+            "description": "Used for the age. Left out: the date of birth on the patient's profile is used."
+          },
           "answers": {
             "items": {
               "$ref": "#/components/schemas/FallGuardAnswerInput"
@@ -22197,7 +22487,14 @@
             "title": "Patient Id"
           },
           "total_score": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Total Score"
           },
           "ai_summary": {
@@ -22236,15 +22533,86 @@
             },
             "type": "array",
             "title": "Answers"
+          },
+          "questionnaire_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questionnaire Version"
+          },
+          "algorithm_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Algorithm Version"
+          },
+          "content_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Version"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "recommendations": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendations"
+          },
+          "ai_review_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Review Status"
           }
         },
         "type": "object",
         "required": [
           "id",
           "patient_id",
-          "total_score",
-          "ai_summary",
-          "ai_recommendations",
           "created_at",
           "answers"
         ],
@@ -22257,59 +22625,48 @@
             "title": "Text"
           },
           "score": {
-            "type": "integer",
-            "title": "Score"
-          }
-        },
-        "type": "object",
-        "required": [
-          "text",
-          "score"
-        ],
-        "title": "FallGuardOption"
-      },
-      "FallGuardQuestionCreate": {
-        "properties": {
-          "question": {
-            "type": "string",
-            "title": "Question"
-          },
-          "options": {
-            "items": {
-              "$ref": "#/components/schemas/FallGuardOption"
-            },
-            "type": "array",
-            "title": "Options"
-          },
-          "order": {
-            "type": "integer",
-            "title": "Order"
-          },
-          "is_active": {
             "anyOf": [
               {
-                "type": "boolean"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Is Active",
-            "default": true
+            "title": "Score"
+          },
+          "code": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
           }
         },
         "type": "object",
         "required": [
-          "question",
-          "options",
-          "order"
+          "text"
         ],
-        "title": "FallGuardQuestionCreate"
+        "title": "FallGuardOption",
+        "description": "One choice. ``text`` is the choice's label (the older field); ``code`` is what v2.0 expects back as the answer.\n``score`` is the points the choice is worth (null where a code carries no points, e.g. C2)."
       },
       "FallGuardQuestionResponse": {
         "properties": {
-          "question": {
+          "id": {
             "type": "string",
+            "title": "Id"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Question"
           },
           "options": {
@@ -22324,62 +22681,57 @@
             "title": "Order"
           },
           "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "created_at": {
             "anyOf": [
               {
-                "type": "boolean"
+                "type": "string",
+                "format": "date-time"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Is Active",
-            "default": true
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
             "title": "Created At"
           },
           "updated_at": {
-            "type": "string",
-            "format": "date-time",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Updated At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "question",
-          "options",
-          "order",
-          "id",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "FallGuardQuestionResponse"
-      },
-      "FallGuardQuestionUpdate": {
-        "properties": {
-          "question": {
-            "type": "string",
-            "title": "Question"
           },
-          "options": {
-            "items": {
-              "$ref": "#/components/schemas/FallGuardOption"
-            },
-            "type": "array",
-            "title": "Options"
+          "part": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part"
           },
-          "order": {
-            "type": "integer",
-            "title": "Order"
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
           },
-          "is_active": {
+          "required": {
             "anyOf": [
               {
                 "type": "boolean"
@@ -22388,17 +22740,111 @@
                 "type": "null"
               }
             ],
-            "title": "Is Active",
-            "default": true
+            "title": "Required"
+          },
+          "allows_unknown": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allows Unknown"
+          },
+          "show_if": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show If"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "explain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explain"
+          },
+          "exclusive_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exclusive Codes"
+          },
+          "scoring": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scoring"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
+          },
+          "wording_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wording Status"
           }
         },
         "type": "object",
         "required": [
-          "question",
+          "id",
           "options",
           "order"
         ],
-        "title": "FallGuardQuestionUpdate"
+        "title": "FallGuardQuestionResponse",
+        "description": "One questionnaire item, v2.0. ``id``, ``question``, ``options``, ``order`` and ``is_active`` are the older fields\n(``id`` is now an item id such as ``\"A1\"``, not a UUID); the rest is additive."
       },
       "FormOptionsOut": {
         "properties": {
@@ -22506,7 +22952,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 1.0
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -22617,7 +23063,7 @@
         "properties": {
           "expected_version": {
             "type": "integer",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Expected Version"
           },
           "title": {
@@ -23436,30 +23882,30 @@
           },
           "current_latitude": {
             "type": "number",
-            "maximum": 90.0,
-            "minimum": -90.0,
+            "maximum": 90,
+            "minimum": -90,
             "title": "Current Latitude",
             "description": "Current GPS latitude of caregiver",
             "example": 6.5244
           },
           "current_longitude": {
             "type": "number",
-            "maximum": 180.0,
-            "minimum": -180.0,
+            "maximum": 180,
+            "minimum": -180,
             "title": "Current Longitude",
             "description": "Current GPS longitude of caregiver",
             "example": 3.3792
           },
           "distance_km": {
             "type": "number",
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Distance Km",
             "description": "Current distance from caregiver to patient in kilometers",
             "example": 2.5
           },
           "estimated_arrival_minutes": {
             "type": "integer",
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Estimated Arrival Minutes",
             "description": "Estimated arrival time in minutes based on current location",
             "example": 15
@@ -23747,7 +24193,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 1.0
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -23927,7 +24373,7 @@
         "properties": {
           "expected_version": {
             "type": "integer",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Expected Version"
           },
           "name": {
@@ -24109,7 +24555,7 @@
         "properties": {
           "expected_version": {
             "type": "integer",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Expected Version"
           }
         },
@@ -25820,7 +26266,7 @@
             ],
             "title": "Caregiver Earning",
             "description": "Naira the assigned caregiver earns for completing this visit (their share of the service fee, from the terms copied onto the booking when it was created). Caregiver views only, for an accepted, en route, in progress or completed booking; null for everyone else and when the booking carries no snapshot.",
-            "example": 12000.0
+            "example": 12000
           },
           "visit_code": {
             "anyOf": [
@@ -25863,7 +26309,7 @@
             ],
             "title": "Cancel Fee",
             "description": "Naira the booker was charged for cancelling (0 for a free cancel). Null unless the booker cancelled; patient views only.",
-            "example": 8000.0
+            "example": 8000
           },
           "refund": {
             "anyOf": [
@@ -25971,6 +26417,42 @@
             "title": "Payment Error",
             "description": "Error message if payment initialization failed",
             "example": "Payment gateway temporarily unavailable"
+          },
+          "reschedule_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reschedule Count",
+            "description": "Free reschedules used so far. The patient's own views only; null elsewhere."
+          },
+          "can_reschedule": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Can Reschedule",
+            "description": "Whether the booker may reschedule this booking right now (paid, not started, more than the free window away, reschedules left). Hide the option when false. The patient's own views only; null elsewhere. The server decides again when they confirm."
+          },
+          "reschedules_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reschedules Left",
+            "description": "Free reschedules still available. The patient's own views only; null elsewhere."
           },
           "paystack_reference": {
             "type": "string",
@@ -26844,7 +27326,7 @@
               }
             ],
             "title": "Surge Multiplier",
-            "default": 1.0
+            "default": 1
           },
           "discount": {
             "anyOf": [
@@ -26856,7 +27338,7 @@
               }
             ],
             "title": "Discount",
-            "default": 0.0
+            "default": 0
           }
         },
         "type": "object",
@@ -26907,7 +27389,7 @@
               }
             ],
             "title": "Surge Multiplier",
-            "default": 1.0
+            "default": 1
           },
           "discount": {
             "anyOf": [
@@ -26919,7 +27401,7 @@
               }
             ],
             "title": "Discount",
-            "default": 0.0
+            "default": 0
           },
           "id": {
             "type": "string",
@@ -26988,7 +27470,7 @@
               }
             ],
             "title": "Surge Multiplier",
-            "default": 1.0
+            "default": 1
           },
           "discount": {
             "anyOf": [
@@ -27000,7 +27482,7 @@
               }
             ],
             "title": "Discount",
-            "default": 0.0
+            "default": 0
           }
         },
         "type": "object",
@@ -27290,8 +27772,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 100.0,
-                "minimum": 1.0
+                "maximum": 100,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -27346,8 +27828,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 1000000000.0,
-                "exclusiveMinimum": 0.0
+                "maximum": 1000000000,
+                "exclusiveMinimum": 0
               },
               {
                 "type": "string",
@@ -28059,8 +28541,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 1000000000.0,
-                "exclusiveMinimum": 0.0
+                "maximum": 1000000000,
+                "exclusiveMinimum": 0
               },
               {
                 "type": "string",
@@ -28124,8 +28606,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 1000000000.0,
-                "exclusiveMinimum": 0.0
+                "maximum": 1000000000,
+                "exclusiveMinimum": 0
               },
               {
                 "type": "string",
@@ -28173,7 +28655,7 @@
             ],
             "title": "Amount",
             "description": "Naira that will be (or was) refunded; null while a person still has to decide the amount",
-            "example": 36000.0
+            "example": 36000
           }
         },
         "type": "object",
@@ -28206,6 +28688,335 @@
           "note"
         ],
         "title": "RequestChangesIn"
+      },
+      "RescheduleOut": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "old_scheduled_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Old Scheduled Date"
+          },
+          "new_scheduled_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "New Scheduled Date"
+          },
+          "old_total_kobo": {
+            "type": "integer",
+            "title": "Old Total Kobo",
+            "description": "What the booking was paid at (the booking keeps this price)"
+          },
+          "new_total_kobo": {
+            "type": "integer",
+            "title": "New Total Kobo",
+            "description": "The price at the live settings when it was rescheduled"
+          },
+          "price_difference_kobo": {
+            "type": "integer",
+            "title": "Price Difference Kobo",
+            "description": "new minus paid; negative = the family is owed this much back"
+          },
+          "price_handling": {
+            "type": "string",
+            "enum": [
+              "none",
+              "credit_due"
+            ],
+            "title": "Price Handling",
+            "description": "credit_due: Finance refunds the difference (staff refund) once the visit is completed or cancelled"
+          },
+          "caregiver_released": {
+            "type": "boolean",
+            "title": "Caregiver Released"
+          },
+          "superseded": {
+            "type": "boolean",
+            "title": "Superseded",
+            "description": "True for every row but the newest: each row is priced against the amount originally paid, so only the newest row's difference counts (see reschedule_credit_due_kobo)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "old_scheduled_date",
+          "new_scheduled_date",
+          "old_total_kobo",
+          "new_total_kobo",
+          "price_difference_kobo",
+          "price_handling",
+          "caregiver_released",
+          "superseded"
+        ],
+        "title": "RescheduleOut"
+      },
+      "RescheduleRequest": {
+        "properties": {
+          "new_scheduled_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "New Scheduled Date",
+            "description": "The new start time (ISO 8601; an offset is converted to UTC)"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id",
+            "description": "A client-generated id (a UUID) for this tap. Sending the same id again returns the first result with already_rescheduled true and changes nothing."
+          },
+          "accepted_total_kobo": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Total Kobo",
+            "description": "new_amount_kobo from reschedule-terms: the price the person saw. If the price is different when the reschedule is decided, nothing changes and the answer is 409 price_changed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "new_scheduled_date"
+        ],
+        "title": "RescheduleRequest"
+      },
+      "RescheduleResponse": {
+        "properties": {
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booking Id"
+          },
+          "booking_code": {
+            "type": "string",
+            "title": "Booking Code"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "already_rescheduled": {
+            "type": "boolean",
+            "title": "Already Rescheduled",
+            "description": "True when this repeated a reschedule already made: nothing changed and the first result is returned again"
+          },
+          "previous_scheduled_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Previous Scheduled Date"
+          },
+          "scheduled_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled Date"
+          },
+          "scheduled_end_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled End Date"
+          },
+          "reschedules_used": {
+            "type": "integer",
+            "title": "Reschedules Used"
+          },
+          "reschedules_left": {
+            "type": "integer",
+            "title": "Reschedules Left"
+          },
+          "caregiver_released": {
+            "type": "boolean",
+            "title": "Caregiver Released"
+          },
+          "dispatch_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch State",
+            "description": "dispatching: a new caregiver is being matched; unmatched: waiting for Oakly operations"
+          },
+          "price": {
+            "$ref": "#/components/schemas/_Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booking_id",
+          "booking_code",
+          "status",
+          "already_rescheduled",
+          "previous_scheduled_date",
+          "scheduled_date",
+          "scheduled_end_date",
+          "reschedules_used",
+          "reschedules_left",
+          "caregiver_released",
+          "price"
+        ],
+        "title": "RescheduleResponse"
+      },
+      "RescheduleTermsResponse": {
+        "properties": {
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booking Id"
+          },
+          "booking_code": {
+            "type": "string",
+            "title": "Booking Code"
+          },
+          "can_reschedule": {
+            "type": "boolean",
+            "title": "Can Reschedule"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why not: booking_already_cancelled, booking_not_reschedulable, booking_unpaid, reschedule_window_closed, reschedule_limit_reached or price_increase_needs_support"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "current_scheduled_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Current Scheduled Date"
+          },
+          "free_hours": {
+            "type": "integer",
+            "title": "Free Hours"
+          },
+          "reschedules_used": {
+            "type": "integer",
+            "title": "Reschedules Used"
+          },
+          "reschedules_allowed": {
+            "type": "integer",
+            "title": "Reschedules Allowed"
+          },
+          "reschedules_left": {
+            "type": "integer",
+            "title": "Reschedules Left"
+          },
+          "earliest_new_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Earliest New Time",
+            "description": "The earliest start the patient may pick (now plus the free window, exclusive)"
+          },
+          "latest_new_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Latest New Time",
+            "description": "The latest start the patient may pick (now plus the maximum days ahead, inclusive)"
+          },
+          "caregiver_assigned": {
+            "type": "boolean",
+            "title": "Caregiver Assigned"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_Price"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The price at the new time, when the booking can be rescheduled at all"
+          },
+          "new_time_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Time Ok",
+            "description": "Only when new_scheduled_date was sent"
+          },
+          "new_time_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Time Reason",
+            "description": "same_time, new_time_too_soon or new_time_too_far"
+          },
+          "new_time_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Time Message"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booking_id",
+          "booking_code",
+          "can_reschedule",
+          "current_scheduled_date",
+          "free_hours",
+          "reschedules_used",
+          "reschedules_allowed",
+          "reschedules_left",
+          "earliest_new_time",
+          "latest_new_time",
+          "caregiver_assigned",
+          "as_of"
+        ],
+        "title": "RescheduleTermsResponse"
       },
       "RoleOption": {
         "properties": {
@@ -28341,8 +29152,8 @@
           },
           "sort_order": {
             "type": "integer",
-            "maximum": 1000.0,
-            "minimum": 0.0,
+            "maximum": 1000,
+            "minimum": 0,
             "title": "Sort Order"
           },
           "reason": {
@@ -28520,7 +29331,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 1.0
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -28679,7 +29490,7 @@
         "properties": {
           "expected_version": {
             "type": "integer",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Expected Version"
           },
           "title": {
@@ -30232,8 +31043,8 @@
           },
           "duration_seconds": {
             "type": "integer",
-            "maximum": 600.0,
-            "minimum": 2.0,
+            "maximum": 600,
+            "minimum": 2,
             "title": "Duration Seconds"
           },
           "client_request_id": {
@@ -30627,6 +31438,65 @@
           "notified_count"
         ],
         "title": "WaveOut"
+      },
+      "_Price": {
+        "properties": {
+          "paid_amount": {
+            "type": "number",
+            "title": "Paid Amount"
+          },
+          "paid_amount_kobo": {
+            "type": "integer",
+            "title": "Paid Amount Kobo"
+          },
+          "new_amount": {
+            "type": "number",
+            "title": "New Amount"
+          },
+          "new_amount_kobo": {
+            "type": "integer",
+            "title": "New Amount Kobo"
+          },
+          "difference_amount": {
+            "type": "number",
+            "title": "Difference Amount",
+            "description": "New price minus what was paid, in naira (negative: the family paid more than the price now)"
+          },
+          "difference_kobo": {
+            "type": "integer",
+            "title": "Difference Kobo"
+          },
+          "handling": {
+            "type": "string",
+            "enum": [
+              "none",
+              "credit_due"
+            ],
+            "title": "Handling",
+            "description": "credit_due: the booking keeps the price it was paid at and the difference is refunded after the visit is completed or cancelled"
+          },
+          "credit_amount": {
+            "type": "number",
+            "title": "Credit Amount"
+          },
+          "credit_kobo": {
+            "type": "integer",
+            "title": "Credit Kobo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paid_amount",
+          "paid_amount_kobo",
+          "new_amount",
+          "new_amount_kobo",
+          "difference_amount",
+          "difference_kobo",
+          "handling",
+          "credit_amount",
+          "credit_kobo"
+        ],
+        "title": "_Price"
       },
       "app__schemas__admin_booking__CandidateList": {
         "properties": {

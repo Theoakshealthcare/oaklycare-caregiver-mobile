@@ -39,7 +39,7 @@ export function toQuestions(rows: ApiQuestion[]): FallguardQuestion[] {
   return rows
     .slice()
     .sort((a, b) => a.order - b.order)
-    .map((row) => ({ id: row.id, prompt: row.question, options: row.options.map((o) => ({ text: o.text, score: o.score })) }));
+    .map((row) => ({ id: row.id, prompt: row.question ?? "", options: row.options.map((o) => ({ text: o.text, score: o.score ?? 0 })) }));
 }
 
 /**
@@ -67,7 +67,7 @@ const AI_FAILED = /^unable to analy[sz]e/i;
 export function toResult(row: ApiAssessment, questions: FallguardQuestion[]): FallguardResult {
   const summary = row.ai_summary?.trim() ?? "";
   return {
-    totalScore: row.total_score,
+    totalScore: row.total_score ?? 0,
     maxScore: maxScore(questions),
     summary: summary && !AI_FAILED.test(summary) ? summary : null,
     recommendations: (row.ai_recommendations ?? []).map((r) => r.trim()).filter(Boolean),

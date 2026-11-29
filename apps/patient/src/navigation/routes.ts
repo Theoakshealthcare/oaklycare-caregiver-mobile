@@ -14,6 +14,7 @@ import BookingStep1 from "@/src/screens/booking/BookingStep1";
 import BookingStep2 from "@/src/screens/booking/BookingStep2";
 import BookingSummary from "@/src/screens/booking/BookingSummary";
 import CancelBooking from "@/src/screens/booking/CancelBooking";
+import RescheduleBooking from "@/src/screens/booking/RescheduleBooking";
 import PaymentDetails from "@/src/screens/booking/PaymentDetails";
 import PaymentResult from "@/src/screens/booking/PaymentResult";
 import FallAssessment from "@/src/screens/fall/FallAssessment";
@@ -44,7 +45,7 @@ export interface ScreenDef {
 
 /**
  * Every screen a signed-out person can reach. The navigator registers exactly this list, and a test pins it, so a
- * screen that is out of v1 (wallet, reschedule, provider list, prescriptions, nutritionist, physio, ratings, video
+ * screen that is out of v1 (wallet, provider list, prescriptions, nutritionist, physio, ratings, video
  * call, AI note taker, support chat, wearables, subscriptions, referrals, family details, drug reminders) cannot be
  * reached by adding a route somewhere else and forgetting it here.
  */
@@ -76,6 +77,7 @@ export const APP_SCREENS: ScreenDef[] = [
   // The details sheet and the cancel dialogs are drawn over the bookings list, as the designs show them.
   { name: "BookingDetails", component: BookingDetails, options: { presentation: "transparentModal", animation: "slide_from_bottom", cardStyle: { backgroundColor: "transparent" } } },
   { name: "CancelBooking", component: CancelBooking, options: { presentation: "transparentModal", animation: "fade", cardStyle: { backgroundColor: "transparent" } } },
+  { name: "RescheduleBooking", component: RescheduleBooking, options: { presentation: "transparentModal", animation: "fade", cardStyle: { backgroundColor: "transparent" } } },
   { name: "CaregiverDetail", component: CaregiverDetail },
   { name: "Chat", component: Chat },
   { name: "VitalDetail", component: VitalDetail },

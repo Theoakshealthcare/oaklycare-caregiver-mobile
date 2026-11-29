@@ -97,3 +97,83 @@ export function paymentMethodErrorMessage(error: unknown): string {
   }
   return bookingErrorMessage(error);
 }
+
+/**
+ * Plain wording for the codes of `POST /booking/{id}/reschedule` (patient reschedule FE guide, section 5). The server's own
+ * sentence is shown whenever it sent one, because it carries the live numbers (the 12 hours, the 2 reschedules, the 28 days are
+ * admin settings and are never hard-coded here); these lines are only the fallback for a coded error that came without one, and
+ * the override for the ones that are a bug of the app, not something the person can fix.
+ */
+const RESCHEDULE_FALLBACKS: Record<string, string> = {
+  not_your_booking: "Only the person who made this booking can reschedule it.",
+  booking_not_found: "We couldn't find that booking.",
+  reschedule_window_closed: "It is too close to the visit to reschedule it in the app. Please contact support.",
+  reschedule_limit_reached: "This booking has used all of its free reschedules. Please contact support to move it again.",
+  booking_unpaid: "Pay for this booking first, or make a new booking.",
+  booking_already_cancelled: "This booking has been cancelled, so it can't be rescheduled.",
+  booking_not_reschedulable: "This booking can't be rescheduled any more.",
+  price_increase_needs_support:
+    "The price for this visit is now higher than what you paid, so we cannot move it in the app without charging you. Please contact support and we will arrange it with you.",
+  price_changed: "The price changed since you last looked. Please check it again.",
+  service_unavailable: "This service can't be booked for a new time right now. Please contact support.",
+  same_time: "That is the time the visit already has. Please choose a different time.",
+  new_time_too_soon: "Please choose a later time.",
+  new_time_too_far: "Please choose an earlier time, or contact support to book further ahead.",
+  booking_settings_not_configured: "Rescheduling isn't available right now. Please try again later.",
+};
+
+/** Codes where the message is about the app, not the person: never show the server's sentence for these. */
+const RESCHEDULE_CLIENT_BUGS = new Set(["request_id_reused", "request_id_too_long"]);
+
+export function rescheduleErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return messageForError(error);
+  if (error.code && RESCHEDULE_CLIENT_BUGS.has(error.code)) return "Something went wrong. Please try again.";
+  const detail = (error.body as { detail?: { message?: unknown } } | null)?.detail;
+  if (error.code && typeof detail?.message === "string" && detail.message) return detail.message;
+  if (error.code && RESCHEDULE_FALLBACKS[error.code]) return RESCHEDULE_FALLBACKS[error.code];
+  return messageForError(error);
+}
+
+/**
+ * What the reschedule screen does with a refused confirm:
+ * - `pick_again`: the time is the problem; keep the picker open with the message beside it.
+ * - `price_changed`: not an error; show the new price (`detail.price`) and ask again.
+ * - `support`: the app cannot do this; say why and offer Contact support.
+ * - `closed`: the booking can no longer be rescheduled; say why, refresh it, no retry.
+ * - `retry`: nothing changed (or the app was at fault); the person can confirm again.
+ */
+export type RescheduleOutcome = "pick_again" | "price_changed" | "support" | "closed" | "retry";
+
+export function rescheduleOutcome(error: unknown): RescheduleOutcome {
+  return error instanceof ApiError ? rescheduleCodeOutcome(error.code) : "retry";
+}
+
+/** The same decision for a `reason` code that came back inside a 200 `reschedule-terms` answer. */
+export function rescheduleCodeOutcome(code: string | null): RescheduleOutcome {
+  switch (code) {
+    case "same_time":
+    case "new_time_too_soon":
+    case "new_time_too_far":
+      return "pick_again";
+    case "price_changed":
+      return "price_changed";
+    case "reschedule_window_closed":
+    case "reschedule_limit_reached":
+    case "price_increase_needs_support":
+    case "service_unavailable":
+      return "support";
+    case "booking_unpaid":
+    case "booking_already_cancelled":
+    case "booking_not_reschedulable":
+    case "not_your_booking":
+    case "booking_not_found":
+      return "closed";
+    default:
+      return "retry";
+  }
+}
+
+/** True when the server definitely refused (a 4xx): a retry must then be a NEW attempt. After a network failure or a 5xx the same request id is reused, so a request that did land is not repeated. */
+export function isDefiniteRefusal(error: unknown): boolean {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500;
+}

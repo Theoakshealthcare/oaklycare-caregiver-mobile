@@ -1,0 +1,77 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/booking/patient/bookings",
+    "query": null,
+    "auth": "Bearer <ACCESS_TOKEN_JWT>",
+    "body": null
+  },
+  "response": {
+    "status_code": 200,
+    "body": [
+      {
+        "id": "366cc55a-d869-4872-a998-b8225e80958e",
+        "status": "pending",
+        "scheduled_date": "2026-11-28T22:23:13.085780",
+        "reschedule_count": 1,
+        "can_reschedule": true,
+        "reschedules_left": 1,
+        "dispatch_state": "dispatching"
+      },
+      {
+        "id": "4732e516-669f-4ec8-a71b-3f04b9bc138a",
+        "status": "pending",
+        "scheduled_date": "2026-11-30T22:23:13.085780",
+        "reschedule_count": 2,
+        "can_reschedule": false,
+        "reschedules_left": 0,
+        "dispatch_state": "dispatching"
+      },
+      {
+        "id": "7769be56-5f78-42da-8e4d-08fc5cb89a06",
+        "status": "pending",
+        "scheduled_date": "2026-11-28T00:23:13.537623",
+        "reschedule_count": 0,
+        "can_reschedule": false,
+        "reschedules_left": 2,
+        "dispatch_state": null
+      },
+      {
+        "id": "a71bf046-a903-4caa-bcb7-52975cf607c0",
+        "status": "pending",
+        "scheduled_date": "2026-11-28T22:23:13.085780",
+        "reschedule_count": 1,
+        "can_reschedule": true,
+        "reschedules_left": 1,
+        "dispatch_state": "dispatching"
+      },
+      {
+        "id": "b2ff3d44-1111-4512-8973-7418d878a14a",
+        "status": "pending",
+        "scheduled_date": "2026-11-26T04:23:13.486411",
+        "reschedule_count": 0,
+        "can_reschedule": false,
+        "reschedules_left": 2,
+        "dispatch_state": null
+      },
+      {
+        "id": "c7b3bf4b-93ad-415e-a3cc-d3831c733365",
+        "status": "pending",
+        "scheduled_date": "2026-11-28T00:23:13.494784",
+        "reschedule_count": 0,
+        "can_reschedule": true,
+        "reschedules_left": 2,
+        "dispatch_state": null
+      },
+      {
+        "id": "d6462896-54a1-4305-b816-d6a71b77613b",
+        "status": "pending",
+        "scheduled_date": "2026-11-28T00:23:13.528129",
+        "reschedule_count": 0,
+        "can_reschedule": true,
+        "reschedules_left": 2,
+        "dispatch_state": null
+      }
+    ]
+  }
+}

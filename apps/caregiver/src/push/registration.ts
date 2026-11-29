@@ -112,3 +112,15 @@ export function parseChatMessage(data: unknown): JobOfferNotification | null {
   if (type !== "chat_message" || typeof bookingId !== "string" || bookingId.length === 0) return null;
   return { bookingId };
 }
+
+/**
+ * The push a caregiver gets when the patient reschedules a visit this caregiver had accepted:
+ * `{ type: "booking_rescheduled", booking_id }` (backend reschedule FE guide, section 3). The booking is no longer theirs, so a
+ * tap opens the bookings list, never the offer (an offer for the old time can no longer be accepted).
+ */
+export function parseBookingRescheduled(data: unknown): JobOfferNotification | null {
+  if (!data || typeof data !== "object") return null;
+  const { type, booking_id: bookingId } = data as { type?: unknown; booking_id?: unknown };
+  if (type !== "booking_rescheduled" || typeof bookingId !== "string" || bookingId.length === 0) return null;
+  return { bookingId };
+}

@@ -13,6 +13,9 @@ import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
 import {
   canCancel,
+  canReschedule,
+  reschedulesLeftText,
+  waitsForVisit,
   canChat,
   canTrack,
   needsPayment,
@@ -148,6 +151,26 @@ const BookingDetails: React.FC<Props> = ({ navigation, route }) => {
           {needsPayment(booking) ? <Button title="Pay now" onPress={() => navigation.replace("PaymentResult", { bookingId: id, open: true })} /> : null}
           {canTrack(booking) ? <Button title="Track caregiver" onPress={() => navigation.replace("CaregiverDetail", { id })} /> : null}
           {canChat(booking) ? <Button title="Chat with caregiver" variant="outline" onPress={() => navigation.replace("Chat", { id })} /> : null}
+          {canReschedule(booking) ? (
+            <>
+              <Button title="Reschedule" variant="outline" onPress={() => navigation.replace("RescheduleBooking", { id })} />
+              {booking.reschedule ? (
+                <Text variant="small" color={theme.colors.textLight} center>
+                  {reschedulesLeftText(booking.reschedule.left)}
+                </Text>
+              ) : null}
+            </>
+          ) : booking.reschedule && waitsForVisit(booking) ? (
+            <Card tone="tint">
+              <Text weight="bold">Need a different time?</Text>
+              <Text variant="small">
+                {booking.reschedule.left <= 0
+                  ? "You have used all of your free reschedules for this visit. To move it again, please contact support."
+                  : "It is too close to the visit to move it in the app. Please contact support and we will help."}
+              </Text>
+              <Button small variant="outline" title="Contact support" onPress={() => navigation.replace("Contact")} />
+            </Card>
+          ) : null}
           {canCancel(booking) ? <Button title="Cancel booking" variant="danger" onPress={() => navigation.replace("CancelBooking", { id })} /> : null}
         </View>
       </ScrollView>
