@@ -2748,7 +2748,7 @@
           "caregiver-care-plans"
         ],
         "summary": "Add Medication",
-        "description": "Record a medicine the prescriber ordered (nurses only). `expected_version` is optional here: adding never overwrites anything. At most 40 active medications per plan.\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.",
+        "description": "Record a medicine the prescriber ordered. Any caregiver with a live visit for this client may; one who is not a nurse must send `supervisor_confirmed: true` (they liaised with the Clinical/Nursing Supervisor). `expected_version` is optional here: adding never overwrites anything. At most 40 active medications per plan. Every write is kept as a before/after revision.\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.",
         "operationId": "add_medication_api_v1_caregiver_care_plans__plan_id__medications_post",
         "security": [
           {
@@ -2791,14 +2791,11 @@
           "404": {
             "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
-          "403": {
-            "description": "`not_a_nurse`: the caregiver has no nurse skill."
-          },
           "409": {
             "description": "`plan_not_editable` (completed or archived plan)."
           },
           "422": {
-            "description": "Validation, or `invalid_care_plan` (end before start, too many medications)."
+            "description": "Validation, `supervisor_liaison_required` or `invalid_care_plan` (end before start, too many medications)."
           }
         }
       }
@@ -2809,7 +2806,7 @@
           "caregiver-care-plans"
         ],
         "summary": "Update Medication",
-        "description": "Edit a medication (nurses only). Only the fields sent change; optional fields accept null to clear. Needs the plan's `expected_version`. A stopped medication cannot be edited.\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.",
+        "description": "Edit a medication. Any caregiver with a live visit for this client may; one who is not a nurse must send `supervisor_confirmed: true`. Only the fields sent change; optional fields accept null to clear. Needs the plan's `expected_version`. A stopped medication cannot be edited. The change is kept as a before/after revision.\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.",
         "operationId": "update_medication_api_v1_caregiver_care_plan_medications__medication_id__patch",
         "security": [
           {
@@ -2852,14 +2849,11 @@
           "404": {
             "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
-          "403": {
-            "description": "`not_a_nurse`: the caregiver has no nurse skill."
-          },
           "409": {
             "description": "`version_conflict` (body has the current `plan`), `plan_not_editable` or `medication_stopped`."
           },
           "422": {
-            "description": "Validation, or `invalid_care_plan` (end before start)."
+            "description": "Validation, `supervisor_liaison_required` or `invalid_care_plan` (end before start)."
           }
         }
       }
@@ -2870,7 +2864,7 @@
           "caregiver-care-plans"
         ],
         "summary": "Stop Medication",
-        "description": "Stop a medication (nurses only): `status` becomes `stopped` and `stopped_at` is set. The medication stays on the plan as history and is never deleted. Needs the plan's `expected_version`. Stopping a stopped medication changes nothing.\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.",
+        "description": "Stop a medication (nurses only): `status` becomes `stopped` and `stopped_at` is set. The medication stays on the plan as history and is never deleted. Needs the plan's `expected_version`. Stopping a stopped medication changes nothing.\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.",
         "operationId": "stop_medication_api_v1_caregiver_care_plan_medications__medication_id__stop_post",
         "security": [
           {
@@ -12089,7 +12083,7 @@
           "admin-care-plans"
         ],
         "summary": "Add Medication",
-        "description": "Record a medicine the prescriber ordered. `expected_version` is optional here. At most 40 active medications per plan. Audited.\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.",
+        "description": "Record a medicine the prescriber ordered. `expected_version` is optional here. At most 40 active medications per plan. Audited.\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.",
         "operationId": "add_medication_api_v1_admin_care_plans__plan_id__medications_post",
         "security": [
           {
@@ -12147,7 +12141,7 @@
           "admin-care-plans"
         ],
         "summary": "Update Medication",
-        "description": "Edit a medication. Only the fields sent change; optional fields accept null to clear. Needs the plan's `expected_version`. A stopped medication cannot be edited. Audited.\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.",
+        "description": "Edit a medication. Only the fields sent change; optional fields accept null to clear. Needs the plan's `expected_version`. A stopped medication cannot be edited. Audited.\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.",
         "operationId": "update_medication_api_v1_admin_care_plan_medications__medication_id__patch",
         "security": [
           {
@@ -12205,7 +12199,7 @@
           "admin-care-plans"
         ],
         "summary": "Stop Medication",
-        "description": "Stop a medication: `status` becomes `stopped` and `stopped_at` is set. It stays on the plan as history and is never deleted. Needs the plan's `expected_version`. Stopping a stopped medication changes nothing. Audited.\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.",
+        "description": "Stop a medication: `status` becomes `stopped` and `stopped_at` is set. It stays on the plan as history and is never deleted. Needs the plan's `expected_version`. Stopping a stopped medication changes nothing. Audited.\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.",
         "operationId": "stop_medication_api_v1_admin_care_plan_medications__medication_id__stop_post",
         "security": [
           {
@@ -12529,6 +12523,58 @@
               "application/json": {
                 "schema": {
                   "title": "Response Health Check Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/care-plans/{plan_id}/medication-record": {
+      "get": {
+        "tags": [
+          "admin-care-plans"
+        ],
+        "summary": "Get Medication Record",
+        "description": "The medication notice, the full change history (who, when, before and after; newest first) and, only when `MEDICATION_AI_CHECK_ENABLED` is on, the latest AI check, labelled for clinician review. **Opening it is audited** (`care_plan.medication_record_view`).\n\n**Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.",
+        "operationId": "get_medication_record_api_v1_admin_care_plans__plan_id__medication_record_get",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationRecordOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`plan_not_found`."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -13004,7 +13050,7 @@
             },
             "type": "array",
             "title": "Medications",
-            "description": "Active ones first, then stopped ones (history). This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions."
+            "description": "Active ones first, then stopped ones (history). This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor."
           },
           "tasks": {
             "items": {
@@ -17695,7 +17741,17 @@
           "can_edit_medications": {
             "type": "boolean",
             "title": "Can Edit Medications",
-            "description": "A nurse, the plan is active, and the visit is live. A caregiver who is not a nurse can edit an Elderly-template plan but not its medicines."
+            "description": "Add and edit medicines: any caregiver with a live visit for this client while the plan is active. A caregiver who is not a nurse must also send `supervisor_confirmed: true` with each write."
+          },
+          "can_stop_medications": {
+            "type": "boolean",
+            "title": "Can Stop Medications",
+            "description": "Stop a medicine: a nurse only (the plan is active and the visit is live)."
+          },
+          "medication_supervisor_required": {
+            "type": "boolean",
+            "title": "Medication Supervisor Required",
+            "description": "true for a caregiver who is not a nurse: the app must ask them to confirm they liaised with the Clinical/Nursing Supervisor."
           },
           "can_tick_tasks": {
             "type": "boolean",
@@ -17712,6 +17768,8 @@
         "required": [
           "can_edit_plan",
           "can_edit_medications",
+          "can_stop_medications",
+          "medication_supervisor_required",
           "can_tick_tasks",
           "can_add_observation"
         ],
@@ -18063,7 +18121,7 @@
             },
             "type": "array",
             "title": "Medications",
-            "description": "Active ones first, then stopped ones (history). This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions."
+            "description": "Active ones first, then stopped ones (history). This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor."
           },
           "tasks": {
             "items": {
@@ -23006,6 +23064,18 @@
             ],
             "title": "Expected Version",
             "description": "Optional: adding never overwrites anything."
+          },
+          "supervisor_confirmed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisor Confirmed",
+            "description": "A caregiver who is not a nurse must send `true`: their statement that they liaised with the Clinical/Nursing Supervisor about this change. Nurses and admins omit it."
           }
         },
         "type": "object",
@@ -23180,6 +23250,18 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Expected Version"
+          },
+          "supervisor_confirmed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisor Confirmed",
+            "description": "A caregiver who is not a nurse must send `true`: their statement that they liaised with the Clinical/Nursing Supervisor about this change. Nurses and admins omit it."
           },
           "name": {
             "anyOf": [
@@ -30056,6 +30138,258 @@
           "items"
         ],
         "title": "CandidateList"
+      },
+      "MedicationActor": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "caregiver",
+              "admin",
+              "system"
+            ],
+            "title": "Type"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "The caregiver's or admin's name; null for the system."
+          }
+        },
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "MedicationActor"
+      },
+      "MedicationCheckOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "clear",
+              "flagged"
+            ],
+            "title": "Status"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "medication_count": {
+            "type": "integer",
+            "title": "Medication Count"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/MedicationFindingOut"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Always shown with the findings: they are for clinician review."
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "provider",
+          "medication_count",
+          "findings",
+          "label",
+          "checked_at"
+        ],
+        "title": "MedicationCheckOut"
+      },
+      "MedicationFindingOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "interaction",
+              "dose"
+            ],
+            "title": "Kind"
+          },
+          "medications": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Medications"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "medications",
+          "text"
+        ],
+        "title": "MedicationFindingOut"
+      },
+      "MedicationRecordOut": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Plan Id"
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice",
+            "description": "This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor."
+          },
+          "ai_check_enabled": {
+            "type": "boolean",
+            "title": "Ai Check Enabled",
+            "description": "`MEDICATION_AI_CHECK_ENABLED`. When false nothing is sent to an AI service and `ai_check` stays null."
+          },
+          "ai_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MedicationCheckOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/MedicationRevisionOut"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "notice",
+          "ai_check_enabled",
+          "history"
+        ],
+        "title": "MedicationRecordOut",
+        "description": "The plan's medication notice, the change history (newest first) and, when the setting is on, the latest AI check."
+      },
+      "MedicationRevisionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "medication_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Medication Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "add",
+              "update",
+              "stop"
+            ],
+            "title": "Action"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/MedicationActor"
+          },
+          "supervisor_confirmed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisor Confirmed",
+            "description": "A caregiver who is not a nurse states they liaised with the Clinical/Nursing Supervisor (true); null for a nurse or an admin. A statement, not a verified approval."
+          },
+          "changed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed Fields"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MedicationOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null on an add."
+          },
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MedicationOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The medicine as it stood after this write."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "medication_id",
+          "action",
+          "actor",
+          "changed_fields",
+          "created_at"
+        ],
+        "title": "MedicationRevisionOut"
       }
     },
     "securitySchemes": {

@@ -37,7 +37,7 @@ export const MedicationNotice: React.FC = () => (
 /** "1 tablet · Oral": the dose and the route as the nurse wrote them (the strength is part of the name line). */
 const doseAndRoute = (m: CarePlanMedication): string => [[m.dose_amount, m.dose_unit].filter(Boolean).join(" "), m.route].filter(Boolean).join(" · ");
 
-const MedicationRow: React.FC<{ medication: CarePlanMedication }> = ({ medication: m }) => {
+const MedicationRow: React.FC<{ medication: CarePlanMedication; onEdit?: (m: CarePlanMedication) => void }> = ({ medication: m, onEdit }) => {
   const stopped = m.status !== "active";
   const times = m.times_of_day.map(clockLabel).join(", ");
   const extra = [m.reason ? `For: ${m.reason}` : "", m.prescribed_by ? `Prescribed by ${m.prescribed_by}` : "", medicationDatesLine(m)].filter(Boolean);
@@ -80,6 +80,8 @@ const MedicationRow: React.FC<{ medication: CarePlanMedication }> = ({ medicatio
         <Text variant="caption" weight="medium" color={theme.colors.textLight} testID={`medication-stopped-${m.id}`}>
           {medicationStoppedLine(m)}
         </Text>
+      ) : onEdit ? (
+        <AddLink testID={`medication-edit-${m.id}`} label="Edit Medication" onPress={() => onEdit(m)} align="flex-end" />
       ) : null}
     </View>
   );
@@ -88,11 +90,15 @@ const MedicationRow: React.FC<{ medication: CarePlanMedication }> = ({ medicatio
 /**
  * "Medication Schedules": a record of what the prescriber ordered (design decision D4). It is a section like the others
  * (closed until opened, as Figma draws it), and the "not clinical advice" notice is the first thing inside it, so the
- * notice is always on screen whenever the list is. Authors see Add (`can_edit_plan`, from the server); everyone with access
- * reads the list. There are no reminders, no "given" ticks and no "due" or "overdue" states: nothing here is computed
+ * notice is always on screen whenever the list is. Add and Edit show when the server says `can_edit_medications` (any caregiver
+ * with a live visit; clinical lead, 7 Nov pack); everyone with access reads the list. There are no reminders, no "given" ticks and no "due" or "overdue" states: nothing here is computed
  * from a time.
  */
-const MedicationsSection: React.FC<{ plan: CarePlan; onAdd?: () => void }> = ({ plan, onAdd }) => {
+const MedicationsSection: React.FC<{ plan: CarePlan; onAdd?: () => void; onEdit?: (m: CarePlanMedication) => void }> = ({
+  plan,
+  onAdd,
+  onEdit,
+}) => {
   const { active, stopped } = medicationGroups(plan);
   return (
     <Accordion testID="section-medications" title="Medication Schedules">
@@ -103,7 +109,7 @@ const MedicationsSection: React.FC<{ plan: CarePlan; onAdd?: () => void }> = ({ 
         </Text>
       ) : null}
       {active.map((m) => (
-        <MedicationRow key={m.id} medication={m} />
+        <MedicationRow key={m.id} medication={m} onEdit={onEdit} />
       ))}
       {stopped.length > 0 ? (
         <View testID="medications-stopped" style={{ gap: theme.spacing.md }}>

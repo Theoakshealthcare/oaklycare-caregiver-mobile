@@ -1063,9 +1063,9 @@ export interface paths {
         put?: never;
         /**
          * Add Medication
-         * @description Record a medicine the prescriber ordered (nurses only). `expected_version` is optional here: adding never overwrites anything. At most 40 active medications per plan.
+         * @description Record a medicine the prescriber ordered. Any caregiver with a live visit for this client may; one who is not a nurse must send `supervisor_confirmed: true` (they liaised with the Clinical/Nursing Supervisor). `expected_version` is optional here: adding never overwrites anything. At most 40 active medications per plan. Every write is kept as a before/after revision.
          *
-         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
          */
         post: operations["add_medication_api_v1_caregiver_care_plans__plan_id__medications_post"];
         delete?: never;
@@ -1089,9 +1089,9 @@ export interface paths {
         head?: never;
         /**
          * Update Medication
-         * @description Edit a medication (nurses only). Only the fields sent change; optional fields accept null to clear. Needs the plan's `expected_version`. A stopped medication cannot be edited.
+         * @description Edit a medication. Any caregiver with a live visit for this client may; one who is not a nurse must send `supervisor_confirmed: true`. Only the fields sent change; optional fields accept null to clear. Needs the plan's `expected_version`. A stopped medication cannot be edited. The change is kept as a before/after revision.
          *
-         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
          */
         patch: operations["update_medication_api_v1_caregiver_care_plan_medications__medication_id__patch"];
         trace?: never;
@@ -1109,7 +1109,7 @@ export interface paths {
          * Stop Medication
          * @description Stop a medication (nurses only): `status` becomes `stopped` and `stopped_at` is set. The medication stays on the plan as history and is never deleted. Needs the plan's `expected_version`. Stopping a stopped medication changes nothing.
          *
-         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
          */
         post: operations["stop_medication_api_v1_caregiver_care_plan_medications__medication_id__stop_post"];
         delete?: never;
@@ -3732,7 +3732,7 @@ export interface paths {
          * Add Medication
          * @description Record a medicine the prescriber ordered. `expected_version` is optional here. At most 40 active medications per plan. Audited.
          *
-         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
          */
         post: operations["add_medication_api_v1_admin_care_plans__plan_id__medications_post"];
         delete?: never;
@@ -3758,7 +3758,7 @@ export interface paths {
          * Update Medication
          * @description Edit a medication. Only the fields sent change; optional fields accept null to clear. Needs the plan's `expected_version`. A stopped medication cannot be edited. Audited.
          *
-         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
          */
         patch: operations["update_medication_api_v1_admin_care_plan_medications__medication_id__patch"];
         trace?: never;
@@ -3776,7 +3776,7 @@ export interface paths {
          * Stop Medication
          * @description Stop a medication: `status` becomes `stopped` and `stopped_at` is set. It stays on the plan as history and is never deleted. Needs the plan's `expected_version`. Stopping a stopped medication changes nothing. Audited.
          *
-         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
          */
         post: operations["stop_medication_api_v1_admin_care_plan_medications__medication_id__stop_post"];
         delete?: never;
@@ -3876,6 +3876,28 @@ export interface paths {
          * @description Health check endpoint
          */
         get: operations["health_check_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/care-plans/{plan_id}/medication-record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Medication Record
+         * @description The medication notice, the full change history (who, when, before and after; newest first) and, only when `MEDICATION_AI_CHECK_ENABLED` is on, the latest AI check, labelled for clinician review. **Opening it is audited** (`care_plan.medication_record_view`).
+         *
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
+         */
+        get: operations["get_medication_record_api_v1_admin_care_plans__plan_id__medication_record_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4059,7 +4081,7 @@ export interface components {
             goals: components["schemas"]["GoalOut"][];
             /**
              * Medications
-             * @description Active ones first, then stopped ones (history). This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+             * @description Active ones first, then stopped ones (history). This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
              */
             medications: components["schemas"]["MedicationOut"][];
             /** Tasks */
@@ -6003,9 +6025,19 @@ export interface components {
             can_edit_plan: boolean;
             /**
              * Can Edit Medications
-             * @description A nurse, the plan is active, and the visit is live. A caregiver who is not a nurse can edit an Elderly-template plan but not its medicines.
+             * @description Add and edit medicines: any caregiver with a live visit for this client while the plan is active. A caregiver who is not a nurse must also send `supervisor_confirmed: true` with each write.
              */
             can_edit_medications: boolean;
+            /**
+             * Can Stop Medications
+             * @description Stop a medicine: a nurse only (the plan is active and the visit is live).
+             */
+            can_stop_medications: boolean;
+            /**
+             * Medication Supervisor Required
+             * @description true for a caregiver who is not a nurse: the app must ask them to confirm they liaised with the Clinical/Nursing Supervisor.
+             */
+            medication_supervisor_required: boolean;
             /**
              * Can Tick Tasks
              * @description The plan is active and the caller has a visit for this client in progress.
@@ -6142,7 +6174,7 @@ export interface components {
             goals: components["schemas"]["GoalOut"][];
             /**
              * Medications
-             * @description Active ones first, then stopped ones (history). This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+             * @description Active ones first, then stopped ones (history). This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
              */
             medications: components["schemas"]["MedicationOut"][];
             /** Tasks */
@@ -7986,6 +8018,11 @@ export interface components {
              * @description Optional: adding never overwrites anything.
              */
             expected_version?: number | null;
+            /**
+             * Supervisor Confirmed
+             * @description A caregiver who is not a nurse must send `true`: their statement that they liaised with the Clinical/Nursing Supervisor about this change. Nurses and admins omit it.
+             */
+            supervisor_confirmed?: boolean | null;
         };
         /** MedicationOut */
         MedicationOut: {
@@ -8046,6 +8083,11 @@ export interface components {
         MedicationPatch: {
             /** Expected Version */
             expected_version: number;
+            /**
+             * Supervisor Confirmed
+             * @description A caregiver who is not a nurse must send `true`: their statement that they liaised with the Clinical/Nursing Supervisor about this change. Nurses and admins omit it.
+             */
+            supervisor_confirmed?: boolean | null;
             /** Name */
             name?: string | null;
             /** Strength */
@@ -10536,6 +10578,121 @@ export interface components {
             /** Items */
             items: components["schemas"]["Candidate"][];
         };
+        /** MedicationActor */
+        MedicationActor: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "caregiver" | "admin" | "system";
+            /** Id */
+            id?: string | null;
+            /**
+             * Name
+             * @description The caregiver's or admin's name; null for the system.
+             */
+            name?: string | null;
+        };
+        /** MedicationCheckOut */
+        MedicationCheckOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "clear" | "flagged";
+            /** Provider */
+            provider: string;
+            /** Medication Count */
+            medication_count: number;
+            /** Findings */
+            findings: components["schemas"]["MedicationFindingOut"][];
+            /**
+             * Label
+             * @description Always shown with the findings: they are for clinician review.
+             */
+            label: string;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+        };
+        /** MedicationFindingOut */
+        MedicationFindingOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "interaction" | "dose";
+            /** Medications */
+            medications: string[];
+            /** Text */
+            text: string;
+        };
+        /**
+         * MedicationRecordOut
+         * @description The plan's medication notice, the change history (newest first) and, when the setting is on, the latest AI check.
+         */
+        MedicationRecordOut: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /**
+             * Notice
+             * @description This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
+             */
+            notice: string;
+            /**
+             * Ai Check Enabled
+             * @description `MEDICATION_AI_CHECK_ENABLED`. When false nothing is sent to an AI service and `ai_check` stays null.
+             */
+            ai_check_enabled: boolean;
+            ai_check?: components["schemas"]["MedicationCheckOut"] | null;
+            /** History */
+            history: components["schemas"]["MedicationRevisionOut"][];
+        };
+        /** MedicationRevisionOut */
+        MedicationRevisionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Medication Id
+             * Format: uuid
+             */
+            medication_id: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "add" | "update" | "stop";
+            actor: components["schemas"]["MedicationActor"];
+            /**
+             * Supervisor Confirmed
+             * @description A caregiver who is not a nurse states they liaised with the Clinical/Nursing Supervisor (true); null for a nurse or an admin. A statement, not a verified approval.
+             */
+            supervisor_confirmed?: boolean | null;
+            /** Changed Fields */
+            changed_fields: string[];
+            /** @description null on an add. */
+            before?: components["schemas"]["MedicationOut"] | null;
+            /** @description The medicine as it stood after this write. */
+            after?: components["schemas"]["MedicationOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -12547,13 +12704,6 @@ export interface operations {
                     "application/json": components["schemas"]["MedicationWriteResult"];
                 };
             };
-            /** @description `not_a_nurse`: the caregiver has no nurse skill. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             /** @description No access of any kind (not your booking, not live, no such plan or client). One answer for all of these. */
             404: {
                 headers: {
@@ -12568,7 +12718,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation, or `invalid_care_plan` (end before start, too many medications). */
+            /** @description Validation, `supervisor_liaison_required` or `invalid_care_plan` (end before start, too many medications). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -12601,13 +12751,6 @@ export interface operations {
                     "application/json": components["schemas"]["MedicationWriteResult"];
                 };
             };
-            /** @description `not_a_nurse`: the caregiver has no nurse skill. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             /** @description No access of any kind (not your booking, not live, no such plan or client). One answer for all of these. */
             404: {
                 headers: {
@@ -12622,7 +12765,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation, or `invalid_care_plan` (end before start). */
+            /** @description Validation, `supervisor_liaison_required` or `invalid_care_plan` (end before start). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -18611,6 +18754,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_medication_record_api_v1_admin_care_plans__plan_id__medication_record_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationRecordOut"];
+                };
+            };
+            /** @description `plan_not_found`. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
