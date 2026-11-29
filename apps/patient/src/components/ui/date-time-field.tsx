@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 
 import { theme } from "@/src/constants/theme";
-import { formatSlot, isPastDay, isPastSlot, isoDate, monthName, monthWeeks, timeOptions } from "@/src/domain/slots";
+import { formatSlot, isPastDay, isPastSlot, isoDate, monthName, monthWeeks, timeOptions, toLocalDate } from "@/src/domain/slots";
 
 import Button from "./button";
 import ChipSelect from "./chip-select";
@@ -23,6 +23,11 @@ interface Props {
   onChange: (next: { date: string; time: string }) => void;
   placeholder?: string;
   error?: string;
+  /**
+   * Narrows what can be chosen to the moments strictly after `after` and up to and including `until` (the reschedule bounds
+   * the server sends). Without it only the past is blocked, as for a new booking.
+   */
+  window?: { after: Date; until: Date };
 }
 
 /**
@@ -30,20 +35,37 @@ interface Props {
  * cannot be chosen), a row of start times (today's earlier ones cannot be chosen) and Done. Drawn with plain views, so it needs no
  * native date picker module. The choice is kept inside the sheet until Done.
  */
-const DateTimeField: React.FC<Props> = ({ label, required, date, time, onChange, placeholder = "Select a date and time", error }) => {
+const DateTimeField: React.FC<Props> = ({ label, required, date, time, onChange, placeholder = "Select a date and time", error, window }) => {
   const [open, setOpen] = useState(false);
   const today = new Date();
   const [shown, setShown] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const [pick, setPick] = useState({ date, time });
 
+  const first = window ? window.after : today;
+  const minMonth = first.getFullYear() * 12 + first.getMonth();
+  const maxMonth = window ? window.until.getFullYear() * 12 + window.until.getMonth() : Infinity;
+  const slotBlocked = (day: string, clock: string) => {
+    if (isPastSlot(day, clock)) return true;
+    if (!window) return false;
+    const at = toLocalDate(day, clock).getTime();
+    return at <= window.after.getTime() || at > window.until.getTime();
+  };
+  const dayBlocked = (year: number, month: number, day: number) => {
+    if (isPastDay(year, month, day)) return true;
+    if (!window) return false;
+    return new Date(year, month, day, 23, 59, 59, 999).getTime() <= window.after.getTime() || new Date(year, month, day).getTime() > window.until.getTime();
+  };
+
   const show = () => {
-    const base = date ? new Date(`${date}T00:00:00`) : new Date();
+    const base = date ? new Date(`${date}T00:00:00`) : first;
     setShown({ year: base.getFullYear(), month: base.getMonth() });
     setPick({ date, time });
     setOpen(true);
   };
 
-  const atCurrentMonth = shown.year === today.getFullYear() && shown.month === today.getMonth();
+  const shownMonth = shown.year * 12 + shown.month;
+  const atCurrentMonth = shownMonth <= minMonth;
+  const atLastMonth = shownMonth >= maxMonth;
   const step = (by: number) => {
     const d = new Date(shown.year, shown.month + by, 1);
     setShown({ year: d.getFullYear(), month: d.getMonth() });
@@ -52,10 +74,10 @@ const DateTimeField: React.FC<Props> = ({ label, required, date, time, onChange,
   const choose = (day: number) => {
     const next = isoDate(new Date(shown.year, shown.month, day));
     // A time that has already passed today is dropped when today is chosen.
-    setPick((prev) => ({ date: next, time: prev.time && isPastSlot(next, prev.time) ? "" : prev.time }));
+    setPick((prev) => ({ date: next, time: prev.time && slotBlocked(next, prev.time) ? "" : prev.time }));
   };
 
-  const pastTimes = pick.date ? TIMES.filter((t) => isPastSlot(pick.date, t.value)).map((t) => t.value) : TIMES.map((t) => t.value);
+  const pastTimes = pick.date ? TIMES.filter((t) => slotBlocked(pick.date, t.value)).map((t) => t.value) : TIMES.map((t) => t.value);
   const ready = pick.date !== "" && pick.time !== "";
   const text = date && time ? formatSlot(date, time) : placeholder;
 
@@ -103,8 +125,15 @@ const DateTimeField: React.FC<Props> = ({ label, required, date, time, onChange,
                 <Icon name="chevron-back" size={22} color={atCurrentMonth ? theme.colors.border : theme.colors.text} />
               </Pressable>
               <Text weight="bold">{`${monthName(shown.month)} ${shown.year}`}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Next month" hitSlop={8} onPress={() => step(1)}>
-                <Icon name="chevron-forward" size={22} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Next month"
+                accessibilityState={{ disabled: atLastMonth }}
+                disabled={atLastMonth}
+                hitSlop={8}
+                onPress={() => step(1)}
+              >
+                <Icon name="chevron-forward" size={22} color={atLastMonth ? theme.colors.border : theme.colors.text} />
               </Pressable>
             </View>
             <View style={styles.week}>
@@ -118,7 +147,7 @@ const DateTimeField: React.FC<Props> = ({ label, required, date, time, onChange,
               <View key={w} style={styles.week}>
                 {week.map((day, i) => {
                   if (day === null) return <View key={i} style={styles.cell} />;
-                  const disabled = isPastDay(shown.year, shown.month, day);
+                  const disabled = dayBlocked(shown.year, shown.month, day);
                   const selected = pick.date === isoDate(new Date(shown.year, shown.month, day));
                   return (
                     <Pressable

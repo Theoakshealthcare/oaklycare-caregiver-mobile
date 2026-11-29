@@ -1,3 +1,5 @@
+import { formatNaira } from "./format";
+
 /**
  * What the patient screens know about a booking. `src/services/bookingMapper.ts` maps the api-client `BookingResponse`
  * to this shape (statuses and `dispatch_state` as the backend sends them), so the screens never read raw API fields.
@@ -44,6 +46,11 @@ export interface Booking {
   chatOpen: boolean | null;
   /** `chat_closes_at` as an explicit-UTC time: set once the visit is completed; null before that and for a cancelled booking. */
   chatClosesAt: string | null;
+  /**
+   * The patient's own reschedule numbers (`reschedule_count`, `can_reschedule`, `reschedules_left`): all three come together,
+   * and are null when the API sent none. `canReschedule` ignores the price, so `reschedule-terms` still has the last word.
+   */
+  reschedule: { count: number; left: number; canReschedule: boolean } | null;
 }
 
 export function tabForStatus(status: BookingStatus): BookingTab {
@@ -285,4 +292,86 @@ export interface ChatMessage {
   text: string;
   /** An ISO instant (the API's zone-less UTC time, made explicit). */
   sentAt: string;
+}
+
+
+// ---- Reschedule (backend guide: fe-integration-guide-patient-booking-reschedule.md) ----
+
+/** What the visit costs at the new time against what was paid. Naira for display, kobo to echo back. */
+export interface ReschedulePrice {
+  paidAmount: number;
+  paidAmountKobo: number;
+  newAmount: number;
+  newAmountKobo: number;
+  /** `credit_due`: the family paid more than the price now and the difference is refunded after the visit. */
+  handling: "none" | "credit_due";
+  creditAmount: number;
+  creditKobo: number;
+}
+
+/** `GET /booking/{id}/reschedule-terms`: the answer to "can it move, and what do the limits and the price say". */
+export interface RescheduleTerms {
+  bookingId: string;
+  canReschedule: boolean;
+  /** `reschedule_window_closed`, `reschedule_limit_reached`, `price_increase_needs_support`, `booking_unpaid`, ... or null. */
+  reason: string | null;
+  message: string | null;
+  currentScheduledAt: string;
+  freeHours: number;
+  reschedulesUsed: number;
+  reschedulesAllowed: number;
+  reschedulesLeft: number;
+  /** The picker bounds: strictly after `earliestNewTime`, up to and including `latestNewTime` (both explicit UTC instants). */
+  earliestNewTime: string;
+  latestNewTime: string;
+  caregiverAssigned: boolean;
+  /** Null when the booking cannot be rescheduled. */
+  price: ReschedulePrice | null;
+  /** The checks of the time asked about: all null when no target time was sent. `newTimeOk` can be false while `canReschedule` is true. */
+  newTimeOk: boolean | null;
+  newTimeReason: string | null;
+  newTimeMessage: string | null;
+}
+
+/** `POST /booking/{id}/reschedule` when it worked (`alreadyRescheduled`: a replay of the same request, also a success). */
+export interface RescheduleResult {
+  bookingId: string;
+  alreadyRescheduled: boolean;
+  previousScheduledAt: string;
+  scheduledAt: string;
+  reschedulesUsed: number;
+  reschedulesLeft: number;
+  caregiverReleased: boolean;
+  dispatchState: DispatchState | null;
+  price: ReschedulePrice;
+}
+
+/** The booking is still waiting for its visit, so "who do I ask" is a real question when the Reschedule button is not offered. */
+export function waitsForVisit(booking: Pick<Booking, "status" | "paymentStatus">): boolean {
+  return booking.paymentStatus === "paid" && (booking.status === "pending" || booking.status === "accepted");
+}
+
+/** The Reschedule button: only when the server said so on the booking itself. */
+export function canReschedule(booking: Pick<Booking, "reschedule" | "status" | "paymentStatus">): boolean {
+  return booking.reschedule?.canReschedule === true && waitsForVisit(booking);
+}
+
+/** "1 free reschedule left" / "2 free reschedules left" / "No free reschedules left". */
+export function reschedulesLeftText(left: number): string {
+  if (left <= 0) return "No free reschedules left";
+  return `${left} free ${left === 1 ? "reschedule" : "reschedules"} left`;
+}
+
+/**
+ * What the family is told about the price at the new time, before and after they confirm. The paid amount never changes; a lower
+ * price is refunded AFTER the visit (no date is promised: Finance sends it once the visit is over).
+ */
+export function priceNote(price: ReschedulePrice): { headline: string; detail: string | null } {
+  if (price.handling === "credit_due" && price.creditAmount > 0) {
+    return {
+      headline: "Your price for the new time is lower",
+      detail: `You paid ${formatNaira(price.paidAmount)}; the price now is ${formatNaira(price.newAmount)}. We will refund the ${formatNaira(price.creditAmount)} difference after your visit.`,
+    };
+  }
+  return { headline: "Your price stays the same", detail: null };
 }

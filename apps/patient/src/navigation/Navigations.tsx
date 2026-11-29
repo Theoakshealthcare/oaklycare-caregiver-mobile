@@ -37,10 +37,10 @@ export type ScreenParamLists = {
   PaymentResult: { bookingId: string; open?: boolean };
   BookingDetails: { id: string };
   CancelBooking: { id: string };
+  RescheduleBooking: { id: string };
   CaregiverDetail: { id: string };
   Chat: { id: string };
   VitalDetail: { kind: VitalKind };
-  AddVital: { kind: VitalKind };
   VitalHistory: undefined;
   VitalReport: undefined;
   VitalAccess: undefined;

@@ -8,7 +8,7 @@ import InAppBanner from "@/src/components/booking/InAppBanner";
 import { useCaregiverHome } from "@/src/hooks/queries";
 import { bannerStore } from "@/src/push/banner";
 import { resolveOffer } from "@/src/push/openOffer";
-import { isLocationStale, parseChatMessage, parseJobOffer } from "@/src/push/registration";
+import { isLocationStale, parseBookingRescheduled, parseChatMessage, parseJobOffer } from "@/src/push/registration";
 import { stopVisitUpdates, startVisitUpdates } from "@/src/supply/backgroundLocationTask";
 import { createExpoForegroundTracker, readCurrentPosition } from "@/src/supply/foregroundTracker";
 import { shouldRefetchHomeAfterPing } from "@/src/home/homeModel";
@@ -34,6 +34,22 @@ async function openOffer(bookingId: string): Promise<void> {
 /** Opens the booking's chat, from the tap on a new-message push. Chat is reachable only from an accepted booking, so the id is the booking's. */
 function openChat(bookingId: string): void {
   if (navigationRef.isReady()) navigationRef.navigate("ChatScreen", { bookingId });
+}
+
+/**
+ * The visit was moved away from this caregiver: the schedule, Home and the notices are read again, so the booking disappears at
+ * once (push is a hint, the server is the truth) and a stale open offer for it goes with it.
+ */
+function refreshAfterReschedule(bookingId: string): void {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.home });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.allBookings });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.booking(bookingId) });
+}
+
+/** The tap on "Visit rescheduled" opens the bookings list: the visit is no longer theirs, so there is nothing to accept. */
+function openBookings(): void {
+  if (navigationRef.isReady()) navigationRef.navigate("BottomNavigation", { tab: "booking", at: Date.now() });
 }
 
 /** The tap on the "update your location" nudge opens the app on Home (the same landing as a normal launch). */
@@ -128,6 +144,14 @@ const AppRuntime: React.FC = () => {
       if (modeRef.current !== "off") void pingNow();
       return;
     }
+    const rescheduled = parseBookingRescheduled(data);
+    if (rescheduled) {
+      if (handled.current.has(id)) return;
+      handled.current.add(id);
+      refreshAfterReschedule(rescheduled.bookingId);
+      openBookings();
+      return;
+    }
     const offer = parseJobOffer(data);
     const chat = offer ? null : parseChatMessage(data);
     if ((!offer && !chat) || handled.current.has(id)) return;
@@ -149,6 +173,11 @@ const AppRuntime: React.FC = () => {
       const data = notification.request.content.data;
       if (isLocationStale(data)) {
         if (modeRef.current !== "off") void pingNow();
+        return;
+      }
+      const rescheduled = parseBookingRescheduled(data);
+      if (rescheduled) {
+        refreshAfterReschedule(rescheduled.bookingId);
         return;
       }
       const chat = parseChatMessage(data);

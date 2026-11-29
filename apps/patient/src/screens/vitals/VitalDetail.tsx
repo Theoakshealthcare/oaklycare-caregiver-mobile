@@ -75,7 +75,7 @@ const VitalDetail: React.FC<Props> = ({ navigation, route }) => {
                 {all.length === 0 ? "No reading yet" : "No readings in this period"}
               </Text>
               <Text variant="small" color={theme.colors.textLight} center>
-                {all.length === 0 ? "Tap + on the Vitals page to add one." : "Pick a longer period to see earlier readings."}
+                {all.length === 0 ? "Readings appear here after a caregiver's visit." : "Pick a longer period to see earlier readings."}
               </Text>
             </View>
           )}

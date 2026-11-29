@@ -16,6 +16,7 @@ import { type BookingDetail, BOOKINGS_KEY, fetchBooking } from "@/lib/bookings";
 import { cancelTermsSummary } from "@/lib/cancel-terms";
 import { EARNINGS_KEY, EARNINGS_READ, HOLD_KIND_LABEL, TYPE_LABEL, fetchEarnings, holdKind, reasonSummary } from "@/lib/earnings";
 import { formatMinutes, formatNaira, formatWat, humanize } from "@/lib/format";
+import { creditSummary, rowCreditText, rowPriceText } from "@/lib/reschedules";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -96,6 +97,7 @@ export function BookingView({ id }: { id: string }) {
         <AddressCard b={b} />
         <ClinicalCard b={b} />
         <PriceCard b={b} />
+        <RescheduleCard b={b} />
         <EarningCard bookingId={b.id} />
         <CancelTermsCard b={b} />
         <NoShowCard b={b} />
@@ -261,6 +263,62 @@ function PriceCard({ b }: { b: BookingDetail }) {
           </tbody>
         </table>
       ) : null}
+    </Section>
+  );
+}
+
+/**
+ * Every time the patient moved this visit, oldest first. Only the newest row's credit counts (each row is priced against the
+ * amount originally paid), so the owed amount is the booking's own `reschedule_credit_due_kobo`, never a sum of the rows. Silent
+ * when the visit was never rescheduled.
+ */
+function RescheduleCard({ b }: { b: BookingDetail }) {
+  if (b.reschedule_count === 0 && b.reschedules.length === 0) return null;
+  const summary = creditSummary(b.reschedule_credit_due_kobo, b.payment.refund_required, b.payment.refund_required_reason);
+  return (
+    <Section title="Reschedules">
+      <p className="text-sm">
+        Rescheduled {b.reschedule_count} time{b.reschedule_count === 1 ? "" : "s"} by the patient, free of charge.
+      </p>
+      {summary ? (
+        <p role="note" className="rounded-md border border-warning/40 p-3 text-sm">
+          {summary}{" "}
+          {b.payment.refund_required ? (
+            <Link href="/queues/refunds" className="underline underline-offset-2">
+              Open the refund queue
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+      <table className="w-full text-left text-sm">
+        <caption className="sr-only">Reschedule history</caption>
+        <thead>
+          <tr className="text-muted-foreground">
+            <th scope="col">When</th>
+            <th scope="col">By</th>
+            <th scope="col">From</th>
+            <th scope="col">To</th>
+            <th scope="col">Quoted price</th>
+            <th scope="col">Credit</th>
+            <th scope="col">Caregiver</th>
+            <th scope="col">State</th>
+          </tr>
+        </thead>
+        <tbody>
+          {b.reschedules.map((r) => (
+            <tr key={r.created_at}>
+              <td>{formatWat(r.created_at)}</td>
+              <td>Patient</td>
+              <td>{formatWat(r.old_scheduled_date)}</td>
+              <td>{formatWat(r.new_scheduled_date)}</td>
+              <td>{rowPriceText(r)}</td>
+              <td>{rowCreditText(r)}</td>
+              <td>{r.caregiver_released ? "Released" : "None assigned"}</td>
+              <td>{r.superseded ? "Superseded" : "Current"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Section>
   );
 }
