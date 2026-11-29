@@ -1,99 +1,168 @@
 import type { StackScreenProps } from "@react-navigation/stack";
 import type React from "react";
-import { Pressable, Share, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 
+import FallHeader from "@/src/components/fall/FallHeader";
+import ReferralView from "@/src/components/fall/ReferralView";
+import TierIcon from "@/src/components/fall/TierIcon";
+import UrgentView from "@/src/components/fall/UrgentView";
 import Button from "@/src/components/ui/button";
-import Icon from "@/src/components/ui/icon";
+import { Card } from "@/src/components/ui/card";
 import KeyboardScrollView from "@/src/components/ui/keyboard-scroll-view";
 import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
-import { riskBandFor } from "@/src/domain/fallguard";
+import { formatDateTime } from "@/src/domain/format";
+import { utcIso } from "@/src/domain/dates";
+import {
+  BUNDLED_MESSAGES,
+  DEFAULT_EMERGENCY_NUMBER,
+  GATE_REASON_SENTENCES,
+  tierMessageKey,
+  TIER_STYLES,
+  type FgAssessment,
+  type FgConfig,
+} from "@/src/domain/fallguard";
+import { useFallguardConfig } from "@/src/hooks/useFallguard";
+import { useMe } from "@/src/hooks/queries";
 import type { ScreenParamLists } from "@/src/navigation/Navigations";
 
 type Props = StackScreenProps<ScreenParamLists, "FallResult">;
 
+/** Recommendations whose wording tells the person to see a nurse: a booking button goes with them. */
+const BOOKING_RECOMMENDATIONS = new Set(["REC-BOOK-NURSE", "REC-CLINICAL", "REC-PROMPT"]);
+
+/** The result sentences of the "Why this result" card: gate reasons first (only those with a sentence), then the top factors. */
+export function whyLines(assessment: FgAssessment, config: FgConfig | undefined): string[] {
+  const gate = assessment.gateReasons.flatMap((code) => (GATE_REASON_SENTENCES[code] ? [GATE_REASON_SENTENCES[code]] : []));
+  const factors = assessment.topFactors.flatMap((id) => {
+    const item = config?.items.find((i) => i.id === id);
+    if (!item?.explain) return [];
+    // An unknown answer scored 1 but the person did not say it applies: show the question, not "You have ...".
+    return [assessment.unknownItems.includes(id) ? `Not answered: ${item.prompt}` : item.explain];
+  });
+  return [...gate, ...factors];
+}
+
 /**
- * "Assessment Results" (Figma): the score badge, what the server's AI says it means, the recommendations as cards with a check, and
- * "Book a Home Visit". Everything shown is what the server returned. Left out, on purpose: the risk-band label and its "What does
- * this mean?" sentence (no signed bands, see `RISK_BANDS`), recommendation TITLES and the "Next Assessment Due" card (the server
- * sends sentences only, and a reassessment interval has not been signed by a clinician), and the download button (no report to
- * download). Share sends the score as a text message.
+ * The result (S11). Everything shown is what the server returned: the tier word with its icon and colour, the server's one-sentence
+ * meaning, why (gate reasons, then the top factors' `explain` sentences), the actions (top 3, then all), the prompt-attention banner,
+ * the provisional label and the disclaimer. The app never computes or softens a tier (SR-3). When the server says `urgent`, the
+ * Urgent screen comes first. Download PDF, Share and Set reminders are not built (no endpoints, `todo.ts`).
  */
 const FallResult: React.FC<Props> = ({ navigation, route }) => {
-  const { result } = route.params;
-  const band = riskBandFor(result.totalScore);
-  const share = () => void Share.share({ message: `My Oakly FallGuard fall-risk score is ${result.totalScore} out of ${result.maxScore}.` });
+  const { assessment } = route.params;
+  const config = useFallguardConfig().data;
+  const patient = useMe().data?.patient;
+  const [ackUrgent, setAckUrgent] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const messages = config?.messages ?? BUNDLED_MESSAGES;
+  const number = config?.emergencyNumber ?? DEFAULT_EMERGENCY_NUMBER;
+  const leave = () => navigation.navigate("Tabs", { tab: "fall", at: Date.now() });
+
+  if ((assessment.urgent && !ackUrgent) || help) {
+    return (
+      <UrgentView
+        message={messages["urgent.message"]}
+        emergencyNumber={number}
+        contact={patient?.emergency_contact_phone ? { name: patient.emergency_contact_name ?? "my emergency contact", phone: patient.emergency_contact_phone } : null}
+        continueLabel={help ? "I have read this" : "I have read this, continue to my result"}
+        onContinue={() => {
+          setHelp(false);
+          setAckUrgent(true);
+        }}
+      />
+    );
+  }
+
+  const header = <FallHeader onBack={leave} onHelp={() => setHelp(true)} />;
+
+  if (assessment.kind === "under60") {
+    return (
+      <View style={styles.screen}>
+        {header}
+        <KeyboardScrollView contentContainerStyle={styles.content}>
+          <ReferralView message={messages["referral.under60"]} onHelp={() => navigation.navigate("Contact")} onDone={leave} />
+        </KeyboardScrollView>
+      </View>
+    );
+  }
+
+  const tier = assessment.tier;
+  const style = tier ? TIER_STYLES[tier] : null;
+  const why = whyLines(assessment, config);
+  const recs = (showAll ? assessment.allRecommendations : assessment.topRecommendations).filter((r) => !(assessment.promptAttention && r.id === "REC-PROMPT"));
+  const canBook = assessment.promptAttention || assessment.allRecommendations.some((r) => BOOKING_RECOMMENDATIONS.has(r.id));
+  const versions = [assessment.questionnaireVersion, assessment.algorithmVersion, assessment.contentVersion];
+
   return (
     <View style={styles.screen}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Go back"
-        hitSlop={10}
-        onPress={() => navigation.navigate("Tabs", { tab: "fall", at: Date.now() })}
-        style={styles.link}
-      >
-        <Icon name="chevron-back" size={16} />
-        <Text variant="small">Back</Text>
-      </Pressable>
+      {header}
       <KeyboardScrollView contentContainerStyle={styles.content}>
-        <View style={styles.scoreCard}>
-          <View style={styles.titleRow}>
-            <Text variant="h3" weight="bold">
-              Assessment Results
+        {assessment.promptAttention ? (
+          <Card tone="warm">
+            <Text weight="bold" maxFontSizeMultiplier={2} accessibilityRole="alert">
+              {messages["prompt.message"]}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Share" hitSlop={8} onPress={share} style={styles.round}>
-              <Icon name="share-social-outline" size={18} color={theme.colors.white} />
-            </Pressable>
-          </View>
-          <View style={styles.scoreRow}>
-            <View style={[styles.badge, { backgroundColor: band?.color ?? theme.colors.primary }]}>
-              <Text variant="h3" weight="bold" color={theme.colors.white}>
-                {String(result.totalScore)}
-              </Text>
-            </View>
-            <View>
-              <Text weight="bold">{band ? band.label : "Total Risk Score"}</Text>
-              <Text variant="small" color={theme.colors.textLight}>
-                {band ? "Total Risk Score" : `out of ${result.maxScore}`}
-              </Text>
-            </View>
-          </View>
-        </View>
+            <Button title="Book a nurse visit" onPress={() => navigation.navigate("BookingStep1")} />
+          </Card>
+        ) : null}
 
-        {band || result.summary ? (
-          <View style={styles.mean}>
-            <Text variant="h3" weight="bold" color={theme.colors.primary}>
-              What does this mean?
+        {tier && style ? (
+          <View style={[styles.tier, { borderColor: style.color }]}>
+            <View style={styles.tierRow}>
+              <TierIcon tier={tier} size={36} />
+              <Text variant="h2" weight="bold" color={style.color} maxFontSizeMultiplier={2} accessibilityRole="header">
+                {style.label}
+              </Text>
+            </View>
+            <Text maxFontSizeMultiplier={2}>{messages[tierMessageKey(tier)]}</Text>
+            {assessment.provisional ? (
+              <Text weight="bold" color={theme.colors.warningText} maxFontSizeMultiplier={2}>
+                {messages["provisional.label"]}
+              </Text>
+            ) : null}
+          </View>
+        ) : (
+          <Text weight="bold">This is an earlier check from before FallGuard 2.0. It has no risk level.</Text>
+        )}
+
+        {why.length > 0 ? (
+          <Card tone="tint">
+            <Text variant="h3" weight="bold">
+              Why this result
             </Text>
-            <Text variant="small" color={theme.colors.textLight}>
-              {band ? band.meaning : result.summary}
+            {why.map((line) => (
+              <Text key={line} variant="small">{`• ${line}`}</Text>
+            ))}
+          </Card>
+        ) : null}
+
+        {recs.length > 0 ? (
+          <View style={styles.recs}>
+            <Text variant="h3" weight="bold">
+              {showAll ? "All actions" : "Top actions"}
             </Text>
+            {recs.map((r) => (
+              <Card key={r.id}>
+                <Text variant="small">{r.text}</Text>
+              </Card>
+            ))}
+            {assessment.allRecommendations.length > assessment.topRecommendations.length ? (
+              <Button title={showAll ? "Show fewer actions" : "See all actions"} variant="outline" onPress={() => setShowAll((v) => !v)} />
+            ) : null}
           </View>
         ) : null}
 
-        <View style={styles.recsHead}>
-          <Text weight="bold">Recommendations</Text>
-          <Text variant="small" color={theme.colors.textLight}>
-            Based on your assessment
-          </Text>
-        </View>
-        {result.recommendations.length > 0 ? (
-          result.recommendations.map((r) => (
-            <View key={r} style={styles.rec}>
-              <Icon name="checkmark" size={18} color={theme.colors.primary} />
-              <Text variant="small" color={theme.colors.textLight} style={styles.recText}>
-                {r}
-              </Text>
-            </View>
-          ))
-        ) : (
-          <View style={styles.rec}>
-            <Text variant="small" color={theme.colors.textLight}>
-              Your score is saved to your account. Personal tips are not available right now. If you are worried about falls, please speak to your doctor or nurse.
-            </Text>
-          </View>
-        )}
-        <Button title="Book a Home Visit" onPress={() => navigation.navigate("BookingStep1")} />
+        {canBook ? <Button title="Book a nurse visit" onPress={() => navigation.navigate("BookingStep1")} /> : null}
+
+        <Text variant="small" color={theme.colors.textLight}>
+          {messages.disclaimer}
+        </Text>
+        <Text variant="fine" color={theme.colors.textLight}>
+          {[assessment.createdAt ? formatDateTime(utcIso(assessment.createdAt)) : null, versions.every(Boolean) ? `Questions ${versions[0]}, scoring ${versions[1]}, content ${versions[2]}` : null].filter(Boolean).join(" · ")}
+        </Text>
       </KeyboardScrollView>
     </View>
   );
@@ -101,25 +170,10 @@ const FallResult: React.FC<Props> = ({ navigation, route }) => {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.white },
-  link: { flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm, alignSelf: "flex-start" },
   content: { padding: theme.spacing.lg, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.xxl, gap: theme.spacing.md },
-  scoreCard: { backgroundColor: theme.colors.warningLight, borderRadius: theme.borderRadius.xl, padding: theme.spacing.md, gap: theme.spacing.md },
-  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  round: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.colors.primary, alignItems: "center", justifyContent: "center" },
-  scoreRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.md },
-  badge: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  mean: { backgroundColor: theme.colors.primaryLight, borderRadius: theme.borderRadius.md, padding: theme.spacing.md, gap: theme.spacing.xs },
-  recsHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  rec: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: theme.spacing.sm,
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.md,
-  },
-  recText: { flex: 1 },
+  tier: { borderWidth: 2, borderRadius: theme.borderRadius.xl, padding: theme.spacing.md, gap: theme.spacing.sm },
+  tierRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
+  recs: { gap: theme.spacing.sm },
 });
 
 export default FallResult;

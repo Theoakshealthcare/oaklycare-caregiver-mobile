@@ -1,5 +1,5 @@
 // Captures REAL responses from a running Oakly backend for the patient app's wired screens (notifications, profile,
-// change password, vitals, FallGuard) and writes one JSON file per call to __tests__/fixtures/live/. The Jest fixtures
+// change password, vitals) and writes one JSON file per call to __tests__/fixtures/live/. The Jest fixtures
 // are these files, never hand-typed bodies.
 //
 //   node apps/patient/scripts/capture-live.mjs [--api http://127.0.0.1:8002] [--pg wiringb-pg]
@@ -200,27 +200,7 @@ await call("vitals-list-as-caregiver", "GET", `/api/v1/vitals/${patientId}`, { t
 await call("vitals-insights", "GET", `/api/v1/vitals/${patientId}/insights`, { token });
 await call("vital-delete-junk", "DELETE", `/api/v1/vitals/${absurd.body.id}`, { token });
 
-// --- FallGuard --------------------------------------------------------------------------------------------------------
-await call("fallguard-questions-as-caregiver", "GET", "/api/v1/fallguard/questions", { token: caregiverToken });
-const questions = await call("fallguard-questions", "GET", "/api/v1/fallguard/questions", { token });
-await call("fallguard-history-empty", "GET", "/api/v1/fallguard/history", { token });
-const answers = questions.body.map((q, i) => {
-  const option = q.options[i % q.options.length];
-  return { question_id: q.id, answer: option.text, score: option.score };
-});
-await call("fallguard-submit", "POST", "/api/v1/fallguard/submit", { token, body: { answers } });
-await call("fallguard-submit-tampered-score", "POST", "/api/v1/fallguard/submit", {
-  token,
-  body: { answers: [{ question_id: questions.body[0].id, answer: questions.body[0].options[0].text, score: 99 }] },
-  note: "The server sums the scores the CLIENT sends: it does not look them up from the question's options.",
-});
-await call("fallguard-submit-empty", "POST", "/api/v1/fallguard/submit", { token, body: { answers: [] } });
-await call("fallguard-submit-unknown-question", "POST", "/api/v1/fallguard/submit", {
-  token,
-  body: { answers: [{ question_id: psql("select gen_random_uuid()"), answer: "No", score: 0 }] },
-});
-await call("fallguard-submit-bad-body", "POST", "/api/v1/fallguard/submit", { token, body: { answers: [{ answer: "No" }] } });
-await call("fallguard-submit-as-caregiver", "POST", "/api/v1/fallguard/submit", { token: caregiverToken, body: { answers } });
-await call("fallguard-history", "GET", "/api/v1/fallguard/history", { token });
+// FallGuard is not captured here: the v2.0 captures are copied from backend/docs/fe-captures/patient-fallguard/ into
+// test-utils/captures/fg2/ (the backend's own capture script runs the whole journey against the live API).
 
 console.log(`wrote ${n} captures to ${OUT}`);

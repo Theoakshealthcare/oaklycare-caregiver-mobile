@@ -1,187 +1,253 @@
 import { useQueryClient } from "@tanstack/react-query";
+import type { StackScreenProps } from "@react-navigation/stack";
 import type React from "react";
-import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useReducer, useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { messageForError } from "@/src/api/errors";
-import { EmptyState } from "@/src/components/ui/card";
+import DobView from "@/src/components/fall/DobView";
+import FallHeader from "@/src/components/fall/FallHeader";
+import QuestionView from "@/src/components/fall/QuestionView";
+import ReferralView from "@/src/components/fall/ReferralView";
+import RedFlagsView from "@/src/components/fall/RedFlagsView";
+import ReviewView from "@/src/components/fall/ReviewView";
+import SafetyView from "@/src/components/fall/SafetyView";
+import UrgentView from "@/src/components/fall/UrgentView";
+import WelcomeView from "@/src/components/fall/WelcomeView";
 import ErrorDialog from "@/src/components/ui/ErrorDialog";
-import Icon from "@/src/components/ui/icon";
 import KeyboardScrollView from "@/src/components/ui/keyboard-scroll-view";
 import QueryError from "@/src/components/ui/query-error";
 import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
-import { fallguardRefusal, sectionFor, type FallguardAnswers } from "@/src/domain/fallguard";
-import { useFallguardQuestions, useSubmitFallguard } from "@/src/hooks/useFallguard";
-import { useNav } from "@/src/navigation/Navigations";
+import {
+  buildSubmitBody,
+  classifySubmitError,
+  createRunnerReducer,
+  evaluateRedFlags,
+  FgConfigError,
+  initialRunnerState,
+  itemStep,
+  missingRequired,
+  progressFor,
+  redFlagsDue,
+  safetyText,
+  stepItemId,
+  toDraft,
+  UNKNOWN,
+  unansweredItems,
+  type FgConfig,
+  type RunnerState,
+  type SubmitBody,
+} from "@/src/domain/fallguard";
+import { useFallguardConfig, useFallguardDraft, useSubmitFallguard } from "@/src/hooks/useFallguard";
+import { useMe } from "@/src/hooks/queries";
+import type { ScreenParamLists } from "@/src/navigation/Navigations";
+import { fallguardDraftStorage } from "@/src/services/fallguardDraft";
 
-/**
- * One generic question screen, driven by the question list (the old app had 24 near-identical files). As in the design there is no
- * Next or Submit button: choosing an answer moves on, and choosing the last one sends the assessment. Each option shows the score
- * the server says it is worth ("Score : 2"); nothing is added up here.
- */
-const FallAssessment: React.FC = () => {
-  const navigation = useNav();
-  const client = useQueryClient();
-  const questions = useFallguardQuestions();
-  const submit = useSubmitFallguard();
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<FallguardAnswers>({});
-  const [dialog, setDialog] = useState<string | null>(null);
+type Props = StackScreenProps<ScreenParamLists, "FallAssessment">;
 
-  const list = questions.data ?? [];
-  const question = list[index];
-
-  const goBack = () => (index > 0 ? setIndex(index - 1) : navigation.goBack());
-
-  if (!question) {
-    return (
-      <View style={styles.screen}>
-        <BackLink onPress={() => navigation.goBack()} />
-        {questions.isError ? (
-          <QueryError what="the questions" error={questions.error} onRetry={() => void questions.refetch()} />
-        ) : questions.isLoading ? null : (
-          <EmptyState title="No questions available right now" message="Please try again later." />
+/** Loads the server's questionnaire, then runs it. Nothing about a question is written in the app. */
+const FallAssessment: React.FC<Props> = ({ navigation, route }) => {
+  const config = useFallguardConfig();
+  const resume = route.params?.resume === true;
+  const draft = useFallguardDraft(config.data?.questionnaireVersion);
+  if (config.data) {
+    // "Continue my assessment": wait for the saved draft, then start the run from it.
+    if (resume && draft.isLoading) return <View style={styles.screen} />;
+    return <Runner config={config.data} initial={resume && draft.data ? draft.data.state : initialRunnerState} navigation={navigation} />;
+  }
+  const updateNeeded = config.error instanceof FgConfigError && config.error.reason === "update";
+  return (
+    <View style={styles.screen}>
+      <FallHeader onBack={() => navigation.goBack()} onHelp={() => navigation.navigate("FallUrgent")} />
+      <View style={styles.content}>
+        {updateNeeded ? (
+          <Text>This version of the app cannot run the current FallGuard questions. Please update the Oakly app, then try again.</Text>
+        ) : config.isError ? (
+          <QueryError what="the questions" error={config.error} onRetry={() => void config.refetch()} />
+        ) : (
+          <Text color={theme.colors.textLight}>Loading the questions…</Text>
         )}
       </View>
+    </View>
+  );
+};
+
+const Runner: React.FC<{ config: FgConfig; initial: RunnerState; navigation: Props["navigation"] }> = ({ config, initial, navigation }) => {
+  const client = useQueryClient();
+  const me = useMe().data;
+  const userId = me?.id;
+  const reduce = useMemo(() => createRunnerReducer(config), [config]);
+  const [state, dispatch] = useReducer(reduce, initial);
+  const submit = useSubmitFallguard();
+  const [help, setHelp] = useState(false);
+  const [dismissed, setDismissed] = useState("");
+  const [safety, setSafety] = useState(false);
+  const [dialog, setDialog] = useState<string | null>(null);
+
+  // Autosave after every change, on this phone (handover section 10). An under-60 run is not kept.
+  useEffect(() => {
+    if (!userId || state.stage !== "flow" || state.step === "referral") return;
+    void fallguardDraftStorage.save(toDraft(state, userId, config.questionnaireVersion));
+  }, [state, userId, config.questionnaireVersion]);
+
+  // The red-flag check, on every change, with no network (SR-1). Red flags only count once A7 asked them.
+  const outcome = useMemo(
+    () => evaluateRedFlags(redFlagsDue(state.answers) ? state.redFlags : {}, state.answers.C5),
+    [state.answers, state.redFlags],
+  );
+  const signature = outcome.triggered.join(",");
+  const showUrgent = help || (outcome.urgent && dismissed !== signature);
+
+  const contact = me?.patient?.emergency_contact_phone
+    ? { name: me.patient.emergency_contact_name ?? "my emergency contact", phone: me.patient.emergency_contact_phone }
+    : null;
+
+  if (showUrgent) {
+    return (
+      <UrgentView
+        message={config.messages["urgent.message"]}
+        emergencyNumber={config.emergencyNumber}
+        contact={contact}
+        continueLabel="I have read this"
+        onContinue={() => {
+          setHelp(false);
+          setDismissed(signature);
+        }}
+      />
     );
   }
 
-  const last = index === list.length - 1;
-  const chosen = answers[question.id];
-  const section = sectionFor(index + 1, list.length);
+  const items = new Map(config.items.map((i) => [i.id, i]));
+  const body: SubmitBody = buildSubmitBody(config, state.dob, state.answers, state.redFlags);
 
-  const choose = (i: number) => {
+  const send = () => {
     if (submit.isPending) return;
-    const next = { ...answers, [question.id]: i };
-    setAnswers(next);
-    if (!last) return setIndex(index + 1);
-    submit.mutate({ questions: list, answers: next }, {
-      onSuccess: (result) => navigation.replace("FallResult", { result }),
-      onError: (e) => {
-        const refusal = fallguardRefusal(e);
-        if (refusal?.kind === "reload") {
-          // The questionnaire changed: fetch it again and start over, rather than resend answers that cannot match.
-          setAnswers({});
-          setIndex(0);
-          void client.invalidateQueries({ queryKey: ["fallguard", "questions"] });
+    setSafety(false);
+    submit.mutate(body, {
+      onSuccess: (assessment) => navigation.replace("FallResult", { assessment }),
+      onError: (error) => {
+        const failure = classifySubmitError(error);
+        switch (failure.kind) {
+          case "safety":
+            setSafety(true);
+            return;
+          case "dob":
+            dispatch({ type: "goto", step: "dob" });
+            break;
+          case "item":
+            if (items.has(failure.itemId)) dispatch({ type: "goto", step: itemStep(failure.itemId) });
+            break;
+          case "reload":
+            // The questionnaire changed under the person: the saved answers cannot match, so they go and the questions load again.
+            void fallguardDraftStorage.clear();
+            dispatch({ type: "reset" });
+            void client.invalidateQueries({ queryKey: ["fallguard", "config"] });
+            break;
+          case "signin":
+            setDialog(messageForError(error));
+            return;
+          case "wait":
+          case "message":
+            break;
         }
-        setDialog(refusal?.message ?? messageForError(e));
+        setDialog("message" in failure ? failure.message : messageForError(error));
       },
     });
   };
 
+  const goBack = () => {
+    if (state.stage === "welcome" && state.welcome === 0) return navigation.goBack();
+    if (state.stage === "welcome") return dispatch({ type: "welcomeBack" });
+    if (safety) return setSafety(false);
+    dispatch({ type: "back" });
+  };
+
+  const itemId = stepItemId(state.step);
+  const item = itemId ? items.get(itemId) : undefined;
+
+  const content = () => {
+    if (safety) {
+      return (
+        <SafetyView
+          message={safetyText(config.messages)}
+          emergencyNumber={config.emergencyNumber}
+          retrying={submit.isPending}
+          onRetry={send}
+          onBack={() => setSafety(false)}
+        />
+      );
+    }
+    if (state.stage === "welcome") return <WelcomeView index={state.welcome} texts={config.welcome} onNext={() => dispatch({ type: "welcomeNext" })} />;
+    switch (state.step) {
+      case "dob":
+        return <DobView dob={state.dob} onChange={(dob) => dispatch({ type: "setDob", dob })} onNext={() => dispatch({ type: "next" })} />;
+      case "referral":
+        return (
+          <ReferralView
+            message={config.messages["referral.under60"]}
+            onHelp={() => navigation.navigate("Contact")}
+            onDone={() => {
+              void fallguardDraftStorage.clear();
+              navigation.navigate("Tabs", { tab: "fall", at: Date.now() });
+            }}
+          />
+        );
+      case "redflags":
+        return (
+          <RedFlagsView
+            flags={config.redFlags}
+            answers={state.redFlags}
+            onAnswer={(id, value) => dispatch({ type: "redFlag", id, value })}
+            onNext={() => dispatch({ type: "next" })}
+          />
+        );
+      case "review":
+        return (
+          <ReviewView
+            unanswered={unansweredItems(config, state.answers)}
+            missingRequiredIds={missingRequired(config, state.answers).map((i) => i.id)}
+            submitting={submit.isPending}
+            onGoBack={(id) => dispatch({ type: "goto", step: itemStep(id) })}
+            onSubmit={send}
+          />
+        );
+      default:
+        if (!item) return null;
+        return (
+          <QuestionView
+            key={item.id}
+            item={item}
+            value={state.answers[item.id]}
+            progress={progressFor(config, state.answers, state.step)}
+            onChange={(value) => dispatch({ type: "answer", id: item.id, value })}
+            onUnknown={() => {
+              dispatch({ type: "answer", id: item.id, value: UNKNOWN });
+              dispatch({ type: "next" });
+            }}
+            onNext={() => dispatch({ type: "next" })}
+            onSkip={() => {
+              dispatch({ type: "answer", id: item.id, value: undefined });
+              dispatch({ type: "next" });
+            }}
+          />
+        );
+    }
+  };
+
   return (
     <View style={styles.screen}>
-      <BackLink onPress={goBack} disabled={submit.isPending} />
-      <KeyboardScrollView contentContainerStyle={styles.content}>
-        {section ? (
-          <>
-            <Text variant="h2" weight="bold">
-              {section.title}
-            </Text>
-            {section.subtitle ? (
-              <Text variant="small" color={theme.colors.textLight}>
-                {section.subtitle}
-              </Text>
-            ) : null}
-          </>
-        ) : null}
-        <View>
-          <Text variant="small" color={theme.colors.textLight}>{`${index + 1} of ${list.length} questions`}</Text>
-          <View style={styles.track} accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: list.length, now: index + 1 }}>
-            <View style={[styles.fill, { width: `${Math.max(1.5, (index / list.length) * 100)}%` }]} />
-          </View>
-        </View>
-        <Text weight="medium" style={styles.prompt}>
-          {question.prompt}
-        </Text>
-        <View style={styles.options}>
-          {question.options.map((option, i) => {
-            const selected = chosen === i;
-            return (
-              <Pressable
-                key={option.text}
-                accessibilityRole="button"
-                accessibilityLabel={`${option.text}, Score : ${option.score}`}
-                accessibilityState={{ selected }}
-                onPress={() => choose(i)}
-                style={[styles.option, selected && styles.selected]}
-              >
-                <Text variant="small" style={styles.optionText}>
-                  {option.text}
-                </Text>
-                <Text variant="small" color={theme.colors.textLight}>{`Score : ${option.score}`}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={styles.back}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" disabled={submit.isPending} onPress={goBack} style={styles.backButton}>
-            <Icon name="chevron-back" size={18} color={theme.colors.primary} />
-            <Text weight="bold" color={theme.colors.primary}>
-              Back
-            </Text>
-          </Pressable>
-        </View>
-        {submit.isPending ? (
-          <View style={styles.sending}>
-            <ActivityIndicator color={theme.colors.primary} />
-            <Text variant="small" color={theme.colors.textLight}>
-              Sending your answers…
-            </Text>
-          </View>
-        ) : null}
-      </KeyboardScrollView>
+      <FallHeader onBack={goBack} backDisabled={submit.isPending} onHelp={() => setHelp(true)} />
+      <KeyboardScrollView contentContainerStyle={styles.content}>{content()}</KeyboardScrollView>
       <ErrorDialog visible={dialog !== null} title="Could not submit" message={dialog ?? ""} onClose={() => setDialog(null)} />
     </View>
   );
 };
 
-/** The "‹ Back" text link at the top of every frame. */
-const BackLink: React.FC<{ onPress: () => void; disabled?: boolean }> = ({ onPress, disabled }) => (
-  <Pressable accessibilityRole="button" accessibilityLabel="Go back" hitSlop={10} disabled={disabled} onPress={onPress} style={styles.link}>
-    <Icon name="chevron-back" size={16} />
-    <Text variant="small">Back</Text>
-  </Pressable>
-);
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.white },
-  link: { flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm, alignSelf: "flex-start" },
   content: { padding: theme.spacing.lg, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.xxl, gap: theme.spacing.md },
-  // Figma: a hairline track that is barely there, with the teal fill on it.
-  track: { height: 3, backgroundColor: "#F0F0F0", borderRadius: 2, marginTop: theme.spacing.xs + 2 },
-  fill: { height: 3, backgroundColor: theme.colors.primary, borderRadius: 2 },
-  prompt: { fontSize: theme.sizes.subtitle, lineHeight: Math.round(theme.sizes.subtitle * 1.4) },
-  options: { gap: theme.spacing.md },
-  option: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: theme.spacing.sm,
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
-    borderRadius: theme.borderRadius.lg,
-    paddingHorizontal: theme.spacing.md,
-    minHeight: 52,
-    paddingVertical: theme.spacing.sm,
-  },
-  selected: { backgroundColor: theme.colors.primaryLight, borderWidth: 2 },
-  optionText: { flex: 1 },
-  back: { alignSelf: "flex-start" },
-  // Figma: an outlined rounded box (not a pill) with a chevron and "Back" in bold teal.
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.xs,
-    minHeight: 44,
-    paddingHorizontal: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
-    borderRadius: theme.borderRadius.lg,
-  },
-  sending: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
 });
 
+export type { RunnerState };
 export default FallAssessment;

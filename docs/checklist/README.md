@@ -89,9 +89,18 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [ ] Not built, stay off (owner rule): Change Care Provider, ratings, calls, AI notetaker, prescription / nutritionist / physio, provider list
 - [ ] Owner decisions: first names only, no verified tick or TAG chip, refund to the original method (not wallet), chat header without "Active", seven-day week strip
 
+## FallGuard v2.0 in the patient app (2026-11-29)
+- [x] Runner driven by the server's `/fallguard/config` (no question in the app): welcome S1-S3, date of birth S5, Part A, red-flag check R1-R7 after A7 = yes with the offline Urgent screen and the "I need help now" button, Part B ("I don't know" / "Skip, ask my nurse"), Part C (Optional), review S10, submit, result S11 (tier word + icon + colour, why, top 3 / all actions, prompt-attention banner, provisional label), safety error S13 (503 / 5xx / offline), under-60 referral S14, history S15, autosaved draft with Continue; old 24-question screens removed; branch `feature/fallguard-v2-patient-app` ([SOP](../sop/2026-11-29-fallguard-v2-patient-app.md)); **Jest only, visual pass pending (simulator held by another session); nothing seen on a phone**
+- [x] **Question 8 stall diagnosed** (old APK vs backend v2.0 serving B1, a derived item with no options, as item 8; Jest reproduction on the old screen); the new runner never shows derived items and refuses a newer questionnaire major version
+- [ ] Owner: phone check of the new flow (list in the SOP), then rebuild the patient APK
+- [x] FallGuard v2.0 signed off by the owner (Appendix E), 2026-11-29: may launch; no sign-off gate in the app
+- [ ] Real TODOs: a sentence for each gate-reason code; per-state emergency numbers (only 112)
+- [ ] Backend gaps the app waits on: consent (S4), red-flag events, alert my carer, server drafts, PDF, reminders, tier override
+- [ ] Onboarding slide still says "Fall Predictor – Predict. Prevent. Protect." (SR-6 bans "predicts"; owner's Figma copy)
+
 ## Patient app parity with Figma, slice 4: profile, vitals and FallGuard (2026-11-24)
 - [x] Profile Settings, Edit Profile (photo upload, gender, age, Update Password row, toast), Account and Data, Contact Us; Vitals home (Download Report, History & Insights), manual-entry sheets (glucose in mg/dL or mmol/L with three boxes, sleep pickers, BP row), "<Vital> Monitoring" pages, History & Insights, report success page; FallGuard intro, questions (sections, progress bar, "Score : N" from the server), result; branch `feat/patient-profile-vitals-parity` ([SOP](../sop/2026-11-24-patient-profile-vitals-fallguard-parity.md)); **Jest only: the simulator was busy, so the visual pass is pending; nothing seen on Android or a real phone**
-- [x] Vitals Normal / High / Low / Critical badges ON from 2026-11-25 (server `flag`, [SOP](../sop/2026-11-25-vitals-flags-badges.md)); still built and OFF by owner decision: FallGuard risk band badge and "What does this mean?" (`RISK_BANDS`)
+- [x] Vitals Normal / High / Low / Critical badges ON from 2026-11-25 (server `flag`, [SOP](../sop/2026-11-25-vitals-flags-badges.md)); the FallGuard risk band badge (`RISK_BANDS`) is gone: FallGuard v2.0 shows the server's tier (see below)
 - [ ] **Rebuild the patient dev build** (new native modules `expo-image-picker`, `expo-file-system`, `expo-sharing`)
 - [ ] Clinician sign-off: vital thresholds, FallGuard bands and reassessment interval, the three reversed-looking questions (21, 23, 24) now that scores show
 - [ ] Deferred: native FAQ accordion (needs answers), support chat and WhatsApp number, Track pages (slice 3), Heart Alerts and caregiver access requests (no endpoint)
