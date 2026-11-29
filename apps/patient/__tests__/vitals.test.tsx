@@ -3,9 +3,9 @@ import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { queryClient } from "../src/api/queryClient";
 import { formatAgo, formatUpdated } from "../src/domain/format";
 import { toFlag } from "../src/domain/vitalStatus";
-import { convertUnit, durationLabel, entryToInputs, sleepHours, timeLabel, toCreateBody, toInsights, toReading, validateEntry } from "../src/domain/vitals";
+import { convertUnit, toInsights, toReading } from "../src/domain/vitals";
 import { disableCacheGcForTests } from "../test-utils/fakeApi";
-import { live, liveBody, liveReply } from "../test-utils/live";
+import { liveBody, liveReply } from "../test-utils/live";
 import { capture } from "../test-utils/captures";
 import { renderSignedIn } from "../test-utils/renderApp";
 
@@ -34,7 +34,6 @@ jest.mock("expo-font", () => ({
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole("button", { name }));
 const tab = (name: string) => fireEvent.press(screen.getByRole("tab", { name }));
-const type = (label: string, value: string) => fireEvent.changeText(screen.getByLabelText(label), value);
 
 const me = () => liveBody("me");
 const PATIENT_ID: string = me().patient.id;
@@ -76,61 +75,12 @@ describe("vitals (live-shaped)", () => {
       expect(toReading({ ...rows.find((r) => r.vital_type === "temperature"), unit: "°F", value: "98.6" })).toMatchObject({ value: 98.6, unit: "°F" });
     });
 
-    it("builds a create body with the same keys as the captured request", () => {
-      const captured = live("vital-blood-pressure").request.body as Record<string, unknown>;
-      const body = toCreateBody({ kind: "blood_pressure", value: 120, secondary: 80 }, { patientId: PATIENT_ID, userId: USER_ID }, new Date("2026-11-07T15:33:58.737Z"));
-      expect(Object.keys(body).sort()).toEqual(Object.keys(captured).sort());
-      expect(body).toMatchObject({ vital_type: "blood_pressure", value: "120/80", unit: "mmHg", source: "manual", patient_id: PATIENT_ID, recorded_by_user_id: USER_ID });
-      expect(toCreateBody({ kind: "blood_glucose", value: 7.8, unit: "mmol/L", glucoseContext: "PP" }, { patientId: PATIENT_ID, userId: USER_ID })).toMatchObject({ value: "7.8", unit: "mmol/L", notes: "PP" });
-    });
-
-    it("refuses what the server accepted: 300/20 blood pressure (DP1-16)", () => {
-      // the captured server answer: 200, stored as sent
-      expect(live("vital-absurd-bp-accepted").response.status).toBe(200);
-      expect(live("vital-absurd-bp-accepted").response.body.value).toBe("300/20");
-      // the app's own check
-      expect(validateEntry("blood_pressure", { value: "300", secondary: "20" })).toEqual({
-        value: "Enter a number from 50 to 260",
-        secondary: "Enter a number from 30 to 160",
-      });
-      expect(validateEntry("blood_pressure", { value: "90", secondary: "90" }).secondary).toBe("The bottom number must be lower than the top number");
-      expect(validateEntry("blood_pressure", { value: "120", secondary: "80" })).toEqual({});
-      expect(validateEntry("heart_rate", { value: "1e2" }).value).toBe("Enter a number from 20 to 250");
-      expect(validateEntry("temperature", { value: "36,8" })).toEqual({});
-      expect(validateEntry("sleep_duration", { start: "", wake: "06:00" }).start).toBe("Select a time");
-      expect(validateEntry("sleep_duration", { start: "22:30", wake: "22:30" }).wake).toMatch(/less than 30 minutes/);
-      expect(validateEntry("sleep_duration", { start: "22:30", wake: "06:30" })).toEqual({});
-    });
-
-    it("checks each unit against its own range (the server's: 30 to 45 °C or 86 to 113 °F, 20 to 600 mg/dL or 1.1 to 33.3 mmol/L)", () => {
-      expect(validateEntry("temperature", { value: "98.6" }, "°C").value).toBe("Enter a number from 30 to 45");
-      expect(validateEntry("temperature", { value: "98.6" }, "°F")).toEqual({});
-      expect(validateEntry("temperature", { value: "36.8" }, "°F").value).toBe("Enter a number from 86 to 113");
-      expect(validateEntry("blood_glucose", { RBS: "7.3" }, "mmol/L")).toEqual({});
-      expect(validateEntry("blood_glucose", { RBS: "7.3" }, "mg/dL").RBS).toBe("Enter a number from 20 to 600");
-      expect(validateEntry("blood_glucose", {}, "mg/dL")).toEqual({ RBS: "Enter at least one reading" });
-      expect(validateEntry("blood_glucose", { RBS: "", FBS: "5.1", PP: "" }, "mmol/L")).toEqual({});
-    });
-
-    it("glucose sends one reading per filled box, each with its own context and the unit chosen; sleep sends the hours between the two times", () => {
-      expect(entryToInputs("blood_glucose", { RBS: "7.3", FBS: "", PP: "4,1" }, "mmol/L")).toEqual([
-        { kind: "blood_glucose", value: 7.3, unit: "mmol/L", glucoseContext: "RBS" },
-        { kind: "blood_glucose", value: 4.1, unit: "mmol/L", glucoseContext: "PP" },
-      ]);
-      expect(entryToInputs("sleep_duration", { start: "22:00", wake: "5:00" })).toEqual([{ kind: "sleep_duration", value: 7, sleepStart: "22:00", sleepWake: "05:00" }]);
-      expect(entryToInputs("temperature", { value: "98.6" }, "°F")).toEqual([{ kind: "temperature", value: 98.6, unit: "°F" }]);
-      expect(entryToInputs("heart_rate", { value: "82" })).toEqual([{ kind: "heart_rate", value: 82 }]);
-    });
-
-    it("converts temperature and glucose between units, and writes times and durations as the design does", () => {
+    it("converts temperature and glucose between units", () => {
       expect(convertUnit("temperature", 98.6, "°F", "°C")).toBe(37);
       expect(convertUnit("temperature", 37, "°C", "°F")).toBe(98.6);
       expect(convertUnit("blood_glucose", 7.8, "mmol/L", "mg/dL")).toBe(141);
       expect(convertUnit("blood_glucose", 90, "mg/dL", "mmol/L")).toBe(5);
       expect(convertUnit("heart_rate", 72, "bpm", "bpm")).toBe(72);
-      expect([timeLabel("22:00"), timeLabel("05:00"), timeLabel("00:15"), timeLabel("12:30")]).toEqual(["10:00 pm", "5:00 am", "12:15 am", "12:30 pm"]);
-      expect([durationLabel(8), durationLabel(7.5), durationLabel(0.75), durationLabel(1)]).toEqual(["8 hours", "7 hours 30 minutes", "45 minutes", "1 hour"]);
-      expect(sleepHours("22:00", "05:00")).toBe(7);
     });
 
     it("reads the AI's notes as sentences (summary, concerns, recommendations) and treats the 'Unable to analyze' stand-in as none", () => {
@@ -221,131 +171,41 @@ describe("vitals (live-shaped)", () => {
       view.unmount();
     });
 
-    it("blood pressure sheet: the design's title, help line and button, one '120 / 80' row; checks the numbers, then posts the captured shape and shows the new reading", async () => {
-      let created = false;
-      const { calls, view } = await renderSignedIn(
-        {
-          [LIST]: () => (created ? liveReply("vitals-list", (rows: any[]) => [...rows, { ...live("vital-blood-pressure").response.body, value: "118/76", recorded_at: new Date().toISOString().replace("Z", "") }]) : liveReply("vitals-empty")),
-          [INSIGHTS]: () => liveReply("vitals-insights"),
-          "POST /api/v1/vitals/": () => {
-            created = true;
-            return liveReply("vital-blood-pressure", (b) => ({ ...b, value: "118/76" }));
-          },
-        },
-        me(),
-      );
-      await tab("Vitals");
-      await fireEvent.press(await screen.findByRole("button", { name: "Add Blood Pressure reading" }));
-      expect(await screen.findByText("Enter Blood Pressure Readings")).toBeTruthy();
-      expect(screen.getByText("Enter Blood Pressure (mmHg)")).toBeTruthy();
-      await press("Update Blood Pressure");
-      expect(await screen.findAllByText("Enter a value")).toHaveLength(2);
-      await type("Systolic, top number (mmHg)", "300");
-      await type("Diastolic, bottom number (mmHg)", "20");
-      await press("Update Blood Pressure");
-      expect(await screen.findByText("Enter a number from 50 to 260")).toBeTruthy();
-      expect(calls.some((c) => c.method === "POST")).toBe(false);
-      await type("Systolic, top number (mmHg)", "80");
-      await type("Diastolic, bottom number (mmHg)", "120");
-      await press("Update Blood Pressure");
-      expect(await screen.findByText("The bottom number must be lower than the top number")).toBeTruthy();
-      await type("Systolic, top number (mmHg)", "118");
-      await type("Diastolic, bottom number (mmHg)", "76");
-      await press("Update Blood Pressure");
-
-      expect(await screen.findByText("118/76")).toBeTruthy();
-      expect(screen.queryByText("Enter Blood Pressure Readings")).toBeNull(); // the sheet closed
-      const post = calls.find((c) => c.method === "POST" && c.path === "/api/v1/vitals/");
-      const captured = live("vital-blood-pressure").request.body as Record<string, unknown>;
-      expect(Object.keys(post?.body as object).sort()).toEqual(Object.keys(captured).sort());
-      expect(post?.body).toMatchObject({ vital_type: "blood_pressure", value: "118/76", unit: "mmHg", source: "manual", patient_id: PATIENT_ID, recorded_by_user_id: USER_ID });
-      view.unmount();
-    });
-
-    it("heart rate sheet: 'Update Heart Rate', and Close leaves without sending anything", async () => {
+    it("is read-only: no way to add a reading, a plain line says a caregiver records them, and a tile with no reading says when one appears", async () => {
       const { calls, view } = await renderSignedIn({ [LIST]: () => liveReply("vitals-empty") }, me());
       await tab("Vitals");
-      await fireEvent.press(await screen.findByRole("button", { name: "Add Heart Rate reading" }));
-      expect(await screen.findByText("Your Current Heart Rate")).toBeTruthy();
-      expect(screen.getByText("Enter Heart Rate (bpm)")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Update Heart Rate" })).toBeTruthy();
-      await press("Close");
-      await waitFor(() => expect(screen.queryByText("Your Current Heart Rate")).toBeNull());
-      expect(calls.some((c) => c.method === "POST")).toBe(false);
+      await waitFor(() => expect(screen.getAllByText("No reading yet")).toHaveLength(6));
+      expect(screen.getByText("Your caregiver records these readings during a visit. You can see and download them here.")).toBeTruthy();
+      expect(screen.getAllByText("Appears after a caregiver's visit")).toHaveLength(6);
+      // nothing that adds or edits: no "+", no Add / Update / Edit / Enter control, no entry sheet
+      expect(screen.queryByRole("button", { name: /^(Add|Update|Edit|Enter|Save)\b/i })).toBeNull();
+      expect(screen.queryByLabelText(/Add .* reading/i)).toBeNull();
+      // viewing stays: History, Who can see, Download Report
+      expect(screen.getByRole("button", { name: "Download Report" })).toBeTruthy();
+      expect(screen.getByText("History")).toBeTruthy();
+      expect(calls.some((c) => c.method !== "GET")).toBe(false);
       view.unmount();
     });
 
-    it("glucose sheet: a unit choice and three boxes; each filled box is one reading with its context in notes and the unit chosen", async () => {
-      const { calls, view } = await renderSignedIn({ [LIST]: () => liveReply("vitals-empty"), "POST /api/v1/vitals/": () => liveReply("vital-glucose-fasting") }, me());
+    it("a tile that has a reading keeps its value and badge and shows no hint; opening it has nothing to add either", async () => {
+      const { calls, view } = await renderSignedIn(listRoutes(), me());
       await tab("Vitals");
-      await fireEvent.press(await screen.findByRole("button", { name: "Add Blood Glucose reading" }));
-      expect(await screen.findByText("Enter Blood Glucose Readings")).toBeTruthy();
-      await press("Update Blood Glucose");
-      expect(await screen.findByText("Enter at least one reading")).toBeTruthy();
-      await fireEvent.press(screen.getByRole("checkbox", { name: "mmol/L" }));
-      await type("Random Blood Sugar (RBS)", "7.3");
-      await type("Post-prandial (2 hours after meal)", "4.1");
-      await press("Update Blood Glucose");
-      await waitFor(() => expect(calls.filter((c) => c.method === "POST")).toHaveLength(2));
-      const [first, second] = calls.filter((c) => c.method === "POST").map((c) => c.body);
-      expect(first).toMatchObject({ vital_type: "blood_glucose", value: "7.3", unit: "mmol/L", notes: "RBS" });
-      expect(second).toMatchObject({ vital_type: "blood_glucose", value: "4.1", unit: "mmol/L", notes: "PP" });
-      view.unmount();
-
-      const mg = await renderSignedIn({ [LIST]: () => liveReply("vitals-empty"), "POST /api/v1/vitals/": () => liveReply("vital-glucose-fasting") }, me());
-      await tab("Vitals");
-      await fireEvent.press(await screen.findByRole("button", { name: "Add Blood Glucose reading" }));
-      await type("Fasting Blood Sugar (FBS)", "92");
-      await press("Update Blood Glucose");
-      await waitFor(() => expect(mg.calls.filter((c) => c.method === "POST")).toHaveLength(1));
-      expect(mg.calls.find((c) => c.method === "POST")?.body).toMatchObject({ value: "92", unit: "mg/dL", notes: "FBS" });
-      mg.view.unmount();
-    });
-
-    it("sleep sheet: two time pickers, the hours between them shown, hours as the value and the times in notes", async () => {
-      const { calls, view } = await renderSignedIn({ [LIST]: () => liveReply("vitals-empty"), "POST /api/v1/vitals/": () => liveReply("vital-sleep") }, me());
-      await tab("Vitals");
-      await fireEvent.press(await screen.findByRole("button", { name: "Add Sleep Duration reading" }));
-      expect(await screen.findByText("Enter your sleep duration and wake-up time.")).toBeTruthy();
-      await press("Update Sleep Pattern");
-      expect(await screen.findAllByText("Select a time")).toHaveLength(2);
-      await press("Sleep Start Time");
-      await press("10:00 pm");
-      await press("Wake-Up Time");
-      await press("5:00 am");
-      expect(screen.getByLabelText("Total Sleep Duration (HRS/MINS)").props.value).toBe("7 hours");
-      await press("Update Sleep Pattern");
-      await waitFor(() => expect(calls.filter((c) => c.method === "POST")).toHaveLength(1));
-      expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ vital_type: "sleep_duration", value: "7", unit: "hrs", notes: "22:00-05:00" });
+      expect(await screen.findByText("72")).toBeTruthy();
+      expect(screen.queryAllByText("Appears after a caregiver's visit").length).toBeLessThan(6);
+      expect(screen.queryByRole("button", { name: /^Add .* reading$/ })).toBeNull();
+      await fireEvent.press(await screen.findByRole("button", { name: "Heart Rate" }));
+      expect(await screen.findByText("Heart Rate Monitoring")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /^(Add|Update|Edit|Enter)\b/i })).toBeNull();
+      expect(calls.some((c) => c.method !== "GET")).toBe(false);
       view.unmount();
     });
 
-    it("temperature sheet: °C or °F, checked against that unit and sent with it", async () => {
-      const { calls, view } = await renderSignedIn({ [LIST]: () => liveReply("vitals-empty"), "POST /api/v1/vitals/": () => liveReply("vital-temperature") }, me());
+    it("the monitoring page of a vital with no reading says it appears after a caregiver's visit, not 'tap +'", async () => {
+      const { view } = await renderSignedIn({ [LIST]: () => liveReply("vitals-empty") }, me());
       await tab("Vitals");
-      await fireEvent.press(await screen.findByRole("button", { name: "Add Temperature reading" }));
-      await type("Temperature Reading (°C)", "98.6");
-      await press("Update Temperature");
-      expect(await screen.findByText("Enter a number from 30 to 45")).toBeTruthy();
-      await fireEvent.press(screen.getByRole("checkbox", { name: "°F" }));
-      await type("Temperature Reading (°F)", "98.6");
-      await press("Update Temperature");
-      await waitFor(() => expect(calls.filter((c) => c.method === "POST")).toHaveLength(1));
-      expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ vital_type: "temperature", value: "98.6", unit: "°F" });
-      view.unmount();
-    });
-
-    it("keeps the server's refusal in view: a 403 on save shows an error dialog, not success", async () => {
-      const { view } = await renderSignedIn(
-        { [LIST]: () => liveReply("vitals-empty"), "POST /api/v1/vitals/": () => liveReply("vital-wrong-patient") },
-        me(),
-      );
-      await tab("Vitals");
-      await fireEvent.press(await screen.findByRole("button", { name: "Add Heart Rate reading" }));
-      await type("Enter Heart Rate (bpm)", "70");
-      await press("Update Heart Rate");
-      expect(await screen.findByText("Could not save")).toBeTruthy();
-      expect(screen.getByText("Access denied")).toBeTruthy();
+      await fireEvent.press(await screen.findByRole("button", { name: "Heart Rate" }));
+      expect(await screen.findByText("Readings appear here after a caregiver's visit.")).toBeTruthy();
+      expect(screen.queryByText(/Tap \+/)).toBeNull();
       view.unmount();
     });
 

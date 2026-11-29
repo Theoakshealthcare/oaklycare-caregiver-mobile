@@ -31,7 +31,7 @@ const VitalHistory: React.FC = () => {
       ) : null}
       {!readings.isError && sorted.length === 0 ? (
         <Text color={theme.colors.textLight} center>
-          No readings yet. Add one from the Vitals tab.
+          No readings yet. They appear here after a caregiver&apos;s visit.
         </Text>
       ) : null}
       {sorted.length > 0 ? (
