@@ -13441,6 +13441,13 @@ export interface operations {
                     "application/json": components["schemas"]["MedicationWriteResult"];
                 };
             };
+            /** @description `not_a_nurse`: the caregiver has no nurse skill. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description No access of any kind (not your booking, not live, no such plan or client). One answer for all of these. */
             404: {
                 headers: {
@@ -13487,6 +13494,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MedicationWriteResult"];
                 };
+            };
+            /** @description `not_a_nurse`: the caregiver has no nurse skill. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description No access of any kind (not your booking, not live, no such plan or client). One answer for all of these. */
             404: {
