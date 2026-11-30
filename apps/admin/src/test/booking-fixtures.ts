@@ -168,6 +168,8 @@ export function makeDetail(overrides: Partial<BookingDetail> = {}): BookingDetai
     reschedule_count: 0,
     reschedule_credit_due_kobo: 0,
     reschedules: [],
+    recurrence: null, // recurring visits: null and no days for an ordinary booking
+    visit_days: [],
     dispatch: { state: "unmatched", started_at: "2026-10-07T19:08:05.522350", waves: [], offers: [] },
     events: [],
     no_show_flagged_at: null,

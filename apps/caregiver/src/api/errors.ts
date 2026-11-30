@@ -124,6 +124,12 @@ function visitMessage(status: number, detail: string | null, body: unknown, retr
     if (status === 409 && code === ARRIVED_CODE.notArrivable) return "This visit has already moved past this step. We've refreshed it.";
     if (status === 404 && code === ARRIVED_CODE.bookingNotFound) return "This booking could not be found. It may have been removed.";
     if (status === 404 && code === ARRIVED_CODE.profileNotFound) return "We couldn't find your caregiver profile. Please contact Oakly support.";
+    // A recurring booking's visit-day refusals (every action): `{ code, message }`, codes are the contract, never the sentence.
+    if (status === 409 && code === VISIT_DAY_CODE.notCurrent) return "Today's visit has changed. We've refreshed it.";
+    if (status === 409 && code === VISIT_DAY_CODE.notStartedYet) return "This visit day hasn't started yet. You can start it from an hour before.";
+    if (status === 409 && code === VISIT_DAY_CODE.inProgress) return "Finish today's visit first, or contact support if you can't continue.";
+    if (status === 409 && code === VISIT_DAY_CODE.noneLeft) return "This booking has no visit days left. We've refreshed it.";
+    if (status === 409 && code === VISIT_DAY_CODE.notInProgress) return "This visit day isn't in progress, so it can't be completed yet.";
   }
   if (status === 403) {
     if (detail === DETAIL.notApprovedToStartVisits) {
@@ -191,6 +197,15 @@ const ARRIVED_CODE = {
   notArrivable: "booking_not_arrivable",
   bookingNotFound: "booking_not_found",
   profileNotFound: "caregiver_profile_not_found",
+} as const;
+
+/** The `detail.code` values a recurring booking adds (backend guide `fe-integration-guide-recurring-visits.md`). */
+const VISIT_DAY_CODE = {
+  notCurrent: "visit_day_not_current",
+  notStartedYet: "visit_day_not_started_yet",
+  inProgress: "visit_day_in_progress",
+  noneLeft: "visit_day_none_left",
+  notInProgress: "visit_day_not_in_progress",
 } as const;
 
 /** True when a visit refusal is the "I've arrived" tap before its window opens. */

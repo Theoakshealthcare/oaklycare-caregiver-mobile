@@ -5266,6 +5266,8 @@ export interface components {
             reason?: string | null;
             /** Visit Code */
             visit_code?: string | null;
+            /** Visit Day */
+            visit_day?: number | null;
         };
         /** BookingContextOut */
         BookingContextOut: {
@@ -5487,6 +5489,19 @@ export interface components {
              * @default []
              */
             reschedules: components["schemas"]["RescheduleOut"][];
+            /**
+             * Recurrence
+             * @description A recurring booking's recipe (pattern, start_date, end_date, start_local, minutes_per_day, tz, visit_days); null for an ordinary booking, whose scheduled_date is its one visit.
+             */
+            recurrence?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Visit Days
+             * @description Every visit day of a recurring booking in date order; empty for an ordinary booking. The booking's own status and scheduled_date describe the CURRENT day.
+             * @default []
+             */
+            visit_days: components["schemas"]["VisitDayOut"][];
         };
         /** BookingList */
         BookingList: {
@@ -6026,6 +6041,20 @@ export interface components {
              * @example 4821
              */
             visit_code?: string | null;
+            /**
+             * Recurrence
+             * @description A recurring booking's recipe: pattern, start_date, end_date, start_local, minutes_per_day, tz, visit_days. Null for an ordinary booking. scheduled_date / scheduled_end_date are then the CURRENT visit day's window.
+             */
+            recurrence?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Visit Day
+             * @description A recurring booking's current visit day (day_index, starts_at, ends_at, status, ...) with the counts days_total / days_completed / days_missed / days_cancelled / days_remaining. Null for an ordinary booking.
+             */
+            visit_day?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Cancel Fee Tier
              * @description Which cancellation fee applied when the booker cancelled (none = free). Null while the booking is not cancelled by its booker, and always null for caregivers.
@@ -6954,6 +6983,14 @@ export interface components {
             arrived_at?: string | null;
             /** Caregiver Earning */
             caregiver_earning?: number | null;
+            /** Recurrence */
+            recurrence?: {
+                [key: string]: unknown;
+            } | null;
+            /** Visit Day */
+            visit_day?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Created At
              * Format: date-time
@@ -8345,6 +8382,20 @@ export interface components {
              * Format: date-time
              */
             offered_at: string;
+            /**
+             * Recurrence
+             * @description Set when the offer is a recurring booking (several visit days for one caregiver); null otherwise.
+             */
+            recurrence?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** HomeRole */
+        HomeRole: {
+            /** Service Type */
+            service_type: string;
+            /** Label */
+            label: string;
         };
         /** HomeRole */
         HomeRole: {
@@ -8392,6 +8443,20 @@ export interface components {
             patient_city: string;
             /** Patient State */
             patient_state: string;
+            /**
+             * Recurrence
+             * @description A recurring booking's recipe; null for an ordinary visit. scheduled_date is then the current day's start.
+             */
+            recurrence?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Visit Day
+             * @description A recurring booking's current visit day with days_total / days_completed / days_remaining; null otherwise.
+             */
+            visit_day?: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * IdentityAttemptOut
@@ -9736,6 +9801,20 @@ export interface components {
              * @example 4821
              */
             visit_code?: string | null;
+            /**
+             * Recurrence
+             * @description A recurring booking's recipe: pattern, start_date, end_date, start_local, minutes_per_day, tz, visit_days. Null for an ordinary booking. scheduled_date / scheduled_end_date are then the CURRENT visit day's window.
+             */
+            recurrence?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Visit Day
+             * @description A recurring booking's current visit day (day_index, starts_at, ends_at, status, ...) with the counts days_total / days_completed / days_missed / days_cancelled / days_remaining. Null for an ordinary booking.
+             */
+            visit_day?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Cancel Fee Tier
              * @description Which cancellation fee applied when the booker cancelled (none = free). Null while the booking is not cancelled by its booker, and always null for caregivers.
@@ -11687,6 +11766,44 @@ export interface components {
             author_scope: "full" | "caregiver_templates";
             /** @description The client's active plan; null if there is none yet. */
             plan?: components["schemas"]["CarePlanSummary"] | null;
+        };
+        /**
+         * VisitDayOut
+         * @description One visit day of a recurring booking. Never the visit code.
+         */
+        VisitDayOut: {
+            /** Day Index */
+            day_index: number;
+            /**
+             * Day Date
+             * Format: date
+             */
+            day_date: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scheduled" | "in_progress" | "completed" | "missed" | "cancelled";
+            /** Caregiver Id */
+            caregiver_id?: string | null;
+            /** On My Way At */
+            on_my_way_at?: string | null;
+            /** Arrived At */
+            arrived_at?: string | null;
+            /** Actual Start Time */
+            actual_start_time?: string | null;
+            /** Actual End Time */
+            actual_end_time?: string | null;
         };
         /** VisitKindOut */
         VisitKindOut: {

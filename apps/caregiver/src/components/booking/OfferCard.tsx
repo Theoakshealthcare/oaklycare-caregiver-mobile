@@ -3,6 +3,7 @@ import React from "react";
 import { ActionChip, BookingAvatar, BookingCardFrame, BookingLine } from "@/src/components/booking/BookingBlocks";
 import type { Offer } from "@/src/services/booking.service";
 import { formatDuration, formatVisitTime } from "@/src/utils/dates";
+import { seriesOfferLine } from "@/src/visit/seriesModel";
 import { serviceName } from "@/src/utils/labels";
 
 interface Props {
@@ -32,6 +33,7 @@ const OfferCard: React.FC<Props> = ({ offer, busy = false, onView, onAccept, onD
       <>
         <BookingLine icon="calendar" text={offer.area} testID="offer-area" />
         <BookingLine icon="clock" text={`${formatVisitTime(offer.scheduledDate)} • ${formatDuration(offer.durationHours)}`} />
+        {offer.series ? <BookingLine icon="calendar" text={seriesOfferLine(offer.series)} testID="offer-series" /> : null}
       </>
     }
     actions={

@@ -6,6 +6,7 @@ import type { Schemas } from "@oakly/api-client";
 
 import { homeOfferToOffer, type Offer } from "@/src/services/booking.service";
 import { formatDuration, formatVisitTime, parseBackendDate } from "@/src/utils/dates";
+import { dayLabel, visitDayOf } from "@/src/visit/seriesModel";
 
 type Home = Schemas["CaregiverHome"];
 type HomeVisit = Schemas["HomeVisit"];
@@ -68,6 +69,8 @@ export interface VisitView {
   statusLabel: string;
   /** Visits that already left (en_route) or started are the ones to resume first. */
   inFlight: boolean;
+  /** "Day 3 of 30" for a visit that belongs to a recurring booking (`when` is then that day's start); null otherwise. */
+  dayLabel: string | null;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -87,6 +90,10 @@ export function toVisitView(visit: HomeVisit): VisitView {
     status: visit.status,
     statusLabel: STATUS_LABEL[visit.status] ?? visit.status.replace("_", " "),
     inFlight: visit.status === "en_route" || visit.status === "in_progress",
+    dayLabel: (() => {
+      const day = visitDayOf(visit);
+      return day ? dayLabel(day) : null;
+    })(),
   };
 }
 

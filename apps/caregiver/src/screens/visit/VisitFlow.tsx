@@ -32,7 +32,9 @@ import { partOfDay } from "@/src/home/homeBlocks";
 import { formatNaira } from "@/src/home/homeModel";
 import { formatElapsed, useElapsed } from "@/src/visit/clockTimer";
 import { formatVisitTime, parseBackendDate } from "@/src/utils/dates";
+import { dayLabel, progressLabel, seriesFinished, visitDayOf, visitDayParam, type VisitDayInfo } from "@/src/visit/seriesModel";
 
+import { SeriesDayBanner, SeriesDayDoneStep } from "./SeriesSteps";
 import { InProgressStep, OnMyWayStep, VisitClosedStep, VisitCodeStep, VisitDoneStep, VisitStoppedStep } from "./VisitSteps";
 
 /** `now` is injectable so a test fixes the clock; the app reads the real one. */
@@ -62,6 +64,8 @@ const VisitFlow: React.FC<Props> = ({ route, navigation, now = Date.now }) => {
   const [stopped, setStopped] = useState<string | null>(null);
   // Set by the `complete` answer: did the backend judge this visit short (pay held for Finance review)?
   const [completedShort, setCompletedShort] = useState(false);
+  // A recurring booking only: set when a day that is not the last was completed (the booking stays the caregiver's), holding the NEXT day.
+  const [dayDone, setDayDone] = useState<VisitDayInfo | null>(null);
 
   // The two timer dialogs from Figma. Clock in confirms the code the caregiver typed (nothing is sent until "Yes, Clock in");
   // clock out confirms completing the visit. "Clock out" on Home opens the screen with `clockOut` set, so the dialog is up at once.
@@ -87,10 +91,11 @@ const VisitFlow: React.FC<Props> = ({ route, navigation, now = Date.now }) => {
 
   const run = (kind: "on_my_way" | "arrived" | "complete") =>
     action.mutate(
-      { bookingId, action: kind },
+      { bookingId, action: kind, visitDay: visitDayParam(booking) },
       {
         onSuccess: (result) => {
           if (kind !== "complete") return;
+          if (result.visitDay && !seriesFinished(result.status)) setDayDone(result.visitDay);
           // Same rule as the backend, on the two instants it stamped: no clock of ours is involved.
           setCompletedShort(
             result.actualEndTime !== null &&
@@ -163,7 +168,8 @@ const VisitFlow: React.FC<Props> = ({ route, navigation, now = Date.now }) => {
     try {
       const result = await submitVisitCode(bookingId, code, {
         start: async (id, c) => {
-          const result = await bookingService.act(id, "start", c);
+          const dayNo = visitDayParam(booking);
+          const result = dayNo === undefined ? await bookingService.act(id, "start", c) : await bookingService.act(id, "start", c, dayNo);
           visitStarts.record(id, result.actualStartTime);
           return result;
         },
@@ -280,6 +286,21 @@ const VisitFlow: React.FC<Props> = ({ route, navigation, now = Date.now }) => {
     }
   };
 
+  // A recurring booking after a day that was not its last: its own page (the ordinary one says the booking is over).
+  if (!stopped && dayDone) {
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.colors.white }}>
+        <SeriesDayDoneStep
+          next={dayDone}
+          onHome={() => {
+            setDayDone(null);
+            goHome();
+          }}
+        />
+      </View>
+    );
+  }
+
   // The "clocked out" success page is a full page of its own (Figma): no back arrow, just Close.
   if (!stopped && booking && stepForStatus(booking.status) === "done") {
     return (
@@ -295,6 +316,7 @@ const VisitFlow: React.FC<Props> = ({ route, navigation, now = Date.now }) => {
     );
   }
 
+  const seriesDay = visitDayOf(booking);
   const plan = carePlan.data?.plan;
   const reviewPlan = plan && needsClockOutPrompt(carePlan.data) ? plan : null;
 
@@ -303,7 +325,10 @@ const VisitFlow: React.FC<Props> = ({ route, navigation, now = Date.now }) => {
       <KeyboardScrollView scrollToEndOnKeyboardShow>
         <View style={globalStyles.container}>
           <HeaderBack />
-          <View style={{ marginTop: "5%" }}>{renderBody()}</View>
+          <View style={{ marginTop: "5%" }}>
+            {seriesDay && !stopped ? <SeriesDayBanner label={dayLabel(seriesDay)} progress={progressLabel(seriesDay)} /> : null}
+            {renderBody()}
+          </View>
         </View>
       </KeyboardScrollView>
 

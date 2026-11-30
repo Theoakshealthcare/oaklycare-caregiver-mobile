@@ -16307,6 +16307,18 @@
               }
             ],
             "title": "Visit Code"
+          },
+          "visit_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Day"
           }
         },
         "type": "object",
@@ -16794,6 +16806,28 @@
             },
             "type": "array",
             "title": "Reschedules",
+            "default": []
+          },
+          "recurrence": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurrence",
+            "description": "A recurring booking's recipe (pattern, start_date, end_date, start_local, minutes_per_day, tz, visit_days); null for an ordinary booking, whose scheduled_date is its one visit."
+          },
+          "visit_days": {
+            "items": {
+              "$ref": "#/components/schemas/VisitDayOut"
+            },
+            "type": "array",
+            "title": "Visit Days",
+            "description": "Every visit day of a recurring booking in date order; empty for an ordinary booking. The booking's own status and scheduled_date describe the CURRENT day.",
             "default": []
           }
         },
@@ -18107,6 +18141,32 @@
             "title": "Visit Code",
             "description": "4-digit code the patient gives the caregiver to start the visit. Only returned to the booking's own patient from GET /booking/booking/{id}, while the booking is accepted or en_route; null for everyone else and in every other response.",
             "example": "4821"
+          },
+          "recurrence": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurrence",
+            "description": "A recurring booking's recipe: pattern, start_date, end_date, start_local, minutes_per_day, tz, visit_days. Null for an ordinary booking. scheduled_date / scheduled_end_date are then the CURRENT visit day's window."
+          },
+          "visit_day": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Day",
+            "description": "A recurring booking's current visit day (day_index, starts_at, ends_at, status, ...) with the counts days_total / days_completed / days_missed / days_cancelled / days_remaining. Null for an ordinary booking."
           },
           "cancel_fee_tier": {
             "anyOf": [
@@ -20442,6 +20502,30 @@
               }
             ],
             "title": "Caregiver Earning"
+          },
+          "recurrence": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurrence"
+          },
+          "visit_day": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Day"
           },
           "created_at": {
             "type": "string",
@@ -24204,6 +24288,19 @@
             "type": "string",
             "format": "date-time",
             "title": "Offered At"
+          },
+          "recurrence": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurrence",
+            "description": "Set when the offer is a recurring booking (several visit days for one caregiver); null otherwise."
           }
         },
         "type": "object",
@@ -24322,6 +24419,32 @@
           "patient_state": {
             "type": "string",
             "title": "Patient State"
+          },
+          "recurrence": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurrence",
+            "description": "A recurring booking's recipe; null for an ordinary visit. scheduled_date is then the current day's start."
+          },
+          "visit_day": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Day",
+            "description": "A recurring booking's current visit day with days_total / days_completed / days_remaining; null otherwise."
           }
         },
         "type": "object",
@@ -27890,6 +28013,32 @@
             "title": "Visit Code",
             "description": "4-digit code the patient gives the caregiver to start the visit. Only returned to the booking's own patient from GET /booking/booking/{id}, while the booking is accepted or en_route; null for everyone else and in every other response.",
             "example": "4821"
+          },
+          "recurrence": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurrence",
+            "description": "A recurring booking's recipe: pattern, start_date, end_date, start_local, minutes_per_day, tz, visit_days. Null for an ordinary booking. scheduled_date / scheduled_end_date are then the CURRENT visit day's window."
+          },
+          "visit_day": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Day",
+            "description": "A recurring booking's current visit day (day_index, starts_at, ends_at, status, ...) with the counts days_total / days_completed / days_missed / days_cancelled / days_remaining. Null for an ordinary booking."
           },
           "cancel_fee_tier": {
             "anyOf": [
@@ -33041,6 +33190,110 @@
           "can_author"
         ],
         "title": "VisitCarePlan"
+      },
+      "VisitDayOut": {
+        "properties": {
+          "day_index": {
+            "type": "integer",
+            "title": "Day Index"
+          },
+          "day_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Day Date"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "in_progress",
+              "completed",
+              "missed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "caregiver_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caregiver Id"
+          },
+          "on_my_way_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On My Way At"
+          },
+          "arrived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrived At"
+          },
+          "actual_start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Start Time"
+          },
+          "actual_end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual End Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day_index",
+          "day_date",
+          "starts_at",
+          "ends_at",
+          "status"
+        ],
+        "title": "VisitDayOut",
+        "description": "One visit day of a recurring booking. Never the visit code."
       },
       "VisitKindOut": {
         "properties": {
