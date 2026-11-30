@@ -38,6 +38,16 @@ export function useFormOptions() {
   return useQuery({ queryKey: queryKeys.formOptions, queryFn: caregiverService.getFormOptions, staleTime: Infinity });
 }
 
+/** The caregiver's own uploads and, per role they apply as, the licence asked for and where it stands. */
+export function useMyDocuments(enabled = true) {
+  const signedIn = useSignedIn();
+  return useQuery({
+    queryKey: queryKeys.myDocuments,
+    queryFn: caregiverService.getMyDocuments,
+    enabled: signedIn && enabled,
+  });
+}
+
 /** The three lists on the bookings screen. */
 export type BookingsTab = "new_requests" | "upcoming" | "completed";
 

@@ -10,6 +10,7 @@ import { useAuth } from "@/components/auth-provider";
 import { DecisionControl } from "@/components/decision-control";
 import { DocumentCard } from "@/components/document-card";
 import { IdentityCard } from "@/components/identity-card";
+import { LicenceChecklist } from "@/components/licence-checklist";
 import { SkillsEditor } from "@/components/skills-editor";
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
@@ -157,6 +158,7 @@ export function ApplicationDetailView({ id }: { id: string }) {
       </Section>
 
       <Section title="Documents">
+        <LicenceChecklist items={detail.licence_checklist ?? []} />
         {detail.documents.length === 0 ? (
           <EmptyState title="No documents uploaded" hint="The caregiver hasn't uploaded anything yet." />
         ) : (

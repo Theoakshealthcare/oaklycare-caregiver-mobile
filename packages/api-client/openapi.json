@@ -670,7 +670,7 @@
           "caregiver"
         ],
         "summary": "Upload Document",
-        "description": "Upload caregiver document (license, certification, etc.)",
+        "description": "Upload caregiver document (license, certification, etc.). A licence should say which role it is for.",
         "operationId": "upload_document_api_v1_caregiver_documents_upload_post",
         "requestBody": {
           "content": {
@@ -699,6 +699,33 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/caregiver/documents": {
+      "get": {
+        "tags": [
+          "caregiver"
+        ],
+        "summary": "List My Documents",
+        "description": "The caregiver's own uploads (with the reviewer's decision) and, per role they apply as, the licence asked for.",
+        "operationId": "list_my_documents_api_v1_caregiver_documents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDocumentsOut"
                 }
               }
             }
@@ -840,7 +867,7 @@
           "caregiver"
         ],
         "summary": "Get Form Options",
-        "description": "Get form options for dropdowns (specializations, service areas, etc.)",
+        "description": "Get form options for dropdowns (specializations, service areas, etc.). Each role says what licence it asks for.",
         "operationId": "get_form_options_api_v1_caregiver_form_options_get",
         "responses": {
           "200": {
@@ -7392,6 +7419,56 @@
             }
           },
           {
+            "name": "requested_role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nurse",
+                    "doctor",
+                    "physiotherapist",
+                    "caregiver",
+                    "nutritionist"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only applicants who asked to apply as this role",
+              "title": "Requested Role"
+            },
+            "description": "Only applicants who asked to apply as this role"
+          },
+          {
+            "name": "skill",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nurse",
+                    "doctor",
+                    "physiotherapist",
+                    "caregiver",
+                    "nutritionist"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only caregivers an admin has granted this skill (with profile_status=approved: the approved providers of a specialty)",
+              "title": "Skill"
+            },
+            "description": "Only caregivers an admin has granted this skill (with profile_status=approved: the approved providers of a specialty)"
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -7437,6 +7514,33 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/admin/caregivers/specialties": {
+      "get": {
+        "tags": [
+          "admin-caregivers"
+        ],
+        "summary": "Specialties",
+        "description": "Approved providers per role, how many can be matched now, and applications asking for it.",
+        "operationId": "specialties_api_v1_admin_caregivers_specialties_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialtiesOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/caregivers/documents/{doc_id}/decision": {
@@ -9159,6 +9263,97 @@
           },
           "422": {
             "description": "Invalid body, or detail.code service_has_no_price: set its multiplier in Pricing first"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/provider-roles": {
+      "get": {
+        "tags": [
+          "admin-provider-roles"
+        ],
+        "summary": "List Roles",
+        "operationId": "list_roles_api_v1_admin_provider_roles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderRoleOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Roles Api V1 Admin Provider Roles Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/provider-roles/{service_type}": {
+      "put": {
+        "tags": [
+          "admin-provider-roles"
+        ],
+        "summary": "Update Role",
+        "description": "Replace one role's rule. Idempotent: the same body twice writes one audit row.",
+        "operationId": "update_role_api_v1_admin_provider_roles__service_type__put",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "service_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Service Type"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderRoleWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRoleOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown role"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -14255,6 +14450,14 @@
             "title": "Requested Skills",
             "default": []
           },
+          "licence_checklist": {
+            "items": {
+              "$ref": "#/components/schemas/LicenceChecklistItem"
+            },
+            "type": "array",
+            "title": "Licence Checklist",
+            "default": []
+          },
           "audit_history": {
             "items": {
               "$ref": "#/components/schemas/AuditEntry"
@@ -14339,6 +14542,46 @@
               }
             ],
             "title": "Expires On"
+          },
+          "service_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nurse",
+                  "doctor",
+                  "physiotherapist",
+                  "caregiver",
+                  "nutritionist"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Type"
+          },
+          "issuing_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuing Body"
+          },
+          "reference_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number"
           },
           "uploaded_at": {
             "anyOf": [
@@ -14514,6 +14757,36 @@
           "profile_status": {
             "type": "string",
             "title": "Profile Status"
+          },
+          "requested_skills": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "nurse",
+                "doctor",
+                "physiotherapist",
+                "caregiver",
+                "nutritionist"
+              ]
+            },
+            "type": "array",
+            "title": "Requested Skills",
+            "default": []
+          },
+          "skills": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "nurse",
+                "doctor",
+                "physiotherapist",
+                "caregiver",
+                "nutritionist"
+              ]
+            },
+            "type": "array",
+            "title": "Skills",
+            "default": []
           }
         },
         "type": "object",
@@ -15425,6 +15698,44 @@
           "document_type": {
             "type": "string",
             "title": "Document Type"
+          },
+          "service_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Type",
+            "description": "The role a licence is for (nurse, doctor, physiotherapist, caregiver, nutritionist)"
+          },
+          "issuing_body": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuing Body",
+            "description": "Who issued it, as typed"
+          },
+          "reference_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number",
+            "description": "The licence or certificate number, as typed"
           }
         },
         "type": "object",
@@ -20325,6 +20636,14 @@
             "title": "Wallet Balance Naira",
             "description": "Wallet balance in NAIRA (the /caregiver/wallet endpoint is kobo)."
           },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/HomeRole"
+            },
+            "type": "array",
+            "title": "Roles",
+            "description": "The roles an admin has confirmed for this caregiver (e.g. Nurse, Physiotherapist), in the platform's order; empty until approved. Use it for the role label instead of assuming 'Nurse'."
+          },
           "can_author_care_plans": {
             "type": "boolean",
             "title": "Can Author Care Plans",
@@ -22066,6 +22385,46 @@
             "type": "string",
             "format": "date-time",
             "title": "Uploaded At"
+          },
+          "service_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nurse",
+                  "doctor",
+                  "physiotherapist",
+                  "caregiver",
+                  "nutritionist"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Type"
+          },
+          "issuing_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuing Body"
+          },
+          "reference_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number"
           }
         },
         "type": "object",
@@ -23229,6 +23588,24 @@
         "title": "HomeOffer",
         "description": "A visit request not yet accepted. Deliberately carries no patient details."
       },
+      "HomeRole": {
+        "properties": {
+          "service_type": {
+            "type": "string",
+            "title": "Service Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_type",
+          "label"
+        ],
+        "title": "HomeRole"
+      },
       "HomeVisit": {
         "properties": {
           "id": {
@@ -23859,6 +24236,70 @@
           "email"
         ],
         "title": "InviteAcceptOut"
+      },
+      "LicenceChecklistItem": {
+        "properties": {
+          "service_type": {
+            "type": "string",
+            "enum": [
+              "nurse",
+              "doctor",
+              "physiotherapist",
+              "caregiver",
+              "nutritionist"
+            ],
+            "title": "Service Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The role, e.g. 'Physiotherapist'"
+          },
+          "granted": {
+            "type": "boolean",
+            "title": "Granted",
+            "description": "An admin has confirmed the skill (a request alone grants nothing)"
+          },
+          "licence_required": {
+            "type": "boolean",
+            "title": "Licence Required"
+          },
+          "licence_label": {
+            "type": "string",
+            "title": "Licence Label",
+            "description": "The document asked for; generic wording, the owner edits it per role"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "pending",
+              "rejected",
+              "missing",
+              "not_required"
+            ],
+            "title": "Status"
+          },
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Document Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_type",
+          "label",
+          "granted",
+          "licence_required",
+          "licence_label",
+          "status",
+          "document_ids"
+        ],
+        "title": "LicenceChecklistItem"
       },
       "LiveTrackingResponse": {
         "properties": {
@@ -24637,6 +25078,164 @@
           "admin"
         ],
         "title": "MfaVerifyOut"
+      },
+      "MyDocumentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "document_name": {
+            "type": "string",
+            "title": "Document Name"
+          },
+          "service_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nurse",
+                  "doctor",
+                  "physiotherapist",
+                  "caregiver",
+                  "nutritionist"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Type"
+          },
+          "issuing_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuing Body"
+          },
+          "reference_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number"
+          },
+          "verification_status": {
+            "type": "string",
+            "title": "Verification Status"
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Uploaded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_type",
+          "document_name",
+          "verification_status",
+          "uploaded_at"
+        ],
+        "title": "MyDocumentOut"
+      },
+      "MyDocumentsOut": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/MyDocumentOut"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/MyRequirementOut"
+            },
+            "type": "array",
+            "title": "Requirements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents",
+          "requirements"
+        ],
+        "title": "MyDocumentsOut",
+        "description": "The caregiver's own uploads and, per role they apply as, whether a licence is asked for and where it stands."
+      },
+      "MyRequirementOut": {
+        "properties": {
+          "service_type": {
+            "type": "string",
+            "enum": [
+              "nurse",
+              "doctor",
+              "physiotherapist",
+              "caregiver",
+              "nutritionist"
+            ],
+            "title": "Service Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "licence_required": {
+            "type": "boolean",
+            "title": "Licence Required"
+          },
+          "licence_label": {
+            "type": "string",
+            "title": "Licence Label"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "pending",
+              "rejected",
+              "missing",
+              "not_required"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_type",
+          "label",
+          "licence_required",
+          "licence_label",
+          "status"
+        ],
+        "title": "MyRequirementOut"
       },
       "NotificationList": {
         "properties": {
@@ -27650,6 +28249,74 @@
         ],
         "title": "ProgressDay"
       },
+      "ProviderRoleOut": {
+        "properties": {
+          "service_type": {
+            "type": "string",
+            "enum": [
+              "nurse",
+              "doctor",
+              "physiotherapist",
+              "caregiver",
+              "nutritionist"
+            ],
+            "title": "Service Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "licence_required": {
+            "type": "boolean",
+            "title": "Licence Required"
+          },
+          "licence_label": {
+            "type": "string",
+            "title": "Licence Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_type",
+          "label",
+          "licence_required",
+          "licence_label"
+        ],
+        "title": "ProviderRoleOut"
+      },
+      "ProviderRoleWrite": {
+        "properties": {
+          "licence_required": {
+            "type": "boolean",
+            "title": "Licence Required"
+          },
+          "licence_label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Licence Label"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "licence_required",
+          "licence_label"
+        ],
+        "title": "ProviderRoleWrite"
+      },
       "PushTokenDelete": {
         "properties": {
           "token": {
@@ -29034,6 +29701,44 @@
           "label": {
             "type": "string",
             "title": "Label"
+          },
+          "licence_required": {
+            "type": "boolean",
+            "title": "Licence Required",
+            "default": false
+          },
+          "licence_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence Label"
+          },
+          "issuing_body_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuing Body Label"
+          },
+          "reference_number_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number Label"
           }
         },
         "type": "object",
@@ -29258,6 +29963,65 @@
           "skills"
         ],
         "title": "SkillsIn"
+      },
+      "SpecialtiesOut": {
+        "properties": {
+          "specialties": {
+            "items": {
+              "$ref": "#/components/schemas/SpecialtyCount"
+            },
+            "type": "array",
+            "title": "Specialties"
+          }
+        },
+        "type": "object",
+        "required": [
+          "specialties"
+        ],
+        "title": "SpecialtiesOut"
+      },
+      "SpecialtyCount": {
+        "properties": {
+          "service_type": {
+            "type": "string",
+            "enum": [
+              "nurse",
+              "doctor",
+              "physiotherapist",
+              "caregiver",
+              "nutritionist"
+            ],
+            "title": "Service Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "approved": {
+            "type": "integer",
+            "title": "Approved",
+            "description": "Approved providers with this skill"
+          },
+          "available_now": {
+            "type": "integer",
+            "title": "Available Now",
+            "description": "Of those, switched available with a position fresh enough to be matched"
+          },
+          "applications": {
+            "type": "integer",
+            "title": "Applications",
+            "description": "Applications under review that ask to apply as this role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_type",
+          "label",
+          "approved",
+          "available_now",
+          "applications"
+        ],
+        "title": "SpecialtyCount"
       },
       "SubjectOut": {
         "properties": {
