@@ -3,6 +3,13 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Admin console: Prices page (Money > Prices, 2026-11-30, branch `feature/admin-prices-page`)
+- [x] Reads the latest `booking_settings` version; an admin with `pricing.write` publishes a new one: base fee, platform fee %, discount, surge + multiplier, one multiplier per service, with the price per hour beside each, a required reason, and a confirm dialog with old vs new numbers ([SOP](../sop/2026-11-30-admin-prices-page.md))
+- [x] Shows each service's enabled / priced / bookable status and an enable switch (existing `PUT /admin/service-catalog/{type}`; `service_has_no_price` shown verbatim); read-only version history
+- [x] Validation mirrors the backend; the three real error shapes are mapped; read-only for `bookings.read` (there is no `pricing.read`); no backend change, RBAC matrix test unchanged; Vitest, typecheck and lint clean
+- [ ] **Owner enters the prices after deploy** (suggested placeholder multipliers in the SOP: caregiver 0.6, nutritionist 1.5, physiotherapist 2.0, doctor 3.0, nurse 1.0; services stay switched off until the owner switches them on); nothing was set on any environment
+- [ ] Real-app run and screenshot (see the SOP's last section for what was and was not exercised)
+
 ## Caregiver app: append-only care notes, draft autosave, offline queue (2026-11-30, branch `feature/care-notes-append-only-offline`)
 - [x] Saved care entries are final in the app: no edit or delete anywhere; "Add a follow-up" links a new entry to the earlier one; date and time on every saved entry ([SOP](../sop/2026-11-30-caregiver-care-notes-append-only-offline.md))
 - [x] Draft autosave every 3 s, on blur and on background, restored after a kill, labelled "Draft, not saved to the record" (typed note, care plan notes, My documentation)
