@@ -3,10 +3,12 @@ import React from "react";
 import { Alert } from "react-native";
 
 import { ApiError } from "../src/api/errors";
-import AINoteTaker, { NOTES_CLOSED, NOTES_GONE, NOTES_NOT_SAVED } from "../src/screens/chat/AINoteTaker";
-import type { Booking, BookingNote } from "../src/services/booking.service";
+import { session } from "../src/auth";
+import AINoteTaker, { NOTES_CLOSED, NOTES_GONE } from "../src/screens/chat/AINoteTaker";
+import { bookingService, type Booking, type BookingNote } from "../src/services/booking.service";
 import { formatUntil } from "../src/utils/dates";
 import { renderWithClient, routeProps } from "../test-utils/carePlanHarness";
+import { fakeAccessToken, resetOfflineQueue } from "../test-utils/offlineHarness";
 import { retimed, windowCapture } from "../test-utils/windowCaptures";
 
 jest.mock("../src/hooks/use-navigation", () => ({
@@ -18,11 +20,9 @@ jest.mock("../src/components/back/HeaderBack", () => ({ __esModule: true, defaul
 let mockNotes: Partial<BookingNote>[] = [];
 let mockReadError: unknown = null;
 let mockBooking: Partial<Booking> | undefined;
-const mockCreate = jest.fn();
 jest.mock("../src/hooks/queries", () => ({
   useNotes: () => ({ data: mockReadError ? undefined : mockNotes, error: mockReadError }),
   useBooking: () => ({ data: mockBooking }),
-  useCreateNote: () => ({ mutate: (...args: unknown[]) => mockCreate(...args), isPending: false }),
 }));
 jest.mock("expo-audio", () => ({
   useAudioRecorder: () => ({ prepareToRecordAsync: async () => {}, record: () => {}, stop: async () => {}, uri: null }),
@@ -46,14 +46,18 @@ const fill = async () => {
 };
 
 let alert: jest.SpyInstance;
-beforeEach(() => {
+beforeEach(async () => {
   mockNotes = [];
   mockReadError = null;
   mockBooking = undefined;
-  mockCreate.mockReset();
+  await session.signIn({ accessToken: fakeAccessToken(), refreshToken: "refresh" });
   alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await resetOfflineQueue();
+  await session.signOut();
+});
 
 describe("visit notes: the add window", () => {
   it("shows both entry forms and no banner while the visit is in progress", async () => {
@@ -94,31 +98,29 @@ describe("visit notes: the add window", () => {
     expect(screen.queryByTestId("notes-gone")).toBeNull();
   });
 
-  it("keeps the typed note on screen, says it was not saved, and stops offering Save when the save is refused (409 visit_not_active)", async () => {
+  it("keeps a note the server refused for good (409 visit_not_active) on the phone with the reason, and never drops it", async () => {
     expect(NOT_ACTIVE.status).toBe(409);
-    mockCreate.mockImplementation((_vars: unknown, options: { onError: (e: unknown) => void }) =>
-      options.onError(new ApiError(NOT_ACTIVE.status, NOT_ACTIVE.body, "x")),
-    );
+    const create = jest.spyOn(bookingService, "createNote").mockRejectedValue(new ApiError(NOT_ACTIVE.status, NOT_ACTIVE.body, "x"));
     withBooking(COMPLETED_1H);
     await render();
     await fill();
     await fireEvent.press(screen.getByText("Save Note"));
-    await waitFor(() => expect(screen.getByTestId("notes-window-banner")).toHaveTextContent(`${NOTES_CLOSED} ${NOTES_NOT_SAVED}`));
-    expect(screen.getByLabelText("Note title").props.value).toBe("Placeholder title");
-    expect(screen.getByLabelText("Write your note here").props.value).toBe("Placeholder note");
-    expect(screen.getByLabelText("Note title").props.editable).toBe(false);
-    expect(screen.queryByTestId("note-save-bar")).toBeNull();
+    const reason = await screen.findByTestId(/note-queue-failed-reason-/);
+    expect(reason).toHaveTextContent(/note window had already closed/);
+    expect(screen.getByTestId("note-queue-list")).toHaveTextContent(/Placeholder note/); // the text is kept for the caregiver to copy
+    expect(screen.getByText("Copy or share text")).toBeTruthy();
     expect(alert).not.toHaveBeenCalled();
-    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
-  it("still alerts for any other failed save", async () => {
-    mockCreate.mockImplementation((_vars: unknown, options: { onError: (e: unknown) => void }) => options.onError(new ApiError(500, { detail: "boom" }, "boom")));
+  it("keeps a note on a server outage as 'Saved on this phone', not as an error", async () => {
+    jest.spyOn(bookingService, "createNote").mockRejectedValue(new ApiError(500, { detail: "boom" }, "boom"));
     withBooking(COMPLETED_1H);
     await render();
     await fill();
     await fireEvent.press(screen.getByText("Save Note"));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith("Error", expect.any(String)));
+    expect(await screen.findByText(/Saved on this phone/)).toBeTruthy();
+    expect(alert).not.toHaveBeenCalled();
     expect(screen.queryByText(NOTES_CLOSED)).toBeNull();
     expect(screen.getByTestId("note-save-bar")).toBeTruthy();
   });

@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, useRef } from "react"
 import { View, TouchableOpacity, Alert, Linking, Keyboard, type LayoutChangeEvent } from "react-native"
 import { useQueryClient } from "@tanstack/react-query"
 import { Feather } from "@expo/vector-icons"
-import { errorCode, isVisitNotActiveError, NOT_FOUND, notesWindow } from "@oakly/api-client"
+import { errorCode, NOT_FOUND, notesWindow } from "@oakly/api-client"
 import type { StackScreenProps } from "@react-navigation/stack"
 import {
   useAudioRecorder,
@@ -28,7 +28,11 @@ import HeaderBack from "@/src/components/back/HeaderBack"
 import { globalStyles } from "@/src/constants/styles"
 import { ApiError, messageForError } from "@/src/api/errors"
 import { formatStamp, formatUntil } from "@/src/utils/dates"
-import { useBooking, useCreateNote, useNotes } from "@/src/hooks/queries"
+import { useBooking, useNotes } from "@/src/hooks/queries"
+import EntryQueueList from "@/src/components/offline/EntryQueueList"
+import { useDraft } from "@/src/hooks/useDraft"
+import { useEntryQueue } from "@/src/hooks/useEntryQueue"
+import { ADD_FOLLOW_UP, DRAFT_BADGE, DRAFT_RESTORED, FOLLOW_UP_TO } from "@/src/offline/copy"
 import { queryKeys } from "@/src/api/keys"
 import { voiceNotesMode } from "@/src/config/voiceNotes"
 import useNavigation from "@/src/hooks/use-navigation"
@@ -56,7 +60,6 @@ import type { BookingNote } from "@/src/services/booking.service"
 import type { ScreenParamLists } from "@/src/navigation/Navigations"
 
 export const NOTES_CLOSED = "Notes for this visit are closed."
-export const NOTES_NOT_SAVED = "Your note could not be saved."
 export const NOTES_GONE = "These notes are no longer available."
 
 const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> = ({ route }) => {
@@ -66,7 +69,11 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
   const notesQuery = useNotes(bookingId)
   const notes = notesQuery.data ?? []
-  const createNote = useCreateNote(bookingId)
+  const queue = useEntryQueue("booking_note", bookingId)
+  const titleDraft = useDraft(`booking-note-title.${bookingId}`)
+  const bodyDraft = useDraft(`booking-note.${bookingId}`)
+  const [followUp, setFollowUp] = useState<{ id: string; title: string; createdAt: string } | null>(null)
+  const [savingNote, setSavingNote] = useState(false)
   const { data: booking } = useBooking(bookingId)
 
   // Notes can be added during the visit and for 2 h after it (`notes_open`), and read by the caregiver for 24 h after it
@@ -75,22 +82,21 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
   const win = notesWindow(booking)
   // When this screen opened: a notes window that had already ended by then is not drawn (a clock read during render would not be pure).
   const [openedAt] = useState(() => Date.now())
-  const [closedByServer, setClosedByServer] = useState(false)
   const readError = notesQuery.error
   const notesGone =
     (readError instanceof ApiError && readError.status === 404 && errorCode(readError.body) === NOT_FOUND) ||
     (win.readableUntil !== null && win.readableUntil.getTime() <= openedAt)
   // Closed by what the payload (or a 404) says: nothing to type into, so no entry forms at all.
   const entryClosed = !win.open || notesGone
-  // Closed by a 409 on save: the typed note stays visible, but it can no longer be saved.
-  const closed = entryClosed || closedByServer
-  const [currentNote, setCurrentNote] = useState("")
-  const [noteTitle, setNoteTitle] = useState("")
+  const closed = entryClosed
+  // The two fields are autosaved drafts on the phone ("Draft, not saved to the record") until Save puts the note on the queue.
+  const currentNote = bodyDraft.text
+  const noteTitle = titleDraft.text
+  const setCurrentNote = bodyDraft.setText
+  const setNoteTitle = titleDraft.setText
   const [recordingDuration, setRecordingDuration] = useState(0)
   const banner = closed
-    ? closedByServer && !entryClosed && (noteTitle.trim() || currentNote.trim())
-      ? `${NOTES_CLOSED} ${NOTES_NOT_SAVED}`
-      : NOTES_CLOSED
+    ? NOTES_CLOSED
     : win.closesAt
       ? `Visit complete. You can add notes until ${formatUntil(win.closesAt)}.`
       : null
@@ -255,30 +261,33 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recordingDuration, isRecording, voiceOn])
 
-  const saveTextNote = () => {
+  const saveTextNote = async () => {
     if (!noteTitle.trim() || !currentNote.trim()) {
       Alert.alert("Error", "Please enter both title and note content")
       return
     }
-    createNote.mutate(
-      { title: noteTitle.trim(), content: currentNote.trim() },
-      {
-        onSuccess: () => {
-          setNoteTitle("")
-          setCurrentNote("")
-          Alert.alert("Success", "Note saved!")
-        },
-        onError: (error) => {
-          if (isVisitNotActiveError(error instanceof ApiError ? error.body : null)) {
-            setClosedByServer(true)
-            // The booking carries the times: read it again so the banner is right when the screen is opened next.
-            void client.invalidateQueries({ queryKey: queryKeys.booking(bookingId) })
-            return
-          }
-          Alert.alert("Error", messageForError(error))
-        },
-      },
-    )
+    setSavingNote(true)
+    try {
+      // The note is written to the phone first, then sent: offline it waits in the queue and syncs by itself, and a refusal that
+      // can never succeed (the window closed) is kept with its reason instead of being lost.
+      const entry = await queue.save({
+        label: "Note",
+        text: currentNote.trim(),
+        payload: { title: noteTitle.trim() },
+        addendumToId: followUp?.id ?? null,
+      })
+      if (!entry) {
+        Alert.alert("Error", "We couldn't confirm your account. Please try again in a moment.")
+        return
+      }
+      await titleDraft.clear()
+      await bodyDraft.clear()
+      setFollowUp(null)
+    } catch {
+      Alert.alert("Error", "We couldn't save this on your phone. Your text is still here; please try again.")
+    } finally {
+      setSavingNote(false)
+    }
   }
 
   const formatDuration = (seconds: number) => {
@@ -370,9 +379,25 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
         </View>
       )}
 
-      <Text variant="small" color={theme.colors.textLight} style={{ marginTop: 8 }}>
+      {note.addendum_to_id && notes.some((n) => n.id === note.addendum_to_id) ? (
+        <Text variant="small" color={theme.colors.textLight} style={{ marginTop: 8 }} testID={`booking-note-link-${note.id}`}>
+          {`${FOLLOW_UP_TO} ${formatStamp(notes.find((n) => n.id === note.addendum_to_id)?.created_at)}`}
+        </Text>
+      ) : null}
+      <Text variant="small" color={theme.colors.textLight} style={{ marginTop: 8 }} testID={`booking-note-stamp-${note.id}`}>
         {formatStamp(note.created_at)}
       </Text>
+      {closed ? null : (
+        <Button
+          testID={`booking-note-follow-up-${note.id}`}
+          title={ADD_FOLLOW_UP}
+          variant="outline"
+          onPress={() => {
+            setFollowUp({ id: note.id, title: note.title, createdAt: note.created_at })
+            scrollToForm()
+          }}
+        />
+      )}
     </View>
   )
 
@@ -545,6 +570,22 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
               Write a note
             </Text>
 
+            {followUp ? (
+              <View testID="note-follow-up" style={{ backgroundColor: theme.colors.primaryLight, borderRadius: theme.borderRadius.lg, padding: theme.spacing.sm, gap: 2 }}>
+                <Text variant="caption" weight="bold">
+                  {`${FOLLOW_UP_TO} ${formatStamp(followUp.createdAt)}`}
+                </Text>
+                <Text variant="caption" numberOfLines={2}>
+                  {followUp.title}
+                </Text>
+                <TouchableOpacity accessibilityRole="button" onPress={() => setFollowUp(null)} testID="note-follow-up-cancel">
+                  <Text variant="caption" color={theme.colors.primary}>
+                    Cancel follow-up
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
             <Input
               label="Title"
               placeholder="Note title"
@@ -552,7 +593,10 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
               onChangeText={setNoteTitle}
               editable={!closed}
               onFocus={onFormFocus}
-              onBlur={onFormBlur}
+              onBlur={() => {
+                onFormBlur()
+                void titleDraft.flush()
+              }}
               returnKeyType="next"
               accessibilityLabel="Note title"
             />
@@ -564,11 +608,24 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
               onChangeText={setCurrentNote}
               editable={!closed}
               onFocus={onFormFocus}
-              onBlur={onFormBlur}
+              onBlur={() => {
+                onFormBlur()
+                void bodyDraft.flush()
+              }}
               multiline
               inputStyle={{ minHeight: 140, maxHeight: 200, textAlignVertical: "top" }}
               accessibilityLabel="Write your note here"
             />
+            {currentNote.trim() || noteTitle.trim() ? (
+              <Text variant="caption" color={theme.colors.warningText} testID="note-draft-badge">
+                {DRAFT_BADGE}
+              </Text>
+            ) : null}
+            {bodyDraft.restored || titleDraft.restored ? (
+              <Text variant="caption" color={theme.colors.textLight} testID="note-draft-restored">
+                {DRAFT_RESTORED}
+              </Text>
+            ) : null}
 
             {/* Recording Controls: the typed screen keeps its round mic; with voice notes on the Voice to text pill above replaces it */}
             {voiceOn || closed ? null : (
@@ -612,6 +669,14 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
             </View>
           ) : null}
 
+          <EntryQueueList
+            entries={queue.entries}
+            onSyncNow={() => void queue.syncNow()}
+            onRetry={(id) => void queue.retry(id)}
+            onDismiss={(id) => void queue.dismiss(id)}
+            testIDPrefix="note-queue"
+          />
+
           {/* Previous Notes */}
           <View>
             <Text variant="h3" weight="bold" style={{ marginBottom: 16 }}>
@@ -635,7 +700,7 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
       {/* Save Note stays under the page, above the keyboard and with the shared bottom gap */}
       {closed ? null : (
         <BottomCta testID="note-save-bar" style={{ backgroundColor: theme.colors.white }}>
-          <Button title="Save Note" onPress={saveTextNote} loading={createNote.isPending} />
+          <Button title="Save Note" onPress={() => void saveTextNote()} loading={savingNote} />
         </BottomCta>
       )}
     </KeyboardInsetView>

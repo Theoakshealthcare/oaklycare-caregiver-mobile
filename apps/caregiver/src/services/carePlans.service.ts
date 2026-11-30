@@ -17,6 +17,22 @@ export type TaskDay = Schemas["TaskDay"];
 export type DayTask = Schemas["DayTask"];
 export type TaskCompletion = Schemas["CompletionOut"];
 export type TaskWriteResult = Schemas["TaskWriteResult"];
+/** What the offline queue adds to a care entry: see `entryFields`. */
+export interface EntryMeta {
+  clientEntryId: string;
+  clientCreatedAt: string;
+  addendumToId?: string | null;
+}
+
+export function entryFields(entry?: EntryMeta) {
+  if (!entry) return {};
+  return {
+    client_entry_id: entry.clientEntryId,
+    client_created_at: entry.clientCreatedAt,
+    ...(entry.addendumToId ? { addendum_to_id: entry.addendumToId } : {}),
+  };
+}
+
 export type CarePlanNote = Schemas["ObservationOut"];
 export type CarePlanNotePage = Schemas["ObservationList"];
 export type CarePlanProgress = Schemas["Progress"];
@@ -185,11 +201,15 @@ export const carePlansService = {
     );
   },
 
-  addNote(planId: string, body: string, category: NoteCategory) {
+  /**
+   * `entry` is set by the offline queue: the idempotency key, the phone's clock and the note this one continues. A retry with the
+   * same `clientEntryId` answers with the stored note (200), so a note is never written twice.
+   */
+  addNote(planId: string, body: string, category: NoteCategory, entry?: EntryMeta) {
     return unwrap(
       api.POST("/api/v1/caregiver/care-plans/{plan_id}/observations", {
         params: { path: { plan_id: planId } },
-        body: { body, category },
+        body: { body, category, ...entryFields(entry) },
       }),
     );
   },

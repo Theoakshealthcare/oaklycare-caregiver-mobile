@@ -2631,7 +2631,7 @@
           "caregiver-care-plans"
         ],
         "summary": "Add Observation",
-        "description": "Add a note during a visit of yours that is in progress. Any caregiver on the client may, not only a nurse. The assigned\n**nurse** may also add one for 2 hours after the visit was completed (`VOICE_NOTE_POST_VISIT_GRACE_MINUTES`, the typed- and\nvoice-note window); later it is the same 404 as any lost access. Notes cannot be edited or deleted: a correction is a new\nnote.",
+        "description": "Add a note during a visit of yours that is in progress. Any caregiver on the client may, not only a nurse. The assigned\n**nurse** may also add one for 2 hours after the visit was completed (`VOICE_NOTE_POST_VISIT_GRACE_MINUTES`, the typed- and\nvoice-note window); later it is the same 404 as any lost access. A note the phone wrote inside that window is also accepted\nwhen it syncs late (offline, judged by `client_created_at`, up to 72 h old). Notes cannot be edited or deleted: a\ncorrection or a continuation is a new note (`addendum_to_id`).",
         "operationId": "add_observation_api_v1_caregiver_care_plans__plan_id__observations_post",
         "security": [
           {
@@ -2647,6 +2647,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Plan Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -2674,18 +2690,14 @@
           "404": {
             "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
+          "200": {
+            "description": "This `client_entry_id` was already saved: the stored note, nothing new."
+          },
           "409": {
-            "description": "`visit_not_in_progress` or `plan_not_editable`."
+            "description": "`visit_not_in_progress`, `plan_not_editable` or `client_entry_id_reused`."
           },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "`addendum_target_invalid`, or the text limits."
           }
         }
       }
@@ -2966,17 +2978,10 @@
             "description": "`not_found`: not your visit, or the 24-hour reading window is over."
           },
           "409": {
-            "description": "`visit_not_active`: the visit is not in progress and the 2-hour window after it has closed."
+            "description": "`visit_not_active`: the visit is not in progress and the 2-hour window after it has closed (and the entry was not written inside it); `client_entry_id_reused`; `entry_is_final`."
           },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "`addendum_target_invalid`, or the text limits."
           }
         }
       },
@@ -2985,7 +2990,7 @@
           "caregiver-documentation"
         ],
         "summary": "Add Documentation",
-        "description": "Add an entry to my own documentation for this visit. Any caregiver on the visit may, not only a nurse. While the visit\nis in progress and for 2 hours after it was completed. Entries cannot be edited or deleted: a correction is a new entry.\n**Private**: not shown to the patient or the family.",
+        "description": "Add an entry to my own documentation for this visit. Any caregiver on the visit may, not only a nurse. While the visit\nis in progress and for 2 hours after it was completed; an entry the phone wrote inside that window is also accepted late\n(offline sync, judged by `client_created_at`, up to 72 h old). Entries cannot be edited or deleted: a correction or a\ncontinuation is a new entry (`addendum_to_id`). **Private**: not shown to the patient or the family.",
         "operationId": "add_documentation_api_v1_caregiver_bookings__booking_id__documentation_post",
         "security": [
           {
@@ -3001,6 +3006,22 @@
               "type": "string",
               "format": "uuid",
               "title": "Booking Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -3025,21 +3046,17 @@
               }
             }
           },
+          "200": {
+            "description": "This `client_entry_id` was already saved: the stored entry, nothing new written."
+          },
           "404": {
             "description": "`not_found`: not your visit, or the 24-hour reading window is over."
           },
           "409": {
-            "description": "`visit_not_active`: the visit is not in progress and the 2-hour window after it has closed."
+            "description": "`visit_not_active`: the visit is not in progress and the 2-hour window after it has closed (and the entry was not written inside it); `client_entry_id_reused`; `entry_is_final`."
           },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "`addendum_target_invalid`, or the text limits."
           }
         }
       }
@@ -3104,7 +3121,7 @@
             }
           },
           "409": {
-            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`.",
+            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3191,7 +3208,7 @@
             }
           },
           "409": {
-            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`.",
+            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3310,7 +3327,7 @@
             }
           },
           "409": {
-            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`.",
+            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3435,7 +3452,7 @@
             }
           },
           "409": {
-            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`.",
+            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3535,7 +3552,7 @@
             }
           },
           "409": {
-            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`.",
+            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3571,7 +3588,7 @@
           "caregiver-voice-notes"
         ],
         "summary": "Delete Voice Note",
-        "description": "Discard an unsaved note, or delete a saved one inside the edit window: text, parked audio and row.",
+        "description": "Discard an unsaved note: text, parked audio and row. A saved note is final: `409 entry_is_final`.",
         "operationId": "delete_voice_note_api_v1_caregiver_voice_notes__note_id__delete",
         "security": [
           {
@@ -3605,7 +3622,7 @@
             }
           },
           "409": {
-            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`.",
+            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3694,7 +3711,7 @@
             }
           },
           "409": {
-            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`.",
+            "description": "`visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5018,6 +5035,22 @@
               "format": "uuid",
               "title": "Booking Id"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -5106,6 +5139,73 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/packages/catalogue": {
+      "get": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "Care packages on offer: plans, tasks, conditions, add-ons, discounts",
+        "description": "The three package families with their tiers (monthly prices in kobo), the carer and nurse task lists, the common\nconditions, the monthly add-ons, the upfront-term discounts and the VIP WhatsApp contact. The app never sends a provider\ncategory: the server derives the family from the tasks and conditions (`POST /packages/quote`).",
+        "operationId": "get_catalogue_api_v1_packages_catalogue_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/packages/quote": {
+      "post": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "Which package fits this selection, and what it costs",
+        "description": "The server picks the family from the tasks and conditions, then prices every tier of it for the term and add-ons\n(and returns the one in `tier` as `selected`). The discount is a flat amount per order for paying 3, 6 or 9+ months upfront.",
+        "operationId": "post_quote_api_v1_packages_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "detail.code: no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
       }
     },
     "/api/v1/booking-settings/": {
@@ -5966,20 +6066,44 @@
           "vitals"
         ],
         "summary": "Create Vital",
+        "description": "Record a reading. `client_entry_id` (or the `Idempotency-Key` header) makes a retry from the phone's offline queue return\nthe stored reading (200) instead of a second one. A reading is final once saved (`PUT` / `DELETE` below answer 409): to\ncorrect one, record a NEW reading with `corrects_vital_id`. The new reading is rated on its own (and can raise its own\nalert); the earlier one stays on the record with `superseded: true`.",
         "operationId": "create_vital_api_v1_vitals__post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PatientVitalCreate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "This `client_entry_id` was already saved: the stored reading, nothing new.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5987,6 +6111,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "`client_entry_id_reused`: the id was used for a different reading."
           },
           "422": {
             "description": "Validation Error",
@@ -5998,12 +6125,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/vitals/{patient_id}": {
@@ -6116,26 +6238,21 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatientVitalUpdate"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PatientVitalResponse"
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Update Vital Api V1 Vitals  Vital Id  Put"
                 }
               }
             }
+          },
+          "409": {
+            "description": "`entry_is_final`."
           },
           "422": {
             "description": "Validation Error",
@@ -6184,6 +6301,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "`entry_is_final`."
           },
           "422": {
             "description": "Validation Error",
@@ -13129,6 +13249,41 @@
   },
   "components": {
     "schemas": {
+      "AddonOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "doctor_visit"
+            ]
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "monthly_price_kobo": {
+            "type": "integer",
+            "title": "Monthly Price Kobo"
+          },
+          "families": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Families",
+            "description": "the families that may buy it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "display_name",
+          "monthly_price_kobo",
+          "families"
+        ],
+        "title": "AddonOut"
+      },
       "AddressOut": {
         "properties": {
           "city": {
@@ -13598,7 +13753,7 @@
           },
           "tasks": {
             "items": {
-              "$ref": "#/components/schemas/TaskOut"
+              "$ref": "#/components/schemas/app__schemas__care_plan__TaskOut"
             },
             "type": "array",
             "title": "Tasks"
@@ -13718,7 +13873,34 @@
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "When the server saved it: authoritative, shown to the caregiver with date and time."
+          },
+          "client_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Created At",
+            "description": "When the phone says it was written; null when sent online without one."
+          },
+          "addendum_to_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addendum To Id",
+            "description": "The earlier entry this one continues; null for a first entry."
           },
           "caregiver": {
             "$ref": "#/components/schemas/AdminDocumentAuthor"
@@ -16222,7 +16404,7 @@
             "$ref": "#/components/schemas/ClinicalOut"
           },
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/app__schemas__admin_booking__PriceOut"
           },
           "payment": {
             "$ref": "#/components/schemas/PaymentOut"
@@ -16559,6 +16741,42 @@
               }
             ],
             "title": "Audio File Url"
+          },
+          "client_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Entry Id"
+          },
+          "client_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Created At"
+          },
+          "addendum_to_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addendum To Id"
           }
         },
         "type": "object",
@@ -16650,6 +16868,30 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "client_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Created At"
+          },
+          "addendum_to_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addendum To Id"
           }
         },
         "type": "object",
@@ -19229,7 +19471,7 @@
           },
           "tasks": {
             "items": {
-              "$ref": "#/components/schemas/TaskOut"
+              "$ref": "#/components/schemas/app__schemas__care_plan__TaskOut"
             },
             "type": "array",
             "title": "Tasks"
@@ -21165,6 +21407,74 @@
         ],
         "title": "CaregiverWalletSummary"
       },
+      "CatalogueOut": {
+        "properties": {
+          "families": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyOut"
+            },
+            "type": "array",
+            "title": "Families"
+          },
+          "tasks": {
+            "$ref": "#/components/schemas/TasksOut"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/ConditionOut"
+            },
+            "type": "array",
+            "title": "Conditions"
+          },
+          "addons": {
+            "items": {
+              "$ref": "#/components/schemas/AddonOut"
+            },
+            "type": "array",
+            "title": "Addons"
+          },
+          "term_discounts": {
+            "items": {
+              "$ref": "#/components/schemas/TermDiscountOut"
+            },
+            "type": "array",
+            "title": "Term Discounts"
+          },
+          "schedule_confirmed": {
+            "type": "boolean",
+            "title": "Schedule Confirmed",
+            "description": "false while the daily hours in `providers` are a placeholder the owner has not confirmed"
+          },
+          "visit_kinds": {
+            "items": {
+              "$ref": "#/components/schemas/VisitKindOut"
+            },
+            "type": "array",
+            "title": "Visit Kinds",
+            "description": "display names for the `kinds` in `monthly_visits`"
+          },
+          "max_term_months": {
+            "type": "integer",
+            "title": "Max Term Months"
+          },
+          "vip": {
+            "$ref": "#/components/schemas/VipOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "families",
+          "tasks",
+          "conditions",
+          "addons",
+          "term_discounts",
+          "schedule_confirmed",
+          "visit_kinds",
+          "max_term_months",
+          "vip"
+        ],
+        "title": "CatalogueOut"
+      },
       "ChangePasswordRequest": {
         "properties": {
           "current_password": {
@@ -21682,6 +21992,24 @@
         ],
         "title": "CompletionOut"
       },
+      "ConditionOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "ConditionOut"
+      },
       "ConfirmAddressIn": {
         "properties": {
           "reason": {
@@ -22084,6 +22412,45 @@
             "minLength": 1,
             "title": "Body",
             "description": "The caregiver's own note for this visit. Private: never shown to the family."
+          },
+          "client_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Entry Id",
+            "description": "The phone's idempotency key, minted once per Save. A retry with the same id returns the stored entry (200) instead of a second one. The `Idempotency-Key` header is accepted as a synonym."
+          },
+          "client_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Created At",
+            "description": "The phone's clock when the entry was written (audit). A closed window still accepts an entry written inside it."
+          },
+          "addendum_to_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addendum To Id",
+            "description": "Make this a follow-up to one of your earlier entries on this visit."
           }
         },
         "type": "object",
@@ -22173,7 +22540,34 @@
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "When the server saved it: authoritative, shown to the caregiver with date and time."
+          },
+          "client_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Created At",
+            "description": "When the phone says it was written; null when sent online without one."
+          },
+          "addendum_to_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addendum To Id",
+            "description": "The earlier entry this one continues; null for a first entry."
           }
         },
         "type": "object",
@@ -23052,6 +23446,38 @@
         ],
         "title": "FallGuardQuestionResponse",
         "description": "One questionnaire item, v2.0. ``id``, ``question``, ``options``, ``order`` and ``is_active`` are the older fields\n(``id`` is now an item id such as ``\"A1\"``, not a UUID); the rest is additive."
+      },
+      "FamilyOut": {
+        "properties": {
+          "family": {
+            "type": "string",
+            "title": "Family",
+            "examples": [
+              "carer"
+            ]
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "examples": [
+              "Carers"
+            ]
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanOut"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": [
+          "family",
+          "display_name",
+          "plans"
+        ],
+        "title": "FamilyOut"
       },
       "FormOptionsOut": {
         "properties": {
@@ -25121,6 +25547,43 @@
         ],
         "title": "MfaVerifyOut"
       },
+      "MonthlyVisitOut": {
+        "properties": {
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kinds",
+            "examples": [
+              [
+                "nutritionist",
+                "physiotherapist"
+              ]
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "visits a month",
+            "examples": [
+              1
+            ]
+          },
+          "choose_one": {
+            "type": "boolean",
+            "title": "Choose One",
+            "description": "true when `kinds` has several: the patient gets ONE of them (an either/or)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kinds",
+          "count",
+          "choose_one"
+        ],
+        "title": "MonthlyVisitOut"
+      },
       "NotificationList": {
         "properties": {
           "items": {
@@ -25227,6 +25690,45 @@
             "title": "Category",
             "description": "`special_note` shows under Allergies and Special Instructions; `observation` under Notes.",
             "default": "observation"
+          },
+          "client_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Entry Id",
+            "description": "The phone's idempotency key, minted once per Save. A retry with the same id returns the stored note (200) instead of a second one. The `Idempotency-Key` header is accepted as a synonym."
+          },
+          "client_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Created At",
+            "description": "The phone's clock when the note was written (audit). A closed window still accepts a note written inside it, up to 72 h old."
+          },
+          "addendum_to_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addendum To Id",
+            "description": "Make this a follow-up to an earlier note on this plan."
           }
         },
         "type": "object",
@@ -25302,7 +25804,34 @@
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "When the server saved it: authoritative."
+          },
+          "client_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Created At",
+            "description": "When the phone says it was written; null for a note sent without one."
+          },
+          "addendum_to_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addendum To Id",
+            "description": "The earlier note this one continues; null for a first note."
           }
         },
         "type": "object",
@@ -26241,6 +26770,42 @@
             "type": "string",
             "format": "uuid",
             "title": "Recorded By User Id"
+          },
+          "client_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Entry Id"
+          },
+          "client_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Created At"
+          },
+          "corrects_vital_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrects Vital Id"
           }
         },
         "type": "object",
@@ -26308,6 +26873,40 @@
             "format": "uuid",
             "title": "Recorded By User Id"
           },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "client_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Created At"
+          },
+          "corrects_vital_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrects Vital Id"
+          },
+          "superseded": {
+            "type": "boolean",
+            "title": "Superseded",
+            "default": false
+          },
           "flag": {
             "anyOf": [
               {
@@ -26337,81 +26936,10 @@
           "recorded_at",
           "id",
           "patient_id",
-          "recorded_by_user_id"
+          "recorded_by_user_id",
+          "created_at"
         ],
         "title": "PatientVitalResponse"
-      },
-      "PatientVitalUpdate": {
-        "properties": {
-          "vital_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vital Type"
-          },
-          "value": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Value"
-          },
-          "unit": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unit"
-          },
-          "source": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/VitalSource"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recorded_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recorded At"
-          },
-          "notes": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Notes"
-          }
-        },
-        "type": "object",
-        "title": "PatientVitalUpdate"
       },
       "PatientWalletSummary": {
         "properties": {
@@ -27501,6 +28029,62 @@
         ],
         "title": "PayoutUnfreezeIn"
       },
+      "PlanOut": {
+        "properties": {
+          "tier": {
+            "type": "string",
+            "title": "Tier",
+            "examples": [
+              "gold"
+            ]
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "examples": [
+              "Carers Gold"
+            ]
+          },
+          "monthly_price_kobo": {
+            "type": "integer",
+            "title": "Monthly Price Kobo",
+            "examples": [
+              22000000
+            ]
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderSlotOut"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "monthly_visits": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyVisitOut"
+            },
+            "type": "array",
+            "title": "Monthly Visits"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "examples": [
+              "2 carers + 1 nutritionist/dietitian or physiotherapist visit a month"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "tier",
+          "display_name",
+          "monthly_price_kobo",
+          "providers",
+          "monthly_visits",
+          "summary"
+        ],
+        "title": "PlanOut"
+      },
       "PrescriptionCreate": {
         "properties": {
           "medication_name": {
@@ -28003,29 +28587,6 @@
         "type": "object",
         "title": "PrescriptionUpdate"
       },
-      "PriceOut": {
-        "properties": {
-          "total_kobo": {
-            "type": "integer",
-            "title": "Total Kobo"
-          },
-          "service_fee_kobo": {
-            "type": "integer",
-            "title": "Service Fee Kobo"
-          },
-          "platform_fee_kobo": {
-            "type": "integer",
-            "title": "Platform Fee Kobo"
-          }
-        },
-        "type": "object",
-        "required": [
-          "total_kobo",
-          "service_fee_kobo",
-          "platform_fee_kobo"
-        ],
-        "title": "PriceOut"
-      },
       "Progress": {
         "properties": {
           "overall_percent": {
@@ -28133,6 +28694,49 @@
         ],
         "title": "ProgressDay"
       },
+      "ProviderSlotOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "'carer' or 'nurse': who is matched",
+            "examples": [
+              "carer"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "examples": [
+              2
+            ]
+          },
+          "visit_minutes": {
+            "type": "integer",
+            "title": "Visit Minutes",
+            "description": "PLACEHOLDER until `schedule_confirmed`: each provider makes one visit of this length each day",
+            "examples": [
+              240
+            ]
+          },
+          "visit_days_per_month": {
+            "type": "integer",
+            "title": "Visit Days Per Month",
+            "description": "PLACEHOLDER until `schedule_confirmed`: on this many days a month",
+            "examples": [
+              30
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "count",
+          "visit_minutes",
+          "visit_days_per_month"
+        ],
+        "title": "ProviderSlotOut"
+      },
       "PushTokenDelete": {
         "properties": {
           "token": {
@@ -28189,6 +28793,208 @@
           "platform"
         ],
         "title": "PushTokenResponse"
+      },
+      "QuoteAddonOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "monthly_price_kobo": {
+            "type": "integer",
+            "title": "Monthly Price Kobo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "display_name",
+          "monthly_price_kobo"
+        ],
+        "title": "QuoteAddonOut"
+      },
+      "QuoteIn": {
+        "properties": {
+          "task_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Task Codes",
+            "description": "codes from `tasks` in the catalogue; an empty list is `422 no_tasks_selected`"
+          },
+          "condition_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Condition Codes",
+            "description": "codes from `conditions`; leave empty when the patient skips the step"
+          },
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months",
+            "description": "paid upfront; 1 to `max_term_months`",
+            "default": 1
+          },
+          "addon_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Addon Codes"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier",
+            "description": "'basic', 'gold' or 'premium'; leave out to price all three"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_codes"
+        ],
+        "title": "QuoteIn"
+      },
+      "QuoteOptionOut": {
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/PlanOut"
+          },
+          "price": {
+            "$ref": "#/components/schemas/app__schemas__care_package__PriceOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "price"
+        ],
+        "title": "QuoteOptionOut"
+      },
+      "QuoteOut": {
+        "properties": {
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "family_display_name": {
+            "type": "string",
+            "title": "Family Display Name"
+          },
+          "selection_rule": {
+            "type": "string",
+            "title": "Selection Rule",
+            "description": "why this family; a stable code the app can switch on"
+          },
+          "selection_message": {
+            "type": "string",
+            "title": "Selection Message",
+            "description": "the same reason in plain English"
+          },
+          "carer_task_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Carer Task Codes"
+          },
+          "nurse_task_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Nurse Task Codes"
+          },
+          "trigger_conditions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Trigger Conditions"
+          },
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months"
+          },
+          "addons": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteAddonOut"
+            },
+            "type": "array",
+            "title": "Addons"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteOptionOut"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "every enabled tier of the family, priced for this term and add-ons"
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuoteOptionOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the option for the requested `tier`, null when no tier was sent"
+          },
+          "choices_required": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyVisitOut"
+            },
+            "type": "array",
+            "title": "Choices Required",
+            "description": "for the SELECTED tier: the either/or visits the patient must choose at checkout (empty when none)"
+          },
+          "schedule_confirmed": {
+            "type": "boolean",
+            "title": "Schedule Confirmed",
+            "description": "false while the daily hours in each plan's `providers` are a placeholder"
+          },
+          "final_price_at_checkout": {
+            "type": "boolean",
+            "title": "Final Price At Checkout",
+            "description": "true for the Combo: the price is confirmed at checkout"
+          }
+        },
+        "type": "object",
+        "required": [
+          "family",
+          "family_display_name",
+          "selection_rule",
+          "selection_message",
+          "carer_task_codes",
+          "nurse_task_codes",
+          "trigger_conditions",
+          "term_months",
+          "addons",
+          "options",
+          "selected",
+          "choices_required",
+          "schedule_confirmed",
+          "final_price_at_checkout"
+        ],
+        "title": "QuoteOut"
       },
       "ReadAllResult": {
         "properties": {
@@ -29919,56 +30725,6 @@
         ],
         "title": "TaskIn"
       },
-      "TaskOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "time_slot": {
-            "type": "string",
-            "enum": [
-              "morning",
-              "afternoon",
-              "evening",
-              "night"
-            ],
-            "title": "Time Slot"
-          },
-          "time_of_day": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time Of Day",
-            "description": "HH:MM"
-          },
-          "days_of_week": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array",
-            "title": "Days Of Week"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "title",
-          "time_slot",
-          "days_of_week"
-        ],
-        "title": "TaskOut"
-      },
       "TaskPatch": {
         "properties": {
           "expected_version": {
@@ -30050,7 +30806,7 @@
       "TaskWriteResult": {
         "properties": {
           "task": {
-            "$ref": "#/components/schemas/TaskOut"
+            "$ref": "#/components/schemas/app__schemas__care_plan__TaskOut"
           },
           "plan_version": {
             "type": "integer",
@@ -30064,6 +30820,30 @@
           "plan_version"
         ],
         "title": "TaskWriteResult"
+      },
+      "TasksOut": {
+        "properties": {
+          "carer": {
+            "items": {
+              "$ref": "#/components/schemas/app__schemas__care_package__TaskOut"
+            },
+            "type": "array",
+            "title": "Carer"
+          },
+          "nurse": {
+            "items": {
+              "$ref": "#/components/schemas/app__schemas__care_package__TaskOut"
+            },
+            "type": "array",
+            "title": "Nurse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "carer",
+          "nurse"
+        ],
+        "title": "TasksOut"
       },
       "TemplateDetail": {
         "properties": {
@@ -30376,6 +31156,25 @@
           "days_of_week"
         ],
         "title": "TemplateTask"
+      },
+      "TermDiscountOut": {
+        "properties": {
+          "min_months": {
+            "type": "integer",
+            "title": "Min Months"
+          },
+          "discount_kobo": {
+            "type": "integer",
+            "title": "Discount Kobo",
+            "description": "taken once off the whole order, for a term of at least `min_months`"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_months",
+          "discount_kobo"
+        ],
+        "title": "TermDiscountOut"
       },
       "TimelineEntry": {
         "properties": {
@@ -31403,6 +32202,35 @@
         "type": "object",
         "title": "VerificationStatusOut"
       },
+      "VipOut": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "whatsapp_number": {
+            "type": "string",
+            "title": "Whatsapp Number",
+            "examples": [
+              "+353830266153"
+            ]
+          },
+          "whatsapp_url": {
+            "type": "string",
+            "title": "Whatsapp Url",
+            "examples": [
+              "https://wa.me/353830266153"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "display_name",
+          "whatsapp_number",
+          "whatsapp_url"
+        ],
+        "title": "VipOut"
+      },
       "VisitCarePlan": {
         "properties": {
           "booking_id": {
@@ -31449,6 +32277,31 @@
           "can_author"
         ],
         "title": "VisitCarePlan"
+      },
+      "VisitKindOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "also the platform provider type that does the visit",
+            "examples": [
+              "nutritionist"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "examples": [
+              "Nutritionist / Dietitian"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label"
+        ],
+        "title": "VisitKindOut"
       },
       "VitalFlagOut": {
         "properties": {
@@ -31997,6 +32850,29 @@
         ],
         "title": "CandidateList"
       },
+      "app__schemas__admin_booking__PriceOut": {
+        "properties": {
+          "total_kobo": {
+            "type": "integer",
+            "title": "Total Kobo"
+          },
+          "service_fee_kobo": {
+            "type": "integer",
+            "title": "Service Fee Kobo"
+          },
+          "platform_fee_kobo": {
+            "type": "integer",
+            "title": "Platform Fee Kobo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_kobo",
+          "service_fee_kobo",
+          "platform_fee_kobo"
+        ],
+        "title": "PriceOut"
+      },
       "app__schemas__admin_payout__AttemptOut": {
         "properties": {
           "attempt": {
@@ -32143,6 +33019,67 @@
         ],
         "title": "AttemptOut"
       },
+      "app__schemas__care_package__PriceOut": {
+        "properties": {
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months"
+          },
+          "monthly_package_kobo": {
+            "type": "integer",
+            "title": "Monthly Package Kobo"
+          },
+          "monthly_addons_kobo": {
+            "type": "integer",
+            "title": "Monthly Addons Kobo"
+          },
+          "monthly_total_kobo": {
+            "type": "integer",
+            "title": "Monthly Total Kobo"
+          },
+          "subtotal_kobo": {
+            "type": "integer",
+            "title": "Subtotal Kobo"
+          },
+          "discount_kobo": {
+            "type": "integer",
+            "title": "Discount Kobo"
+          },
+          "total_kobo": {
+            "type": "integer",
+            "title": "Total Kobo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "term_months",
+          "monthly_package_kobo",
+          "monthly_addons_kobo",
+          "monthly_total_kobo",
+          "subtotal_kobo",
+          "discount_kobo",
+          "total_kobo"
+        ],
+        "title": "PriceOut"
+      },
+      "app__schemas__care_package__TaskOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "TaskOut"
+      },
       "app__schemas__care_plan__CandidateList": {
         "properties": {
           "items": {
@@ -32158,6 +33095,56 @@
           "items"
         ],
         "title": "CandidateList"
+      },
+      "app__schemas__care_plan__TaskOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "time_slot": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "afternoon",
+              "evening",
+              "night"
+            ],
+            "title": "Time Slot"
+          },
+          "time_of_day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Of Day",
+            "description": "HH:MM"
+          },
+          "days_of_week": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Days Of Week"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "time_slot",
+          "days_of_week"
+        ],
+        "title": "TaskOut"
       }
     },
     "securitySchemes": {

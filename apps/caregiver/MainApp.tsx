@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { session } from "./src/auth";
+import { useOfflineSync } from "./src/hooks/useOfflineSync";
 import { installNotificationHandler, usePushRegistration } from "./src/push/native";
 import FocusedStatusBar from "./src/components/StatusBar/FocusedStatusBar";
 import { useChrome } from "./src/components/StatusBar/screenChrome";
@@ -14,6 +15,9 @@ installNotificationHandler();
 const MainApp = () => {
   // Register the Expo push token after sign-in and whenever it changes (skips cleanly without an EAS project).
   usePushRegistration();
+
+  // Send the care notes and readings saved while offline: at launch, on return to the app, and when a retry is due.
+  useOfflineSync();
 
   // Restore the stored session once on launch; the navigator shows the splash until it is known.
   useEffect(() => {
