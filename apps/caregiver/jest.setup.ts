@@ -20,6 +20,8 @@ jest.mock("expo-secure-store", () => {
     deleteItemAsync: async (key: string) => {
       items.delete(key);
     },
+    // Test helper: an empty keychain (queued entries and drafts are kept there).
+    __clear: () => items.clear(),
   };
 });
 

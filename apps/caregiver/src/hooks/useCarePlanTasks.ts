@@ -93,21 +93,6 @@ export function useNotes(planId: string, category: NoteCategory, enabled = true)
   });
 }
 
-/** Notes are append-only: a new one is added, never edited. The list reloads so it appears at the top. */
-export function useAddNote(planId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    gcTime: GC_TIME,
-    mutationFn: (vars: { body: string; category: NoteCategory }) =>
-      carePlansService.addNote(planId, vars.body, vars.category),
-    onSuccess: (_note, vars) => {
-      void client.invalidateQueries({ queryKey: queryKeys.carePlanNotes(planId, vars.category) });
-      void client.invalidateQueries({ queryKey: queryKeys.carePlanProgress(planId) });
-    },
-    onError: (error) => keepConflictPlan(client, planId, error),
-  });
-}
-
 export function useCarePlanProgress(planId: string, enabled = true) {
   const signedIn = useSignedIn();
   return useQuery({

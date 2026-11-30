@@ -3,6 +3,14 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Caregiver app: append-only care notes, draft autosave, offline queue (2026-11-30, branch `feature/care-notes-append-only-offline`)
+- [x] Saved care entries are final in the app: no edit or delete anywhere; "Add a follow-up" links a new entry to the earlier one; date and time on every saved entry ([SOP](../sop/2026-11-30-caregiver-care-notes-append-only-offline.md))
+- [x] Draft autosave every 3 s, on blur and on background, restored after a kill, labelled "Draft, not saved to the record" (typed note, care plan notes, My documentation)
+- [x] Secure on-phone queue (keychain) for typed notes, care plan notes, My documentation and vitals; idempotent retries, order per visit, backoff, "Saved on this phone, will sync", refused entries kept with a plain reason and a copy button; Jest covers offline save, restart, sync, duplicate replay, permanent failure
+- [ ] **Airplane-mode test on a real phone** after the next build (nine steps in the SOP); nothing about real offline behaviour is proven by Jest
+- [ ] Cold start offline cannot open a visit screen (needs a persisted visit shortcut); `NetInfo` for an instant reconnect; warn about unsent entries at sign-out; voice notes offline
+- [ ] Owner decisions: unticking a task, the 72-hour late-sync bound
+
 ## Patient app: FallGuard consent (S4), settings and gate sentences (2026-11-30, branch `feature/fallguard-consent-app`, stacked on #80)
 - [x] S4 with who is answering, the proxy line, three toggles (SERVICE required, the other two optional and off), the server's DRAFT text; FallGuard settings (read again, change, withdraw); the 403 `fallguard_consent_required` recovery; the server's gate sentences on the result ([SOP](../sop/2026-11-30-fallguard-consent-app.md); backend `feature/fallguard-consent`, migration `0037`)
 - [ ] Legal approves the consent text and the retention period (placeholder 7 years); the clinical lead approves the gate sentences (server data, no app release)

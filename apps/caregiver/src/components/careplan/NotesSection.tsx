@@ -1,24 +1,27 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 
-import { messageForError } from "@/src/api/errors";
+import { ApiError, messageForError } from "@/src/api/errors";
 import { ErrorState, LoadingState } from "@/src/components/account/StateViews";
 import { FieldHint } from "@/src/components/careplan/parts";
+import CareEntryComposer, { type FollowUp } from "@/src/components/offline/CareEntryComposer";
+import EntryQueueList from "@/src/components/offline/EntryQueueList";
 import Button from "@/src/components/ui/button";
-import Input from "@/src/components/ui/input";
+import Notice from "@/src/components/ui/notice";
 import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
 import {
   NOTE_PERMANENT_HINT,
   VISIT_ONLY_HINT,
-  errorCode,
   formatStamp,
   isNoAccess,
   validateNote,
 } from "@/src/careplan/carePlanModel";
-import { useAddNote, useNotes } from "@/src/hooks/useCarePlanTasks";
-import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/src/api/keys";
+import { useNotes } from "@/src/hooks/useCarePlanTasks";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEntryQueue } from "@/src/hooks/useEntryQueue";
+import { ADD_FOLLOW_UP, FOLLOW_UP_TO, OFFLINE_LIST_NOTICE } from "@/src/offline/copy";
 import { formatUntil } from "@/src/utils/dates";
 import type { CarePlan, NoteCategory } from "@/src/services/carePlans.service";
 
@@ -45,35 +48,23 @@ const NotesSection: React.FC<{ plan: CarePlan; category: NoteCategory; onNoAcces
   const copy = COPY[category];
   const client = useQueryClient();
   const notes = useNotes(plan.id, category);
-  const add = useAddNote(plan.id);
-  const [text, setText] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const queue = useEntryQueue("observation", plan.id);
+  const [followUp, setFollowUp] = useState<FollowUp | null>(null);
   const canAdd = plan.capabilities.can_add_observation;
   const noAccess = notes.isError && isNoAccess(notes.error);
+  const offlineNoList = notes.isError && !notes.data && notes.error instanceof ApiError && notes.error.status === 0;
+  // This box only shows the entries of its own category that are waiting on the phone.
+  const waiting = queue.entries.filter((e) => e.payload.category === category);
 
   useEffect(() => {
     if (noAccess) onNoAccess();
   }, [noAccess, onNoAccess]);
 
-  const submit = () => {
-    const problem = validateNote(text);
-    setError(problem);
-    if (problem) return;
-    add.mutate(
-      { body: text.trim(), category },
-      {
-        onSuccess: () => setText(""),
-        // The typed text stays on every refusal, so nothing the caregiver wrote is lost.
-        onError: (e) => {
-          if (isNoAccess(e)) return onNoAccess();
-          const code = errorCode(e);
-          // The box was shown on a plan that has since changed: reload it so the box goes away.
-          if (code === "visit_not_in_progress" || code === "plan_not_editable") void client.invalidateQueries({ queryKey: queryKeys.carePlan(plan.id) });
-          setError(code === "visit_not_in_progress" ? VISIT_ONLY_HINT : messageForError(e));
-        },
-      },
-    );
-  };
+  // A note refused because the visit window or the plan closed: reload the plan so the box goes away.
+  const closedCodes = waiting.filter((e) => e.failure?.code === "visit_not_in_progress" || e.failure?.code === "plan_not_editable").length;
+  useEffect(() => {
+    if (closedCodes > 0) void client.invalidateQueries({ queryKey: queryKeys.carePlan(plan.id) });
+  }, [closedCodes, client, plan.id]);
 
   if (noAccess) return null;
   const items = notes.data?.pages.flatMap((page) => page.items) ?? [];
@@ -85,9 +76,10 @@ const NotesSection: React.FC<{ plan: CarePlan; category: NoteCategory; onNoAcces
           {`Visit complete. You can add notes until ${formatUntil(plan.observations_close_at)}.`}
         </Text>
       ) : null}
-      {notes.isError && !notes.data ? (
+      {offlineNoList ? <Notice testID={`notes-${category}-offline`} message={OFFLINE_LIST_NOTICE} /> : null}
+      {notes.isError && !notes.data && !offlineNoList ? (
         <ErrorState error={notes.error} onRetry={() => void notes.refetch()} />
-      ) : !notes.data ? (
+      ) : !notes.data && !offlineNoList ? (
         <LoadingState testID={`notes-${category}-loading`} />
       ) : items.length === 0 ? (
         <Text variant="small" color={theme.colors.textLight} testID={`notes-${category}-empty`}>
@@ -99,10 +91,23 @@ const NotesSection: React.FC<{ plan: CarePlan; category: NoteCategory; onNoAcces
             <Text variant="small" weight="bold">
               {note.author.name}
             </Text>
+            {note.addendum_to_id ? (
+              <Text variant="caption" color={theme.colors.textLight} testID={`note-link-${note.id}`}>
+                {`${FOLLOW_UP_TO} ${formatStamp(items.find((n) => n.id === note.addendum_to_id)?.created_at)}`.trim()}
+              </Text>
+            ) : null}
             <Text variant="small">{note.body}</Text>
-            <Text variant="caption" color={theme.colors.textLight}>
+            <Text variant="caption" color={theme.colors.textLight} testID={`note-stamp-${note.id}`}>
               {formatStamp(note.created_at)}
             </Text>
+            {canAdd ? (
+              <Button
+                testID={`note-follow-up-${note.id}`}
+                title={ADD_FOLLOW_UP}
+                variant="outline"
+                onPress={() => setFollowUp({ id: note.id, snippet: note.body.slice(0, 120), createdAt: note.created_at })}
+              />
+            ) : null}
           </View>
         ))
       )}
@@ -117,23 +122,34 @@ const NotesSection: React.FC<{ plan: CarePlan; category: NoteCategory; onNoAcces
       ) : null}
       {notes.isFetchNextPageError ? <FieldHint text={messageForError(notes.error)} testID={`notes-${category}-more-error`} /> : null}
 
+      <EntryQueueList
+        entries={waiting}
+        onSyncNow={() => void queue.syncNow()}
+        onRetry={(id) => void queue.retry(id)}
+        onDismiss={(id) => void queue.dismiss(id)}
+        testIDPrefix={`notes-${category}-queue`}
+      />
+
       {canAdd ? (
-        <View style={{ gap: theme.spacing.sm }}>
-          <Input
-            testID={`note-input-${category}`}
-            accessibilityLabel={copy.label}
-            placeholder={copy.placeholder}
-            multiline
-            inputStyle={{ minHeight: 80, textAlignVertical: "top" }}
-            value={text}
-            onChangeText={setText}
-          />
-          <Text variant="caption" color={theme.colors.textLight}>
-            {NOTE_PERMANENT_HINT}
-          </Text>
-          {error ? <FieldHint text={error} testID={`note-error-${category}`} /> : null}
-          <Button testID={`note-submit-${category}`} title={copy.submit} onPress={submit} loading={add.isPending} />
-        </View>
+        <CareEntryComposer
+          kind="observation"
+          scope={plan.id}
+          label={copy.label}
+          draftKey={`observation.${plan.id}.${category}`}
+          placeholder={copy.placeholder}
+          submitLabel={copy.submit}
+          hint={NOTE_PERMANENT_HINT}
+          validate={validateNote}
+          payload={{ category }}
+          followUp={followUp}
+          onClearFollowUp={() => setFollowUp(null)}
+          inputTestID={`note-input-${category}`}
+          submitTestID={`note-submit-${category}`}
+          errorTestID={`note-error-${category}`}
+          inputLabel={copy.label}
+          inputMinHeight={80}
+          testIDPrefix={`note-${category}`}
+        />
       ) : plan.status === "active" ? (
         <Text variant="caption" color={theme.colors.textLight} testID={`notes-${category}-hint`}>
           {VISIT_ONLY_HINT}

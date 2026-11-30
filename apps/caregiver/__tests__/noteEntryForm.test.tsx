@@ -1,9 +1,14 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import * as SecureStore from "expo-secure-store";
 import React from "react";
 import { Alert } from "react-native";
 
+import { ApiError } from "../src/api/errors";
+import { session } from "../src/auth";
 import AINoteTaker from "../src/screens/chat/AINoteTaker";
+import { bookingService } from "../src/services/booking.service";
 import { renderWithClient, routeProps } from "../test-utils/carePlanHarness";
+import { fakeAccessToken, resetOfflineQueue } from "../test-utils/offlineHarness";
 
 jest.mock("../src/hooks/use-navigation", () => ({
   __esModule: true,
@@ -11,11 +16,9 @@ jest.mock("../src/hooks/use-navigation", () => ({
 }));
 jest.mock("../src/components/back/HeaderBack", () => ({ __esModule: true, default: () => null }));
 
-const mockMutate = jest.fn();
 jest.mock("../src/hooks/queries", () => ({
   useBooking: () => ({ data: undefined }),
   useNotes: () => ({ data: [] }),
-  useCreateNote: () => ({ mutate: (...args: unknown[]) => mockMutate(...args), isPending: false }),
 }));
 jest.mock("expo-audio", () => ({
   useAudioRecorder: () => ({ prepareToRecordAsync: async () => {}, record: () => {}, stop: async () => {}, uri: null }),
@@ -27,11 +30,17 @@ jest.mock("expo-audio", () => ({
 const render = () => renderWithClient(<AINoteTaker {...routeProps<React.ComponentProps<typeof AINoteTaker>>({ bookingId: "b1" })} />);
 
 describe("Typed visit note form", () => {
-  beforeEach(() => {
-    mockMutate.mockReset();
+  let createNote: jest.SpyInstance;
+  beforeEach(async () => {
+    await session.signIn({ accessToken: fakeAccessToken(), refreshToken: "refresh" });
+    createNote = jest.spyOn(bookingService, "createNote").mockResolvedValue({} as never);
     jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(async () => {
+    jest.restoreAllMocks();
+    await resetOfflineQueue();
+    await session.signOut();
+  });
 
   it("labels both fields and gives each a placeholder, so neither looks like plain text", async () => {
     await render();
@@ -62,13 +71,40 @@ describe("Typed visit note form", () => {
     await fireEvent.changeText(screen.getByPlaceholderText("Note title"), "  Morning visit ");
     await fireEvent.changeText(screen.getByPlaceholderText("Write your note here"), "  Took breakfast well.  ");
     await fireEvent.press(screen.getByText("Save Note"));
-    expect(mockMutate).toHaveBeenCalledWith({ title: "Morning visit", content: "Took breakfast well." }, expect.any(Object));
+    await waitFor(() =>
+      expect(createNote).toHaveBeenCalledWith("b1", "Morning visit", "Took breakfast well.", expect.objectContaining({ clientEntryId: expect.any(String), clientCreatedAt: expect.any(String) })),
+    );
+    await waitFor(() => expect(screen.getByPlaceholderText("Write your note here").props.value).toBe("")); // the text is on the queue, the box is clear
   });
 
   it("Save Note with an empty field says what is missing and saves nothing", async () => {
     await render();
     await fireEvent.press(screen.getByText("Save Note"));
-    expect(mockMutate).not.toHaveBeenCalled();
+    expect(createNote).not.toHaveBeenCalled();
     expect(Alert.alert).toHaveBeenCalledWith("Error", expect.stringContaining("title"));
+  });
+
+  it("saves offline as 'Saved on this phone', keeps the same key for the retry, and clears the draft", async () => {
+    createNote.mockRejectedValueOnce(new ApiError(0, null, "offline")).mockResolvedValue({} as never);
+    await render();
+    await fireEvent.changeText(screen.getByPlaceholderText("Note title"), "Evening");
+    await fireEvent.changeText(screen.getByPlaceholderText("Write your note here"), "Slept well.");
+    expect(screen.getByTestId("note-draft-badge")).toHaveTextContent("Draft, not saved to the record");
+    await fireEvent.press(screen.getByText("Save Note"));
+    expect(await screen.findByText(/Saved on this phone/)).toBeTruthy();
+    expect(screen.queryByTestId("note-draft-badge")).toBeNull();
+    await fireEvent.press(screen.getByTestId("note-queue-sync-now"));
+    await waitFor(() => expect(createNote).toHaveBeenCalledTimes(2));
+    expect(createNote.mock.calls[0][3]?.clientEntryId).toBe(createNote.mock.calls[1][3]?.clientEntryId);
+    await waitFor(() => expect(screen.queryByTestId("note-queue-list")).toBeNull());
+  });
+
+  it("restores a title and note left by the previous run and says they are not saved", async () => {
+    await SecureStore.setItemAsync("oakly.draft.user-1.booking-note-title.b1", JSON.stringify({ text: "Placeholder title from before", savedAt: Date.now() }));
+    await SecureStore.setItemAsync("oakly.draft.user-1.booking-note.b1", JSON.stringify({ text: "Placeholder body from before", savedAt: Date.now() }));
+    await render();
+    await waitFor(() => expect(screen.getByPlaceholderText("Note title").props.value).toBe("Placeholder title from before"));
+    expect(screen.getByPlaceholderText("Write your note here").props.value).toBe("Placeholder body from before");
+    expect(screen.getByTestId("note-draft-restored")).toHaveTextContent(/not saved to the record until you tap Save/);
   });
 });

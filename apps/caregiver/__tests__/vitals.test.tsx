@@ -14,6 +14,7 @@ import { bookingService, type Booking } from "../src/services/booking.service";
 import { clientsService } from "../src/services/clients.service";
 import { heldReport, dropReport } from "../src/vitals/reportStore";
 import { vitalsService, type PatientVital } from "../src/services/vitals.service";
+import { fakeAccessToken, resetOfflineQueue } from "../test-utils/offlineHarness";
 
 const mockNavigate = jest.fn();
 jest.mock("../src/hooks/use-navigation", () => ({
@@ -44,6 +45,8 @@ const vital = (over: Partial<PatientVital>): PatientVital => ({
   id: `v-${Math.random()}`,
   patient_id: PATIENT,
   recorded_by_user_id: "user-1",
+  created_at: "2026-10-27T11:00:00",
+  superseded: false,
   vital_type: "heart_rate",
   value: "84",
   unit: "bpm",
@@ -74,7 +77,7 @@ async function renderWith(ui: React.ReactElement) {
 let alertSpy: jest.SpyInstance;
 let listSpy: jest.SpyInstance;
 beforeEach(async () => {
-  await session.signIn({ accessToken: "access", refreshToken: "refresh" });
+  await session.signIn({ accessToken: fakeAccessToken(), refreshToken: "refresh" });
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   jest.spyOn(bookingService, "listActive").mockResolvedValue([booking({})]);
   listSpy = jest.spyOn(vitalsService, "list").mockResolvedValue([]);
@@ -87,6 +90,7 @@ afterEach(async () => {
   jest.restoreAllMocks();
   mockNavigate.mockClear();
   dropReport();
+  await resetOfflineQueue();
   await session.signOut();
 });
 
@@ -513,14 +517,17 @@ describe("AddVitals (manual entry)", () => {
     await waitFor(() => expect(screen.getByText("Update Heart Rate")).toBeTruthy());
     await fireEvent.press(screen.getByText("Update Heart Rate"));
     await waitFor(() =>
-      expect(createSpy).toHaveBeenCalledWith({
-        patientId: PATIENT,
-        recordedByUserId: "user-1",
-        vital_type: "heart_rate",
-        value: "82",
-        unit: "bpm",
-        notes: null,
-      }),
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          patientId: PATIENT,
+          recordedByUserId: "user-1",
+          vital_type: "heart_rate",
+          value: "82",
+          unit: "bpm",
+          notes: null,
+        }),
+        expect.objectContaining({ clientEntryId: expect.any(String), clientCreatedAt: expect.any(String) }),
+      ),
     );
     await waitFor(() => expect(screen.queryByTestId("entry-close")).toBeNull());
     expect(screen.getByTestId("entry-hint-heart_rate")).toHaveTextContent("Saved");
@@ -535,7 +542,7 @@ describe("AddVitals (manual entry)", () => {
   });
 
   it("clears an old error as soon as the reading is edited (pass 2: the 300/20 message stayed over a valid 120/80)", async () => {
-    createSpy.mockRejectedValue(new ApiError(0, null, "offline"));
+    createSpy.mockRejectedValue(new ApiError(422, { detail: "Placeholder refusal" }, "Placeholder refusal"));
     await openEntry("blood_pressure");
     await fireEvent.changeText(screen.getByTestId("entry-systolic"), "300");
     await fireEvent.changeText(screen.getByTestId("entry-diastolic"), "20");
@@ -550,7 +557,7 @@ describe("AddVitals (manual entry)", () => {
     await fireEvent.changeText(screen.getByTestId("entry-systolic"), "120");
     await fireEvent.changeText(screen.getByTestId("entry-diastolic"), "80");
     await fireEvent.press(screen.getByText("Update Blood Pressure"));
-    await waitFor(() => expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ vital_type: "blood_pressure", value: "120/80", unit: "mmHg" })));
+    await waitFor(() => expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ vital_type: "blood_pressure", value: "120/80", unit: "mmHg" }), expect.anything()));
   });
 
   it("takes glucose in mmol/L with when it was taken", async () => {
@@ -559,7 +566,7 @@ describe("AddVitals (manual entry)", () => {
     await fireEvent.press(screen.getByTestId("context-FBS"));
     await fireEvent.changeText(screen.getByTestId("entry-value"), "5.5");
     await fireEvent.press(screen.getByText("Update Blood Glucose"));
-    await waitFor(() => expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ vital_type: "blood_glucose", value: "5.5", unit: "mmol/L", notes: "FBS" })));
+    await waitFor(() => expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ vital_type: "blood_glucose", value: "5.5", unit: "mmol/L", notes: "FBS" }), expect.anything()));
   });
 
   it("takes temperature in °F when chosen", async () => {
@@ -567,7 +574,7 @@ describe("AddVitals (manual entry)", () => {
     await fireEvent.press(screen.getByTestId("unit-°F"));
     await fireEvent.changeText(screen.getByTestId("entry-value"), "98.6");
     await fireEvent.press(screen.getByText("Update Temperature"));
-    await waitFor(() => expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ value: "98.6", unit: "°F" })));
+    await waitFor(() => expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ value: "98.6", unit: "°F" }), expect.anything()));
   });
 
   it("explains a 403 as 'during an active visit' and keeps the entry open", async () => {
@@ -579,12 +586,25 @@ describe("AddVitals (manual entry)", () => {
     expect(screen.getByTestId("entry-close")).toBeTruthy();
   });
 
-  it("shows other failures with the standard wording", async () => {
-    createSpy.mockRejectedValue(new ApiError(0, null, "offline"));
+  it("shows a refusal from the server with its wording", async () => {
+    createSpy.mockRejectedValue(new ApiError(400, { detail: "Placeholder refusal" }, "Placeholder refusal wording"));
     await openEntry("respiratory_rate");
     await fireEvent.changeText(screen.getByTestId("entry-value"), "16");
     await fireEvent.press(screen.getByText("Update Respiratory Rate"));
-    expect(await screen.findByTestId("entry-error")).toHaveTextContent(/Can't reach Oakly/);
+    expect(await screen.findByTestId("entry-error")).toHaveTextContent(/Placeholder refusal/);
+  });
+
+  it("keeps a reading on the phone when there is no connection, says so, and syncs it with the same key", async () => {
+    createSpy.mockRejectedValueOnce(new ApiError(0, null, "offline")).mockResolvedValue(vital({}));
+    await openEntry("respiratory_rate");
+    await fireEvent.changeText(screen.getByTestId("entry-value"), "16");
+    await fireEvent.press(screen.getByText("Update Respiratory Rate"));
+    await waitFor(() => expect(screen.queryByTestId("entry-close")).toBeNull());
+    expect(screen.getByTestId("entry-hint-respiratory_rate")).toHaveTextContent("Saved on this phone, will sync");
+    await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2)); // the queue tried again straight away (still due)
+    const keys = createSpy.mock.calls.map((call) => call[1]?.clientEntryId);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
   });
 
   it("closes without saving", async () => {

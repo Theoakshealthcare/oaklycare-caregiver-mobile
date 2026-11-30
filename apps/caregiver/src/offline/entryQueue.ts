@@ -1,0 +1,252 @@
+import { classifyFailure } from "./explainFailure";
+import type { KeyValueStore } from "./kvStore";
+
+/** Which write the entry becomes on the server. */
+export type EntryKind = "documentation" | "observation" | "vital" | "booking_note";
+
+export type EntryStatus = "pending" | "failed";
+
+/**
+ * One care entry that was saved on the phone and has not reached the record yet. `id` is the client entry id: the
+ * idempotency key sent with every attempt, so a retry can never write the entry twice.
+ */
+export interface QueuedEntry {
+  id: string;
+  /** The signed-in user who wrote it. Only that user's session sends it. */
+  ownerId: string;
+  kind: EntryKind;
+  /** The ordering key: entries with the same scope (a visit, a plan, a patient) are sent in the order they were saved. */
+  scope: string;
+  /** What the caregiver sees on the card, e.g. "My documentation". */
+  label: string;
+  /** The text to show and to copy. */
+  text: string;
+  /** What the sender needs to make the call (ids, category, reading). */
+  payload: Record<string, unknown>;
+  /** The phone's clock when the caregiver tapped Save (ISO, UTC). The server judges the note window by it. */
+  clientCreatedAt: string;
+  /** The earlier saved entry this one continues, when it is a follow-up. */
+  addendumToId: string | null;
+  status: EntryStatus;
+  attempts: number;
+  /** Epoch ms: not before this time (backoff). */
+  nextAttemptAt: number;
+  /** Set when status is `failed`: why it can never succeed, in words for the caregiver. */
+  failure: { code: string | null; message: string } | null;
+}
+
+export type NewEntry = Pick<QueuedEntry, "ownerId" | "kind" | "scope" | "label" | "text" | "payload"> & {
+  addendumToId?: string | null;
+  /** Reuse an id (a test, or a draft re-save); otherwise one is minted. */
+  id?: string;
+};
+
+export interface QueueDeps {
+  store: KeyValueStore;
+  /** Makes the call. Resolves when the server has the entry (created or already had it); throws an `ApiError` otherwise. */
+  send: (entry: QueuedEntry) => Promise<void>;
+  /** Called once an entry reached the record (refresh the lists that show it). */
+  onSynced?: (entry: QueuedEntry) => void;
+  now?: () => number;
+  newId?: () => string;
+  /** Seconds before attempt n+1 after n failures. */
+  backoffMs?: (attempts: number) => number;
+}
+
+export interface SyncOutcome {
+  sent: number;
+  failed: number;
+  waiting: number;
+}
+
+const INDEX_KEY = "oakly.queue.index";
+const entryKey = (id: string) => `oakly.queue.entry.${id}`;
+
+/** 5 s, 10 s, 20 s ... capped at 2 minutes. There is no network-state listener, so the retry timer is the reconnect detector. */
+export function defaultBackoffMs(attempts: number): number {
+  return Math.min(5_000 * 2 ** Math.max(0, attempts - 1), 120_000);
+}
+
+/** A random v4-style id for the client entry id. It makes a retry idempotent; it is not a secret. */
+export function newEntryId(): string {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+export function createEntryQueue(deps: QueueDeps) {
+  const now = deps.now ?? Date.now;
+  const backoff = deps.backoffMs ?? defaultBackoffMs;
+  const mint = deps.newId ?? newEntryId;
+
+  let order: string[] = [];
+  const byId = new Map<string, QueuedEntry>();
+  let loaded: Promise<void> | null = null;
+  let running: Promise<SyncOutcome> | null = null;
+  let snapshot: readonly QueuedEntry[] = [];
+  const listeners = new Set<() => void>();
+
+  const publish = () => {
+    snapshot = order.map((id) => byId.get(id)).filter((e): e is QueuedEntry => e !== undefined);
+    listeners.forEach((l) => l());
+  };
+
+  const writeIndex = () => deps.store.set(INDEX_KEY, JSON.stringify(order));
+  const writeEntry = (entry: QueuedEntry) => deps.store.set(entryKey(entry.id), JSON.stringify(entry));
+
+  /** Read what the last run of the app left on the phone. Idempotent; every other call waits for it. */
+  function load(): Promise<void> {
+    loaded ??= (async () => {
+      let ids: string[] = [];
+      try {
+        const raw = await deps.store.get(INDEX_KEY);
+        ids = raw ? (JSON.parse(raw) as string[]) : [];
+      } catch {
+        ids = [];
+      }
+      for (const id of ids) {
+        try {
+          const raw = await deps.store.get(entryKey(id));
+          if (!raw) continue;
+          const entry = JSON.parse(raw) as QueuedEntry;
+          if (!byId.has(entry.id)) {
+            byId.set(entry.id, entry);
+            order.push(entry.id);
+          }
+        } catch {
+          // An unreadable entry is skipped here; its key stays in the store untouched.
+        }
+      }
+      publish();
+    })();
+    return loaded;
+  }
+
+  async function enqueue(input: NewEntry): Promise<QueuedEntry> {
+    await load();
+    const entry: QueuedEntry = {
+      id: input.id ?? mint(),
+      ownerId: input.ownerId,
+      kind: input.kind,
+      scope: input.scope,
+      label: input.label,
+      text: input.text,
+      payload: input.payload,
+      clientCreatedAt: new Date(now()).toISOString(),
+      addendumToId: input.addendumToId ?? null,
+      status: "pending",
+      attempts: 0,
+      nextAttemptAt: 0,
+      failure: null,
+    };
+    // The entry is written to the keychain before anything else happens: a crash after this line loses nothing.
+    await writeEntry(entry);
+    byId.set(entry.id, entry);
+    order = [...order, entry.id];
+    await writeIndex();
+    publish();
+    return entry;
+  }
+
+  async function remove(id: string): Promise<void> {
+    await load();
+    if (!byId.has(id)) return;
+    byId.delete(id);
+    order = order.filter((x) => x !== id);
+    await writeIndex();
+    await deps.store.remove(entryKey(id));
+    publish();
+  }
+
+  async function update(entry: QueuedEntry): Promise<void> {
+    byId.set(entry.id, entry);
+    await writeEntry(entry);
+    publish();
+  }
+
+  async function run(ownerId: string, force: boolean): Promise<SyncOutcome> {
+    await load();
+    const outcome: SyncOutcome = { sent: 0, failed: 0, waiting: 0 };
+    const scopes = new Map<string, QueuedEntry[]>();
+    for (const entry of snapshot) {
+      if (entry.ownerId !== ownerId || entry.status !== "pending") continue;
+      scopes.set(entry.scope, [...(scopes.get(entry.scope) ?? []), entry]);
+    }
+    for (const entries of scopes.values()) {
+      // One scope is sent in the order it was saved. A transient failure stops the scope (the later ones must not overtake);
+      // a permanent one is set aside, because it says nothing about the entries after it.
+      for (const queued of entries) {
+        const entry = byId.get(queued.id);
+        if (!entry || entry.status !== "pending") continue;
+        if (!force && entry.nextAttemptAt > now()) {
+          outcome.waiting += 1;
+          break;
+        }
+        try {
+          await deps.send(entry);
+        } catch (error) {
+          const verdict = classifyFailure(error);
+          if (verdict.kind === "permanent") {
+            await update({ ...entry, status: "failed", attempts: entry.attempts + 1, failure: { code: verdict.code, message: verdict.message } });
+            outcome.failed += 1;
+            continue;
+          }
+          const attempts = entry.attempts + 1;
+          await update({ ...entry, attempts, nextAttemptAt: now() + backoff(attempts) });
+          outcome.waiting += 1;
+          break;
+        }
+        await remove(entry.id);
+        outcome.sent += 1;
+        deps.onSynced?.(entry);
+      }
+    }
+    return outcome;
+  }
+
+  /**
+   * Send what is due for this user, in order per scope. One run at a time: a second call while one is running waits for it and
+   * returns its outcome (the server's idempotency would make a double send harmless, but there is no reason to risk it).
+   * `force` ignores the backoff clock ("Sync now", app foregrounded).
+   */
+  function sync(ownerId: string, options: { force?: boolean } = {}): Promise<SyncOutcome> {
+    if (running) return running;
+    running = run(ownerId, options.force === true).finally(() => {
+      running = null;
+    });
+    return running;
+  }
+
+  /** Put a failed entry back in the queue (the caregiver chose to try again). */
+  async function retry(id: string): Promise<void> {
+    await load();
+    const entry = byId.get(id);
+    if (!entry || entry.status !== "failed") return;
+    await update({ ...entry, status: "pending", failure: null, nextAttemptAt: 0 });
+  }
+
+  /** Earliest time a pending entry of this user becomes due, or null. */
+  function nextDueAt(ownerId: string): number | null {
+    const times = snapshot.filter((e) => e.ownerId === ownerId && e.status === "pending").map((e) => e.nextAttemptAt);
+    return times.length ? Math.min(...times) : null;
+  }
+
+  return {
+    load,
+    enqueue,
+    remove,
+    retry,
+    sync,
+    nextDueAt,
+    getSnapshot: () => snapshot,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+export type EntryQueue = ReturnType<typeof createEntryQueue>;

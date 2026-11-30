@@ -3,7 +3,9 @@ import * as SecureStore from "expo-secure-store";
 import React from "react";
 import { Alert } from "react-native";
 
+import { session } from "../src/auth";
 import AINoteTaker from "../src/screens/chat/AINoteTaker";
+import { bookingService } from "../src/services/booking.service";
 import { ApiError, NETWORK_MESSAGE } from "../src/api/errors";
 import { CONSENT_VERSION } from "../src/voiceNotes/consentCopy";
 import { FAKE_SUMMARY, FAKE_TRANSCRIPT, FakeVoiceNoteService } from "../src/voiceNotes/fakeService";
@@ -11,6 +13,7 @@ import { FAILURE_MESSAGES, REQUEST_MESSAGES } from "../src/voiceNotes/messages";
 import { forgetAllLocalRecordings } from "../src/voiceNotes/localAudio";
 import { setVoiceNoteServiceForTests } from "../src/voiceNotes/service";
 import { renderWithClient, routeProps } from "../test-utils/carePlanHarness";
+import { fakeAccessToken, resetOfflineQueue } from "../test-utils/offlineHarness";
 
 const mockNavigate = jest.fn();
 const mockNav = { navigation: { navigate: mockNavigate, goBack: jest.fn() } };
@@ -25,11 +28,9 @@ jest.mock("expo-file-system", () => ({
   File: jest.fn().mockImplementation((uri: string) => ({ delete: () => mockDeleteFile(uri) })),
 }));
 
-const mockCreateNote = jest.fn();
 jest.mock("../src/hooks/queries", () => ({
   useBooking: () => ({ data: undefined }),
   useNotes: () => ({ data: [] }),
-  useCreateNote: () => ({ mutate: mockCreateNote, isPending: false }),
 }));
 
 const RECORDING_URI = "file:///cache/visit-note.m4a";
@@ -83,7 +84,6 @@ beforeEach(() => {
   mockMode = "fake";
   mockUri = RECORDING_URI;
   mockNavigate.mockReset();
-  mockCreateNote.mockReset();
   mockDeleteFile.mockReset();
   mockPermission.mockReset().mockResolvedValue({ granted: true });
   service = new FakeVoiceNoteService({ processingMs: 5000 });
@@ -344,14 +344,20 @@ describe("coming back to a visit", () => {
 });
 
 describe("the typed note path", () => {
-  it("still saves a typed note with a title in fake mode", async () => {
+  it("still saves a typed note with a title in fake mode (through the offline queue, with its idempotency key)", async () => {
+    await session.signIn({ accessToken: fakeAccessToken(), refreshToken: "refresh" });
+    const createNote = jest.spyOn(bookingService, "createNote").mockResolvedValue({} as never);
     await render();
     // Let the consent lookup finish first: a state update landing in the middle of an act() scope is what warns.
     await waitFor(() => expect(screen.getByTestId("consent-card")).toBeTruthy());
     await fireEvent.changeText(screen.getByPlaceholderText("Note title"), "Evening check");
     await fireEvent.changeText(screen.getByPlaceholderText("Write your note here"), "Ate well, no pain.");
     await fireEvent.press(screen.getByText("Save Note"));
-    expect(mockCreateNote).toHaveBeenCalledWith({ title: "Evening check", content: "Ate well, no pain." }, expect.any(Object));
+    await waitFor(() =>
+      expect(createNote).toHaveBeenCalledWith(bookingId, "Evening check", "Ate well, no pain.", expect.objectContaining({ clientEntryId: expect.any(String) })),
+    );
     expect(sent()).toEqual([]); // the typed path never touches the voice note service
+    await resetOfflineQueue();
+    await session.signOut();
   });
 });

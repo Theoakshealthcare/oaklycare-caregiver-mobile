@@ -91,10 +91,13 @@ const Input: React.FC<InputProps> = ({
           ]}
           placeholderTextColor={theme.colors.textLight}
           onFocus={handleFocus}
-          onBlur={handleBlur}
           secureTextEntry={secureTextEntry && !isPasswordVisible}
           maxFontSizeMultiplier={MAX_FONT_SCALE}
           {...rest}
+          onBlur={(event) => {
+            handleBlur();
+            rest.onBlur?.(event); // a caller's blur handler (a draft flush) runs after the focus style is cleared
+          }}
         />
 
         {secureTextEntry && (

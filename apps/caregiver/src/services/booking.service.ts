@@ -2,6 +2,7 @@ import type { Schemas } from "@oakly/api-client";
 
 import { api } from "@/src/api/client";
 import { unwrap } from "@/src/api/unwrap";
+import { entryFields, type EntryMeta } from "@/src/services/carePlans.service";
 import { seriesOfferOf, visitDayOf, type SeriesOffer, type VisitDayInfo } from "@/src/visit/seriesModel";
 
 export type Booking = Schemas["BookingResponse"];
@@ -160,11 +161,12 @@ export const bookingService = {
     return unwrap(api.GET("/api/v1/booking/notes/{booking_id}", { params: { path: { booking_id: bookingId } } }));
   },
 
-  createNote(bookingId: string, title: string, content: string) {
+  /** `entry` is set by the offline queue: the idempotency key, the phone's clock and the note this one continues. */
+  createNote(bookingId: string, title: string, content: string, entry?: EntryMeta) {
     return unwrap(
       api.POST("/api/v1/booking/notes/{booking_id}/create", {
         params: { path: { booking_id: bookingId } },
-        body: { title, content },
+        body: { title, content, ...entryFields(entry) },
       }),
     );
   },
