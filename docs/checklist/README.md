@@ -379,3 +379,12 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [x] `packages/api-client` regenerated from backend `oakly/feature/booking-reschedule-fixes` (#89); **re-run `pnpm api:sync` from `develop` once #89 has merged** (the schema also moved for FallGuard v2, see the SOP)
 - [ ] **Not seen on a simulator or phone**: the calendar sheet, the dialogs and the push taps are covered by Jest only. A real device is needed for push delivery and the visual pass
 - [ ] Admin console has no form for the three reschedule settings (`reschedule_free_hours`, `reschedule_max_free`, `reschedule_max_days_ahead`); the backend `GET/PATCH /admin/booking-policy` carries them
+
+## Patient booking form: owner's phone-test feedback (2026-11-29)
+- [x] "What Assistance Do You Need?" multi-select (chips, count, checkable rows, Done); "Common Conditions" multi-select with exclusive "None"; "Other" keeps its typed answer; sent joined with ", " (branch `feature/patient-booking-form`, [SOP](../sop/2026-11-29-patient-booking-form-feedback.md); Jest, tsc, lint)
+- [x] Summary: one "Booking fee" (service + platform fee) and "Total" replace "Estimated Cost" / "Service fee" / "Platform fee" (presentation only, backend pricing untouched); notes placeholder "Any note the care provider should note?"
+- [x] "Live-in" at the end of Duration (server-configured length, default 24 h, price derived by the backend; needs backend PR #91 `feature/live-in-duration`; Jest only)
+- [ ] **Visual pass pending** (simulator not run for this change); not seen on Android or a phone
+- [ ] Owner decisions: the real Live-in answer (length per day, day or week price, caregiver payout) and which services beyond Nurse to offer; see the SOP's follow-ups and the session notes
+- [ ] Remaining "Platform fee" wording to decide: WhatsApp quote copy, admin booking detail
+
