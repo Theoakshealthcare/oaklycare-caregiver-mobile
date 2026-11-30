@@ -46,6 +46,7 @@ const vital = (over: Partial<PatientVital>): PatientVital => ({
   patient_id: PATIENT,
   recorded_by_user_id: "user-1",
   created_at: "2026-10-27T11:00:00",
+  superseded: false,
   vital_type: "heart_rate",
   value: "84",
   unit: "bpm",

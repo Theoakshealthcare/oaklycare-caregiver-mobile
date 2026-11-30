@@ -14,6 +14,7 @@ import type {
   GoalFrequency,
   GoalWriteResult,
   MedicationFrequency,
+  MedicationPatch,
   MedicationWriteResult,
   NewGoal,
   NewMedication,
@@ -556,7 +557,11 @@ export const needsClockOutPrompt = (visit: { plan?: { status: string } | null } 
  * and a test fails if it drifts from the committed spec (`packages/api-client/openapi.json`). Do not paraphrase it.
  */
 export const MEDICATION_NOTICE =
-  "This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.";
+  "This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.";
+
+/** A caregiver who is not a nurse records medicines in liaison with the Clinical/Nursing Supervisor (clinical lead, 7 Nov pack). */
+export const SUPERVISOR_CONFIRM_LABEL = "I have spoken to the Clinical/Nursing Supervisor about this medicine.";
+export const SUPERVISOR_REQUIRED_HINT = "Medicines are recorded in liaison with the Clinical/Nursing Supervisor. Tick the box to confirm you have spoken to them.";
 
 export const MEDICATION_FREQUENCIES: { value: MedicationFrequency; label: string }[] = [
   { value: "once_daily", label: "Once daily" },
@@ -668,6 +673,46 @@ export function buildMedicationBody(draft: MedicationDraft): NewMedication {
     ...(text(draft.startDate) ? { start_date: text(draft.startDate) } : {}),
     ...(text(draft.endDate) ? { end_date: text(draft.endDate) } : {}),
   };
+}
+
+/** The form's starting point when editing: what the server holds, as the draft's strings ("" = not set). */
+export const draftFromMedication = (m: CarePlanMedication): MedicationDraft => ({
+  name: m.name,
+  strength: m.strength ?? "",
+  doseAmount: m.dose_amount ?? "",
+  doseUnit: m.dose_unit ?? "",
+  route: m.route ?? "",
+  reason: m.reason ?? "",
+  prescribedBy: m.prescribed_by ?? "",
+  note: m.note ?? "",
+  frequency: m.frequency,
+  times: m.times_of_day.join(", "),
+  startDate: m.start_date,
+  endDate: m.end_date ?? "",
+});
+
+/**
+ * Only what changed is sent. A text emptied in the form is sent as `null` (the server clears it); `name`, `frequency`, `times`
+ * and the start date can never be cleared, so a blank start date keeps the one on file. An empty result means nothing changed.
+ */
+export function buildMedicationPatch(original: CarePlanMedication, draft: MedicationDraft): MedicationPatch {
+  const next = buildMedicationBody(draft);
+  const patch: MedicationPatch = {};
+  const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const texts = ["name", "strength", "dose_amount", "dose_unit", "route", "reason", "prescribed_by", "note", "end_date"] as const;
+  for (const key of texts) {
+    const now = (next as Record<string, unknown>)[key] ?? null;
+    if (key === "name") {
+      if (!same(now, original.name)) patch.name = next.name;
+    } else if (!same(now, original[key])) {
+      (patch as Record<string, unknown>)[key] = now;
+    }
+  }
+  if (draft.frequency !== original.frequency) patch.frequency = draft.frequency;
+  const times = next.times_of_day ?? [];
+  if (!same(times, [...original.times_of_day].sort())) patch.times_of_day = times;
+  if (next.start_date && next.start_date !== original.start_date) patch.start_date = next.start_date;
+  return patch;
 }
 
 /** Active medicines first, then the stopped ones (history), each in the order the server sent them. */

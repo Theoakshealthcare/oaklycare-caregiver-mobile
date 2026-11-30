@@ -41,6 +41,7 @@ export type NewTask = Schemas["TaskIn"];
 export type CarePlanMedication = Schemas["MedicationOut"];
 export type MedicationWriteResult = Schemas["MedicationWriteResult"];
 export type NewMedication = Schemas["MedicationCreate"];
+export type MedicationPatch = Omit<Schemas["MedicationPatch"], "expected_version" | "supervisor_confirmed">;
 export type MedicationFrequency = NewMedication["frequency"];
 
 export type PlanListStatus = "active" | "completed";
@@ -157,6 +158,23 @@ export const carePlansService = {
       api.POST("/api/v1/caregiver/care-plans/{plan_id}/medications", {
         params: { path: { plan_id: planId } },
         body: medication,
+      }),
+    );
+  },
+
+  /**
+   * Edit a medicine (any caregiver with a live visit; a non-nurse sends `supervisor_confirmed: true`). Only the fields sent
+   * change; a text sent as `null` is cleared. Needs the plan's current version. Stopped medicines cannot be edited.
+   */
+  patchMedication(medicationId: string, expectedVersion: number, changes: MedicationPatch, supervisorConfirmed?: boolean) {
+    return unwrap(
+      api.PATCH("/api/v1/caregiver/care-plan-medications/{medication_id}", {
+        params: { path: { medication_id: medicationId } },
+        body: {
+          expected_version: expectedVersion,
+          ...changes,
+          ...(supervisorConfirmed ? { supervisor_confirmed: true } : {}),
+        },
       }),
     );
   },

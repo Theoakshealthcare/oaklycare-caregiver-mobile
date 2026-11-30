@@ -204,7 +204,7 @@ describe("Notes and observations", () => {
 
   it("shows no box before the visit has started, with the reason, but still lists the notes", async () => {
     jest.spyOn(carePlansService, "listNotes").mockResolvedValue(notePage([note()]));
-    await renderNotes("observation", plan({ capabilities: { can_edit_plan: false, can_edit_medications: false, can_tick_tasks: false, can_add_observation: false } }));
+    await renderNotes("observation", plan({ capabilities: { can_edit_plan: false, can_edit_medications: false, can_stop_medications: false, medication_supervisor_required: false, can_tick_tasks: false, can_add_observation: false } }));
     expect(await screen.findByText("Placeholder observation: ate well.")).toBeTruthy();
     expect(screen.queryByTestId("note-input-observation")).toBeNull();
     expect(screen.getByTestId("notes-observation-hint")).toHaveTextContent("Available during an active visit.");

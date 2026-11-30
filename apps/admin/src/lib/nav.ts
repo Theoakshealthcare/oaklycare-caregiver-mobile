@@ -49,6 +49,7 @@ export const NAV: NavGroup[] = [
   {
     label: "Clinical",
     items: [
+      { label: "Care plans", href: "/clinical/care-plans", anyOf: ["careplans.read"], available: true },
       { label: "Caregiver documentation", href: "/clinical/documentation", anyOf: ["careplans.read"], available: true },
     ],
   },

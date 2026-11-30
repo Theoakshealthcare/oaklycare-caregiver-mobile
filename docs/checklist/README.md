@@ -188,11 +188,17 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
   - [ ] Edit / remove a task (nurse); native time picker; device pass
 - [x] M3 Medications: list, Add Medication form and success page, the "not clinical advice" notice (2026-10-29, branch `feat/caregiver-care-plans-meds`, see docs/sop/2026-10-29-caregiver-care-plans-medications.md; Jest only, **not device-verified**)
   - [x] "Medication schedules" section on Care Plan Details, never collapsed so the notice is always on screen; active first, stopped greyed under "Stopped"
-  - [x] Add Medication (nurses only, from `can_edit_plan`): name, strength, dose, route, reason, prescriber, how often, times, dates, notes; checked before sending; success page
+  - [x] Add Medication (originally nurses only; widened 2026-11-29, see M3b): name, strength, dose, route, reason, prescriber, how often, times, dates, notes; checked before sending; success page
   - [x] Record only: no reminders, no "given" ticks, no due or overdue, nothing calculated from a time (design D4)
   - [x] A test pins the notice to the wording in the committed OpenAPI spec
-  - [ ] Edit and stop a medication (backend routes exist; not drawn in the design); native date and time pickers; device pass
+  - [ ] Stop a medication in the app (nurse only; backend route exists; not drawn in the design); native date and time pickers; device pass
   - [ ] Clinician sign-off of the notice wording (go-live gate; one string, `MEDICATION_NOTICE`)
+- [x] M3b Medication changes, clinician pack s2 (2026-11-29, branch `feature/medication-changes-app`, see docs/sop/2026-11-29-medication-changes-apps.md; Jest and vitest only, **visual pass pending**)
+  - [x] Notice gains the closing sentence "For a question about a medicine, call the family doctor or the designated doctor." (one string; pinned to the OpenAPI spec by a test)
+  - [x] Any caregiver with a live visit adds and edits medicines (`capabilities.can_edit_medications`, not `can_edit_plan`); a non-nurse ticks "I have spoken to the Clinical/Nursing Supervisor" (`medication_supervisor_required`) and the app sends `supervisor_confirmed: true`
+  - [x] Edit Medication: prefilled form, only changed fields sent (cleared text as `null`), "Medication Schedule updated" page
+  - [x] Admin console Clinical > Care plans: list, plan page with the notice, active and stopped medicines, change history (who, when, before/after) and the AI check panel (shows "switched off" by default); read only, `careplans.read`
+  - [ ] Visual pass of the new screens on a device (no simulator was used)
 - [ ] Clinical sign-off of seeded templates and copy (go-live gate)
 
 ## Caregiver reset password by code (2026-11-07)
