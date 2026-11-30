@@ -41,14 +41,18 @@ Leave caregiver, nutritionist, physiotherapist and doctor **switched off** until
 |---|---|
 | `apps/admin/src/lib/prices.ts` (new) | types, permission constants, API calls, the form draft, validation, request body, price-per-hour, old/new rows, error mapping |
 | `apps/admin/src/app/(console)/money/prices/page.tsx`, `prices.tsx` (new) | the route (guarded by `RequirePermission`) and the page |
+| `apps/admin/src/app/api/v1/[...path]/route.ts`, `app/api/auth/bff.test.ts` | the console proxy now forwards `booking-settings` (see "Proxy allowlist" below) + 2 tests |
 | `apps/admin/src/lib/nav.ts` | Money > Prices (`bookings.read`); the unbuilt Content > Pricing stub removed |
 | `apps/admin/src/test/price-fixtures.ts` (new) | fixtures copied from the backend captures 146/149 (versions), 913 (catalogue), 903 (no price), 147 (superseded) |
 | `apps/admin/src/lib/prices.test.ts`, `money/prices/prices.test.tsx` (new) | tests |
 
+## Proxy allowlist (found only by the real run)
+The console never calls the backend directly: `/api/v1/*` goes through a same-origin proxy that forwards only `admin/` and `caregiver/documents/`. The pricing routes are `/booking-settings/...` (no `admin/` prefix), so the proxy answered every Prices request with its own 404 `{"detail":"Not found"}`, and the page would have been empty on every environment. Unit tests that stub `fetch` cannot see this. Fix: `booking-settings/` is added to the allowlist, and the bare collection `booking-settings` is allowed and forwarded **with the trailing slash** (Next strips the slash from the browser's request, the proxy never follows redirects, and the backend route is the slash form, so FastAPI's 307 would otherwise reach the browser). Look-alike names (`booking-settingsx`) stay refused; tests pin both. The backend still enforces `bookings.read` / `pricing.write` on every route.
+
 ## Verification
 - `pnpm exec tsc --noEmit` and `pnpm exec eslint .` in `apps/admin`: clean. Vitest on the touched files only (`lib/prices.test.ts`, `money/prices/prices.test.tsx`, `components/side-nav.test.tsx`): 56 pass. CI runs the full suite and `next build`.
 - Tests cover: every validation rule and its boundary; the request bodies (including the placeholder multipliers and blank = omitted); the confirm dialog (old and new numbers, reason required, Cancel sends nothing, POST for the first version, PUT on the latest id); permission gating (read-only with `bookings.read`, no request and a "no access" notice without it, nav item shown or hidden); the error mapping from the real captured shapes (403, 409 both kinds, 422 array and `service_has_no_price`, 404, 401); the enable switch (refused with the server's message, success sends the whole row, switching off needs a reason).
-- Real-app run: see the section at the end of this file.
+- Real-app run (below). `bff.test.ts` (46 tests) also passes.
 
 ## Operate / roll back
 Pure front end: revert the PR. No migration, no config, no backend deploy. The page needs a deployed backend that already has the catalogue and booking-settings routes (it does).
@@ -57,3 +61,16 @@ Pure front end: revert the PR. No migration, no config, no backend deploy. The p
 - A `pricing.read` permission (backend change) if a role should read prices without `bookings.read`.
 - An admin-visible author and reason on each history row (needs the audit log joined, or a backend field).
 - Catalogue fields other than `enabled` (display name, durations, mode) are not editable here.
+
+## Real-app run (2026-11-30, local scratch stack)
+Backend from the sibling checkout (`oakly/develop` `c1bc24b`, migrations to head) on a **throwaway Postgres container**, `scripts/create_super_admin` with a generated test password, the console on `next dev`, signed in through the real login and MFA enrolment in a browser. Nothing touched staging or any shared database; the container and both servers were stopped and removed afterwards. No credential or TOTP secret is in the repo.
+
+| Step | Result (screenshots in `docs/captures/admin-prices/`) |
+|---|---|
+| Open `/money/prices` on an empty database | Page loads; no version yet; nurse switch on but "Not priced / Not bookable" (same as backend capture 900) |
+| Publish the first version with the placeholder multipliers (base fee 5,000 and 10 % are **scratch-only values**) | Confirm dialog shows `—` to the new numbers and price per hour for each service (`02`); `POST /booking-settings/` succeeds; page shows the new version and the "prices are live" notice (`01`) |
+| Clear the caregiver multiplier and publish again | `PUT /booking-settings/{id}` on the latest id succeeds; history lists both versions, newest "Current" (`04`) |
+| Switch the unpriced caregiver on | The backend's real `422 service_has_no_price` sentence appears in the dialog; the switch stays off (`03`) |
+| Switch the priced doctor on | `PUT /admin/service-catalog/doctor` succeeds; the row turns "Bookable" (`04`) |
+
+**Not exercised live:** the 409 "newer version" path, a 403 for an admin without `pricing.write`, and read-only rendering for a non-Super-Admin role (covered by Vitest from the captured error shapes only); the surge toggle; production or staging builds (`next build`, CI runs it).

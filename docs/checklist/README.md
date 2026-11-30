@@ -8,7 +8,7 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [x] Shows each service's enabled / priced / bookable status and an enable switch (existing `PUT /admin/service-catalog/{type}`; `service_has_no_price` shown verbatim); read-only version history
 - [x] Validation mirrors the backend; the three real error shapes are mapped; read-only for `bookings.read` (there is no `pricing.read`); no backend change, RBAC matrix test unchanged; Vitest, typecheck and lint clean
 - [ ] **Owner enters the prices after deploy** (suggested placeholder multipliers in the SOP: caregiver 0.6, nutritionist 1.5, physiotherapist 2.0, doctor 3.0, nurse 1.0; services stay switched off until the owner switches them on); nothing was set on any environment
-- [ ] Real-app run and screenshot (see the SOP's last section for what was and was not exercised)
+- [x] Real-app run against a scratch backend (first POST, PUT, enable refused and accepted); it found the console proxy was blocking `booking-settings` and that is fixed in this branch; screenshots in `docs/captures/admin-prices/`; 409, 403 and non-Super-Admin read-only not exercised live
 
 ## Caregiver app: append-only care notes, draft autosave, offline queue (2026-11-30, branch `feature/care-notes-append-only-offline`)
 - [x] Saved care entries are final in the app: no edit or delete anywhere; "Add a follow-up" links a new entry to the earlier one; date and time on every saved entry ([SOP](../sop/2026-11-30-caregiver-care-notes-append-only-offline.md))
