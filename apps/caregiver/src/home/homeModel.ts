@@ -103,6 +103,8 @@ export interface HomeView {
   walletBalance: string;
   /** Server-computed (the nurse skill is not in any response); shows the Care plans card. */
   canAuthorCarePlans: boolean;
+  /** The roles an admin has confirmed ("Nurse", "Physiotherapist"...), for the role label; empty until approved. */
+  roleLabels: string[];
 }
 
 export function mapHome(home: Home, now: number): HomeView {
@@ -116,5 +118,6 @@ export function mapHome(home: Home, now: number): HomeView {
     offers: home.open_offers.map(homeOfferToOffer),
     walletBalance: formatNaira(home.wallet_balance_naira),
     canAuthorCarePlans: home.can_author_care_plans === true,
+    roleLabels: (home.roles ?? []).map((r) => r.label),
   };
 }

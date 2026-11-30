@@ -78,10 +78,28 @@ export function parseVerificationStatus(raw: unknown): VerificationStatus {
   };
 }
 
+function roleOption(value: string, label: string, extra: Partial<RoleOption> = {}): RoleOption {
+  return {
+    value,
+    label,
+    licenceRequired: false,
+    licenceLabel: null,
+    issuingBodyLabel: "Issuing body",
+    referenceNumberLabel: "Licence number",
+    ...extra,
+  };
+}
+
 /** One "I apply as" choice: `value` is what step 2 sends, `label` is what the caregiver reads. */
 export interface RoleOption {
   value: string;
   label: string;
+  /** What this role must show to be approved. The wording is the owner's (generic; no regulator is named). */
+  licenceRequired: boolean;
+  /** e.g. "Physiotherapy practising licence"; null from an older backend. */
+  licenceLabel: string | null;
+  issuingBodyLabel: string;
+  referenceNumberLabel: string;
 }
 
 /** GET /caregiver/form-options (typed loosely on purpose; shape from the backend guide, capture 013). */
@@ -95,11 +113,11 @@ export interface FormOptions {
 
 /** Used only if the server sends no `roles` (an older backend): the same five values and labels the backend sends. */
 export const FALLBACK_ROLES: RoleOption[] = [
-  { value: "nurse", label: "Nurse" },
-  { value: "doctor", label: "Doctor" },
-  { value: "physiotherapist", label: "Physiotherapist" },
-  { value: "caregiver", label: "Caregiver" },
-  { value: "nutritionist", label: "Nutritionist" },
+  roleOption("nurse", "Nurse"),
+  roleOption("doctor", "Doctor"),
+  roleOption("physiotherapist", "Physiotherapist"),
+  roleOption("caregiver", "Caregiver"),
+  roleOption("nutritionist", "Nutritionist / Dietitian"),
 ];
 
 function stringList(value: unknown): string[] {
@@ -111,8 +129,18 @@ function roleList(value: unknown): RoleOption[] {
   const roles: RoleOption[] = [];
   for (const item of value) {
     if (!item || typeof item !== "object") continue;
-    const { value: v, label } = item as { value?: unknown; label?: unknown };
-    if (typeof v === "string" && typeof label === "string") roles.push({ value: v, label });
+    const raw = item as Record<string, unknown>;
+    const { value: v, label } = raw;
+    if (typeof v === "string" && typeof label === "string") {
+      roles.push(
+        roleOption(v, label, {
+          licenceRequired: raw.licence_required === true,
+          licenceLabel: asString(raw.licence_label),
+          ...(typeof raw.issuing_body_label === "string" ? { issuingBodyLabel: raw.issuing_body_label } : {}),
+          ...(typeof raw.reference_number_label === "string" ? { referenceNumberLabel: raw.reference_number_label } : {}),
+        }),
+      );
+    }
   }
   return roles;
 }
@@ -159,12 +187,20 @@ export const caregiverService = {
    * `{ uri, name, type }` for a file. Content-Type is deliberately NOT set: fetch adds
    * `multipart/form-data` with the boundary (a hand-written header would omit it).
    */
-  async uploadDocument(file: PickedFile, documentType: string) {
+  async uploadDocument(file: PickedFile, documentType: string, about: DocumentAbout = {}) {
     const result = await unwrap(
-      api.uploadMultipart<DocumentUploadResponse>("/api/v1/caregiver/documents/upload", buildDocumentForm(file, documentType)),
+      api.uploadMultipart<DocumentUploadResponse>(
+        "/api/v1/caregiver/documents/upload",
+        buildDocumentForm(file, documentType, about),
+      ),
     );
     markProfileEdited();
     return result;
+  },
+
+  /** The caregiver's own uploads and, per role they apply as, the licence asked for and where it stands. */
+  getMyDocuments() {
+    return unwrap(api.GET("/api/v1/caregiver/documents"));
   },
 
   /** Submits consent, which moves `incomplete` and `changes_requested` to `under_review`. */
@@ -187,9 +223,19 @@ export const ALL_CONSENTS: CaregiverConsent = {
   background_check_consent: true,
 };
 
-export function buildDocumentForm(file: PickedFile, documentType: string): FormData {
+/** What a licence upload says about itself: the role it is for, who issued it and its number (all optional, as typed). */
+export interface DocumentAbout {
+  serviceType?: string;
+  issuingBody?: string;
+  referenceNumber?: string;
+}
+
+export function buildDocumentForm(file: PickedFile, documentType: string, about: DocumentAbout = {}): FormData {
   const form = new FormData();
   form.append("document_type", documentType);
+  if (about.serviceType) form.append("service_type", about.serviceType);
+  if (about.issuingBody?.trim()) form.append("issuing_body", about.issuingBody.trim());
+  if (about.referenceNumber?.trim()) form.append("reference_number", about.referenceNumber.trim());
   appendPickedFile(form, "file", { uri: file.uri, name: file.name, type: file.mimeType ?? "application/octet-stream" });
   return form;
 }

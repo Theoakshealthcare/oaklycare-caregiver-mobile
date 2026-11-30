@@ -670,7 +670,7 @@
           "caregiver"
         ],
         "summary": "Upload Document",
-        "description": "Upload caregiver document (license, certification, etc.)",
+        "description": "Upload caregiver document (license, certification, etc.). A licence should say which role it is for.",
         "operationId": "upload_document_api_v1_caregiver_documents_upload_post",
         "requestBody": {
           "content": {
@@ -699,6 +699,33 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/caregiver/documents": {
+      "get": {
+        "tags": [
+          "caregiver"
+        ],
+        "summary": "List My Documents",
+        "description": "The caregiver's own uploads (with the reviewer's decision) and, per role they apply as, the licence asked for.",
+        "operationId": "list_my_documents_api_v1_caregiver_documents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDocumentsOut"
                 }
               }
             }
@@ -840,7 +867,7 @@
           "caregiver"
         ],
         "summary": "Get Form Options",
-        "description": "Get form options for dropdowns (specializations, service areas, etc.)",
+        "description": "Get form options for dropdowns (specializations, service areas, etc.). Each role says what licence it asks for.",
         "operationId": "get_form_options_api_v1_caregiver_form_options_get",
         "responses": {
           "200": {
@@ -905,6 +932,9 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "description": "The caregiver's active attempt, returned again."
+          },
           "201": {
             "description": "Successful Response",
             "content": {
@@ -915,17 +945,11 @@
               }
             }
           },
-          "200": {
-            "description": "The caregiver's active attempt, returned again."
-          },
           "404": {
             "description": "No caregiver profile, or (client-event) no such attempt of yours: VERIFICATION_NOT_FOUND."
           },
           "409": {
             "description": "ALREADY_VERIFIED, UNDER_REVIEW, IDENTITY_REJECTED, PROFILE_INCOMPLETE, POLICY_VERSION_MISMATCH, ATTEMPTS_EXHAUSTED or PROVIDER_AVAILABLE."
-          },
-          "503": {
-            "description": "PROVIDER_UNAVAILABLE: Dojah is flagged down or the widget is not configured."
           },
           "422": {
             "description": "Validation Error",
@@ -936,6 +960,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "PROVIDER_UNAVAILABLE: Dojah is flagged down or the widget is not configured."
           }
         },
         "security": [
@@ -1857,11 +1884,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "409": {
             "description": "`care_plan_exists` (body has `plan_id`) or `client_not_identified`."
@@ -1968,11 +1995,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "409": {
             "description": "`version_conflict` (body has the current `plan`) or `plan_not_editable`."
@@ -2036,11 +2063,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "422": {
             "description": "Validation Error",
@@ -2101,11 +2128,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "422": {
             "description": "Validation Error",
@@ -2164,11 +2191,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "422": {
             "description": "Validation Error",
@@ -2229,11 +2256,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "422": {
             "description": "Validation Error",
@@ -2363,11 +2390,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "422": {
             "description": "Validation Error",
@@ -2426,11 +2453,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "422": {
             "description": "Validation Error",
@@ -2677,6 +2704,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "This `client_entry_id` was already saved: the stored note, nothing new."
+          },
           "201": {
             "description": "Successful Response",
             "content": {
@@ -2689,9 +2719,6 @@
           },
           "404": {
             "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
-          "200": {
-            "description": "This `client_entry_id` was already saved: the stored note, nothing new."
           },
           "409": {
             "description": "`visit_not_in_progress`, `plan_not_editable` or `client_entry_id_reused`."
@@ -2916,11 +2943,11 @@
               }
             }
           },
-          "404": {
-            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
-          },
           "403": {
             "description": "`not_a_nurse`: the caregiver has no nurse skill."
+          },
+          "404": {
+            "description": "No access of any kind (not your booking, not live, no such plan or client). One answer for all of these."
           },
           "409": {
             "description": "`version_conflict` (body has the current `plan`) or `plan_not_editable`."
@@ -3036,6 +3063,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "This `client_entry_id` was already saved: the stored entry, nothing new written."
+          },
           "201": {
             "description": "Successful Response",
             "content": {
@@ -3045,9 +3075,6 @@
                 }
               }
             }
-          },
-          "200": {
-            "description": "This `client_entry_id` was already saved: the stored entry, nothing new written."
           },
           "404": {
             "description": "`not_found`: not your visit, or the 24-hour reading window is over."
@@ -3097,6 +3124,9 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "The note already existed for this `client_request_id`."
+          },
           "201": {
             "description": "Successful Response",
             "content": {
@@ -3106,9 +3136,6 @@
                 }
               }
             }
-          },
-          "200": {
-            "description": "The note already existed for this `client_request_id`."
           },
           "404": {
             "description": "`not_found`: one answer for no access of any kind.",
@@ -3130,6 +3157,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
             "content": {
@@ -3146,16 +3183,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3217,6 +3244,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
             "content": {
@@ -3233,16 +3270,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3296,26 +3323,6 @@
               }
             }
           },
-          "413": {
-            "description": "`audio_too_large`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "`unsupported_audio_type`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
           "404": {
             "description": "`not_found`: one answer for no access of any kind.",
             "content": {
@@ -3336,6 +3343,36 @@
               }
             }
           },
+          "413": {
+            "description": "`audio_too_large`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceNoteErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_audio_type`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceNoteErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
             "content": {
@@ -3352,16 +3389,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3461,6 +3488,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
             "content": {
@@ -3477,16 +3514,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3538,9 +3565,6 @@
               }
             }
           },
-          "422": {
-            "description": "Text limits."
-          },
           "404": {
             "description": "`not_found`: one answer for no access of any kind.",
             "content": {
@@ -3560,6 +3584,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Text limits."
           },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
@@ -3631,6 +3658,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
             "content": {
@@ -3647,16 +3684,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3720,6 +3747,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`note_limit_reached` or `daily_limit_reached` (with Retry-After).",
             "content": {
@@ -3736,16 +3773,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceNoteErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3878,6 +3905,16 @@
               }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
           "503": {
             "description": "No pricing version exists yet (a new environment). detail.code is booking_settings_not_configured",
             "content": {
@@ -3887,16 +3924,6 @@
                     "code": "booking_settings_not_configured",
                     "message": "Pricing is not available right now. Please try again later."
                   }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3944,6 +3971,9 @@
               }
             }
           },
+          "422": {
+            "description": "detail.code service_unavailable (the service is not on offer: disabled or unpriced) or invalid_duration (the length is not one the service allows; the detail lists the allowed values)"
+          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -3953,9 +3983,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "detail.code service_unavailable (the service is not on offer: disabled or unpriced) or invalid_duration (the length is not one the service allows; the detail lists the allowed values)"
           },
           "503": {
             "description": "No pricing version exists yet. detail.code is booking_settings_not_configured"
@@ -4185,9 +4212,6 @@
           "409": {
             "description": "detail.code is one of booking_in_progress, booking_completed, booking_already_cancelled, booking_closed, terms_changed (detail.terms holds the new terms) or payment_under_review"
           },
-          "503": {
-            "description": "detail.code payment_check_unavailable: Paystack could not be asked; nothing changed, retry"
-          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4197,6 +4221,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "detail.code payment_check_unavailable: Paystack could not be asked; nothing changed, retry"
           }
         }
       }
@@ -4404,9 +4431,6 @@
           "409": {
             "description": "detail.code is one of booking_already_paid, booking_already_cancelled, booking_not_payable, payment_window_expired, payment_link_in_progress (a first request is still running: retry in a moment) or payment_under_review"
           },
-          "503": {
-            "description": "detail.code payment_check_unavailable (Paystack could not be asked whether it was paid) or payment_link_unavailable (Paystack would not start the payment); nothing changed, retry"
-          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -4416,6 +4440,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "detail.code payment_check_unavailable (Paystack could not be asked whether it was paid) or payment_link_unavailable (Paystack would not start the payment); nothing changed, retry"
           }
         }
       }
@@ -4746,7 +4773,7 @@
           "Caregiver Location (Legacy REST)"
         ],
         "summary": "Update caregiver's real-time location (REST - Legacy)",
-        "description": "Update caregiver's current GPS location for real-time tracking and matching. **\u26a0\ufe0f DEPRECATED: Consider using WebSocket endpoint `/ws/caregiver/location` for better scalability and real-time performance.**",
+        "description": "Update caregiver's current GPS location for real-time tracking and matching. **⚠️ DEPRECATED: Consider using WebSocket endpoint `/ws/caregiver/location` for better scalability and real-time performance.**",
         "operationId": "update_caregiver_location_api_v1_booking_caregiver_location_post",
         "requestBody": {
           "content": {
@@ -4834,22 +4861,22 @@
               }
             }
           },
-          "404": {
-            "description": "Booking not found or no tracking data available",
-            "content": {
-              "application/json": {
-                "example": {
-                  "detail": "No tracking data available"
-                }
-              }
-            }
-          },
           "403": {
             "description": "Access denied",
             "content": {
               "application/json": {
                 "example": {
                   "detail": "Access denied"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Booking not found or no tracking data available",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "No tracking data available"
                 }
               }
             }
@@ -7579,6 +7606,56 @@
             }
           },
           {
+            "name": "requested_role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nurse",
+                    "doctor",
+                    "physiotherapist",
+                    "caregiver",
+                    "nutritionist"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only applicants who asked to apply as this role",
+              "title": "Requested Role"
+            },
+            "description": "Only applicants who asked to apply as this role"
+          },
+          {
+            "name": "skill",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nurse",
+                    "doctor",
+                    "physiotherapist",
+                    "caregiver",
+                    "nutritionist"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only caregivers an admin has granted this skill (with profile_status=approved: the approved providers of a specialty)",
+              "title": "Skill"
+            },
+            "description": "Only caregivers an admin has granted this skill (with profile_status=approved: the approved providers of a specialty)"
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -7624,6 +7701,33 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/admin/caregivers/specialties": {
+      "get": {
+        "tags": [
+          "admin-caregivers"
+        ],
+        "summary": "Specialties",
+        "description": "Approved providers per role, how many can be matched now, and applications asking for it.",
+        "operationId": "specialties_api_v1_admin_caregivers_specialties_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialtiesOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/caregivers/documents/{doc_id}/decision": {
@@ -9346,6 +9450,97 @@
           },
           "422": {
             "description": "Invalid body, or detail.code service_has_no_price: set its multiplier in Pricing first"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/provider-roles": {
+      "get": {
+        "tags": [
+          "admin-provider-roles"
+        ],
+        "summary": "List Roles",
+        "operationId": "list_roles_api_v1_admin_provider_roles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderRoleOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Roles Api V1 Admin Provider Roles Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/provider-roles/{service_type}": {
+      "put": {
+        "tags": [
+          "admin-provider-roles"
+        ],
+        "summary": "Update Role",
+        "description": "Replace one role's rule. Idempotent: the same body twice writes one audit row.",
+        "operationId": "update_role_api_v1_admin_provider_roles__service_type__put",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "service_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Service Type"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderRoleWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRoleOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown role"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -13400,8 +13595,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 365.0,
-                "minimum": 1.0
+                "maximum": 365,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -13414,8 +13609,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 90.0,
-                "minimum": 7.0
+                "maximum": 90,
+                "minimum": 7
               },
               {
                 "type": "null"
@@ -14556,6 +14751,14 @@
             "title": "Requested Skills",
             "default": []
           },
+          "licence_checklist": {
+            "items": {
+              "$ref": "#/components/schemas/LicenceChecklistItem"
+            },
+            "type": "array",
+            "title": "Licence Checklist",
+            "default": []
+          },
           "audit_history": {
             "items": {
               "$ref": "#/components/schemas/AuditEntry"
@@ -14640,6 +14843,46 @@
               }
             ],
             "title": "Expires On"
+          },
+          "service_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nurse",
+                  "doctor",
+                  "physiotherapist",
+                  "caregiver",
+                  "nutritionist"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Type"
+          },
+          "issuing_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuing Body"
+          },
+          "reference_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number"
           },
           "uploaded_at": {
             "anyOf": [
@@ -14815,6 +15058,36 @@
           "profile_status": {
             "type": "string",
             "title": "Profile Status"
+          },
+          "requested_skills": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "nurse",
+                "doctor",
+                "physiotherapist",
+                "caregiver",
+                "nutritionist"
+              ]
+            },
+            "type": "array",
+            "title": "Requested Skills",
+            "default": []
+          },
+          "skills": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "nurse",
+                "doctor",
+                "physiotherapist",
+                "caregiver",
+                "nutritionist"
+              ]
+            },
+            "type": "array",
+            "title": "Skills",
+            "default": []
           }
         },
         "type": "object",
@@ -15726,6 +15999,44 @@
           "document_type": {
             "type": "string",
             "title": "Document Type"
+          },
+          "service_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Type",
+            "description": "The role a licence is for (nurse, doctor, physiotherapist, caregiver, nutritionist)"
+          },
+          "issuing_body": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuing Body",
+            "description": "Who issued it, as typed"
+          },
+          "reference_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number",
+            "description": "The licence or certificate number, as typed"
           }
         },
         "type": "object",
@@ -16181,16 +16492,16 @@
           },
           "patient_latitude": {
             "type": "number",
-            "maximum": 90.0,
-            "minimum": -90.0,
+            "maximum": 90,
+            "minimum": -90,
             "title": "Patient Latitude",
             "description": "Latitude coordinate of service location (-90 to 90)",
             "example": 6.5244
           },
           "patient_longitude": {
             "type": "number",
-            "maximum": 180.0,
-            "minimum": -180.0,
+            "maximum": 180,
+            "minimum": -180,
             "title": "Patient Longitude",
             "description": "Longitude coordinate of service location (-180 to 180)",
             "example": 3.3792
@@ -17360,8 +17671,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 90.0,
-                "minimum": -90.0
+                "maximum": 90,
+                "minimum": -90
               },
               {
                 "type": "null"
@@ -17375,8 +17686,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 180.0,
-                "minimum": -180.0
+                "maximum": 180,
+                "minimum": -180
               },
               {
                 "type": "null"
@@ -17424,37 +17735,37 @@
             "type": "number",
             "title": "Base Fee Per Hour",
             "description": "Base fee per hour",
-            "example": 5000.0
+            "example": 5000
           },
           "service_multiplier": {
             "type": "number",
             "title": "Service Multiplier",
             "description": "Service type multiplier",
-            "example": 1.0
+            "example": 1
           },
           "service_fee": {
             "type": "number",
             "title": "Service Fee",
             "description": "Total service fee before additional charges",
-            "example": 20000.0
+            "example": 20000
           },
           "platform_fee": {
             "type": "number",
             "title": "Platform Fee",
             "description": "Platform commission fee",
-            "example": 2000.0
+            "example": 2000
           },
           "platform_fee_percent": {
             "type": "number",
             "title": "Platform Fee Percent",
             "description": "Platform fee percentage",
-            "example": 10.0
+            "example": 10
           },
           "total_amount": {
             "type": "number",
             "title": "Total Amount",
             "description": "Total amount to be charged",
-            "example": 22000.0
+            "example": 22000
           },
           "currency": {
             "type": "string",
@@ -17498,7 +17809,7 @@
             ],
             "title": "Discount Percent",
             "description": "Discount percentage",
-            "example": 15.0
+            "example": 15
           },
           "pricing_breakdown": {
             "additionalProperties": {
@@ -17508,12 +17819,12 @@
             "title": "Pricing Breakdown",
             "description": "Detailed pricing breakdown",
             "example": {
-              "base_calculation": 20000.0,
-              "discount_savings": 0.0,
-              "platform_fee": 2000.0,
-              "service_fee_final": 20000.0,
-              "surge_adjustment": 0.0,
-              "total": 22000.0
+              "base_calculation": 20000,
+              "discount_savings": 0,
+              "platform_fee": 2000,
+              "service_fee_final": 20000,
+              "surge_adjustment": 0,
+              "total": 22000
             }
           },
           "estimated_caregivers_available": {
@@ -17782,7 +18093,7 @@
             ],
             "title": "Caregiver Earning",
             "description": "Naira the assigned caregiver earns for completing this visit (their share of the service fee, from the terms copied onto the booking when it was created). Caregiver views only, for an accepted, en route, in progress or completed booking; null for everyone else and when the booking carries no snapshot.",
-            "example": 12000.0
+            "example": 12000
           },
           "visit_code": {
             "anyOf": [
@@ -17825,7 +18136,7 @@
             ],
             "title": "Cancel Fee",
             "description": "Naira the booker was charged for cancelling (0 for a free cancel). Null unless the booker cancelled; patient views only.",
-            "example": 8000.0
+            "example": 8000
           },
           "refund": {
             "anyOf": [
@@ -18047,7 +18358,7 @@
             ],
             "title": "Surge Multiplier",
             "description": "Surge multiplier",
-            "default": 1.0
+            "default": 1
           },
           "discount": {
             "anyOf": [
@@ -18060,7 +18371,7 @@
             ],
             "title": "Discount",
             "description": "Discount in percent",
-            "default": 0.0
+            "default": 0
           },
           "id": {
             "type": "string",
@@ -18092,15 +18403,15 @@
         "properties": {
           "base_fee": {
             "type": "number",
-            "maximum": 1000000.0,
+            "maximum": 1000000,
             "minimum": 0.01,
             "title": "Base Fee",
             "description": "Base fee per hour, in naira"
           },
           "platform_fee_percent": {
             "type": "number",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "maximum": 100,
+            "minimum": 0,
             "title": "Platform Fee Percent",
             "description": "Platform fee in percent"
           },
@@ -18127,19 +18438,19 @@
           },
           "surge_multiplier": {
             "type": "number",
-            "maximum": 5.0,
-            "minimum": 1.0,
+            "maximum": 5,
+            "minimum": 1,
             "title": "Surge Multiplier",
             "description": "Surge multiplier",
-            "default": 1.0
+            "default": 1
           },
           "discount": {
             "type": "number",
-            "maximum": 100.0,
-            "minimum": 0.0,
+            "maximum": 100,
+            "minimum": 0,
             "title": "Discount",
             "description": "Discount in percent",
-            "default": 0.0
+            "default": 0
           },
           "reason": {
             "type": "string",
@@ -18231,7 +18542,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -18389,7 +18700,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "exclusiveMinimum": 0.0
+                "exclusiveMinimum": 0
               },
               {
                 "type": "null"
@@ -18619,7 +18930,7 @@
             "type": "number",
             "title": "Fee Amount",
             "description": "Naira kept if the booking is cancelled now",
-            "example": 8000.0
+            "example": 8000
           },
           "fee_amount_kobo": {
             "type": "integer",
@@ -19176,8 +19487,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 365.0,
-                "minimum": 1.0
+                "maximum": 365,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -19190,8 +19501,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 90.0,
-                "minimum": 7.0
+                "maximum": 90,
+                "minimum": 7
               },
               {
                 "type": "null"
@@ -19530,7 +19841,7 @@
         "properties": {
           "expected_version": {
             "type": "integer",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Expected Version"
           },
           "diagnosis": {
@@ -19578,8 +19889,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 365.0,
-                "minimum": 1.0
+                "maximum": 365,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -19591,8 +19902,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 90.0,
-                "minimum": 7.0
+                "maximum": 90,
+                "minimum": 7
               },
               {
                 "type": "null"
@@ -20575,8 +20886,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 90.0,
-                "minimum": -90.0
+                "maximum": 90,
+                "minimum": -90
               },
               {
                 "type": "null"
@@ -20590,8 +20901,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 180.0,
-                "minimum": -180.0
+                "maximum": 180,
+                "minimum": -180
               },
               {
                 "type": "null"
@@ -20605,7 +20916,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -20619,7 +20930,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -20713,6 +21024,14 @@
             "title": "Wallet Balance Naira",
             "description": "Wallet balance in NAIRA (the /caregiver/wallet endpoint is kobo)."
           },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/HomeRole"
+            },
+            "type": "array",
+            "title": "Roles",
+            "description": "The roles an admin has confirmed for this caregiver (e.g. Nurse, Physiotherapist), in the platform's order; empty until approved. Use it for the role label instead of assuming 'Nurse'."
+          },
           "can_author_care_plans": {
             "type": "boolean",
             "title": "Can Author Care Plans",
@@ -20797,16 +21116,16 @@
         "properties": {
           "latitude": {
             "type": "number",
-            "maximum": 90.0,
-            "minimum": -90.0,
+            "maximum": 90,
+            "minimum": -90,
             "title": "Latitude",
             "description": "GPS latitude coordinate (-90 to 90)",
             "example": 6.5244
           },
           "longitude": {
             "type": "number",
-            "maximum": 180.0,
-            "minimum": -180.0,
+            "maximum": 180,
+            "minimum": -180,
             "title": "Longitude",
             "description": "GPS longitude coordinate (-180 to 180)",
             "example": 3.3792
@@ -20815,7 +21134,7 @@
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -20829,8 +21148,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 360.0,
-                "minimum": 0.0
+                "maximum": 360,
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -20838,13 +21157,13 @@
             ],
             "title": "Heading",
             "description": "Direction of movement in degrees (0-360, where 0 is North)",
-            "example": 45.0
+            "example": 45
           },
           "speed": {
             "anyOf": [
               {
                 "type": "number",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -22606,6 +22925,46 @@
             "type": "string",
             "format": "date-time",
             "title": "Uploaded At"
+          },
+          "service_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nurse",
+                  "doctor",
+                  "physiotherapist",
+                  "caregiver",
+                  "nutritionist"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Type"
+          },
+          "issuing_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuing Body"
+          },
+          "reference_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number"
           }
         },
         "type": "object",
@@ -23585,7 +23944,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 1.0
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -23696,7 +24055,7 @@
         "properties": {
           "expected_version": {
             "type": "integer",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Expected Version"
           },
           "title": {
@@ -23861,6 +24220,24 @@
         ],
         "title": "HomeOffer",
         "description": "A visit request not yet accepted. Deliberately carries no patient details."
+      },
+      "HomeRole": {
+        "properties": {
+          "service_type": {
+            "type": "string",
+            "title": "Service Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_type",
+          "label"
+        ],
+        "title": "HomeRole"
       },
       "HomeVisit": {
         "properties": {
@@ -24493,6 +24870,70 @@
         ],
         "title": "InviteAcceptOut"
       },
+      "LicenceChecklistItem": {
+        "properties": {
+          "service_type": {
+            "type": "string",
+            "enum": [
+              "nurse",
+              "doctor",
+              "physiotherapist",
+              "caregiver",
+              "nutritionist"
+            ],
+            "title": "Service Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The role, e.g. 'Physiotherapist'"
+          },
+          "granted": {
+            "type": "boolean",
+            "title": "Granted",
+            "description": "An admin has confirmed the skill (a request alone grants nothing)"
+          },
+          "licence_required": {
+            "type": "boolean",
+            "title": "Licence Required"
+          },
+          "licence_label": {
+            "type": "string",
+            "title": "Licence Label",
+            "description": "The document asked for; generic wording, the owner edits it per role"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "pending",
+              "rejected",
+              "missing",
+              "not_required"
+            ],
+            "title": "Status"
+          },
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Document Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_type",
+          "label",
+          "granted",
+          "licence_required",
+          "licence_label",
+          "status",
+          "document_ids"
+        ],
+        "title": "LicenceChecklistItem"
+      },
       "LiveTrackingResponse": {
         "properties": {
           "booking_id": {
@@ -24515,30 +24956,30 @@
           },
           "current_latitude": {
             "type": "number",
-            "maximum": 90.0,
-            "minimum": -90.0,
+            "maximum": 90,
+            "minimum": -90,
             "title": "Current Latitude",
             "description": "Current GPS latitude of caregiver",
             "example": 6.5244
           },
           "current_longitude": {
             "type": "number",
-            "maximum": 180.0,
-            "minimum": -180.0,
+            "maximum": 180,
+            "minimum": -180,
             "title": "Current Longitude",
             "description": "Current GPS longitude of caregiver",
             "example": 3.3792
           },
           "distance_km": {
             "type": "number",
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Distance Km",
             "description": "Current distance from caregiver to patient in kilometers",
             "example": 2.5
           },
           "estimated_arrival_minutes": {
             "type": "integer",
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Estimated Arrival Minutes",
             "description": "Estimated arrival time in minutes based on current location",
             "example": 15
@@ -24921,7 +25362,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 1.0
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -25143,7 +25584,7 @@
         "properties": {
           "expected_version": {
             "type": "integer",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Expected Version"
           },
           "supervisor_confirmed": {
@@ -25464,7 +25905,7 @@
         "properties": {
           "expected_version": {
             "type": "integer",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Expected Version"
           }
         },
@@ -25583,6 +26024,164 @@
           "choose_one"
         ],
         "title": "MonthlyVisitOut"
+      },
+      "MyDocumentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "document_name": {
+            "type": "string",
+            "title": "Document Name"
+          },
+          "service_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nurse",
+                  "doctor",
+                  "physiotherapist",
+                  "caregiver",
+                  "nutritionist"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Type"
+          },
+          "issuing_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuing Body"
+          },
+          "reference_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number"
+          },
+          "verification_status": {
+            "type": "string",
+            "title": "Verification Status"
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Uploaded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_type",
+          "document_name",
+          "verification_status",
+          "uploaded_at"
+        ],
+        "title": "MyDocumentOut"
+      },
+      "MyDocumentsOut": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/MyDocumentOut"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/MyRequirementOut"
+            },
+            "type": "array",
+            "title": "Requirements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents",
+          "requirements"
+        ],
+        "title": "MyDocumentsOut",
+        "description": "The caregiver's own uploads and, per role they apply as, whether a licence is asked for and where it stands."
+      },
+      "MyRequirementOut": {
+        "properties": {
+          "service_type": {
+            "type": "string",
+            "enum": [
+              "nurse",
+              "doctor",
+              "physiotherapist",
+              "caregiver",
+              "nutritionist"
+            ],
+            "title": "Service Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "licence_required": {
+            "type": "boolean",
+            "title": "Licence Required"
+          },
+          "licence_label": {
+            "type": "string",
+            "title": "Licence Label"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "pending",
+              "rejected",
+              "missing",
+              "not_required"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_type",
+          "label",
+          "licence_required",
+          "licence_label",
+          "status"
+        ],
+        "title": "MyRequirementOut"
       },
       "NotificationList": {
         "properties": {
@@ -27277,7 +27876,7 @@
             ],
             "title": "Caregiver Earning",
             "description": "Naira the assigned caregiver earns for completing this visit (their share of the service fee, from the terms copied onto the booking when it was created). Caregiver views only, for an accepted, en route, in progress or completed booking; null for everyone else and when the booking carries no snapshot.",
-            "example": 12000.0
+            "example": 12000
           },
           "visit_code": {
             "anyOf": [
@@ -27320,7 +27919,7 @@
             ],
             "title": "Cancel Fee",
             "description": "Naira the booker was charged for cancelling (0 for a free cancel). Null unless the booker cancelled; patient views only.",
-            "example": 8000.0
+            "example": 8000
           },
           "refund": {
             "anyOf": [
@@ -28393,7 +28992,7 @@
               }
             ],
             "title": "Surge Multiplier",
-            "default": 1.0
+            "default": 1
           },
           "discount": {
             "anyOf": [
@@ -28405,7 +29004,7 @@
               }
             ],
             "title": "Discount",
-            "default": 0.0
+            "default": 0
           }
         },
         "type": "object",
@@ -28456,7 +29055,7 @@
               }
             ],
             "title": "Surge Multiplier",
-            "default": 1.0
+            "default": 1
           },
           "discount": {
             "anyOf": [
@@ -28468,7 +29067,7 @@
               }
             ],
             "title": "Discount",
-            "default": 0.0
+            "default": 0
           },
           "id": {
             "type": "string",
@@ -28537,7 +29136,7 @@
               }
             ],
             "title": "Surge Multiplier",
-            "default": 1.0
+            "default": 1
           },
           "discount": {
             "anyOf": [
@@ -28549,7 +29148,7 @@
               }
             ],
             "title": "Discount",
-            "default": 0.0
+            "default": 0
           }
         },
         "type": "object",
@@ -28693,6 +29292,74 @@
           "completed"
         ],
         "title": "ProgressDay"
+      },
+      "ProviderRoleOut": {
+        "properties": {
+          "service_type": {
+            "type": "string",
+            "enum": [
+              "nurse",
+              "doctor",
+              "physiotherapist",
+              "caregiver",
+              "nutritionist"
+            ],
+            "title": "Service Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "licence_required": {
+            "type": "boolean",
+            "title": "Licence Required"
+          },
+          "licence_label": {
+            "type": "string",
+            "title": "Licence Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_type",
+          "label",
+          "licence_required",
+          "licence_label"
+        ],
+        "title": "ProviderRoleOut"
+      },
+      "ProviderRoleWrite": {
+        "properties": {
+          "licence_required": {
+            "type": "boolean",
+            "title": "Licence Required"
+          },
+          "licence_label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Licence Label"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "licence_required",
+          "licence_label"
+        ],
+        "title": "ProviderRoleWrite"
       },
       "ProviderSlotOut": {
         "properties": {
@@ -29061,8 +29728,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 100.0,
-                "minimum": 1.0
+                "maximum": 100,
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -29117,8 +29784,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 1000000000.0,
-                "exclusiveMinimum": 0.0
+                "maximum": 1000000000,
+                "exclusiveMinimum": 0
               },
               {
                 "type": "string",
@@ -29830,8 +30497,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 1000000000.0,
-                "exclusiveMinimum": 0.0
+                "maximum": 1000000000,
+                "exclusiveMinimum": 0
               },
               {
                 "type": "string",
@@ -29895,8 +30562,8 @@
             "anyOf": [
               {
                 "type": "number",
-                "maximum": 1000000000.0,
-                "exclusiveMinimum": 0.0
+                "maximum": 1000000000,
+                "exclusiveMinimum": 0
               },
               {
                 "type": "string",
@@ -29944,7 +30611,7 @@
             ],
             "title": "Amount",
             "description": "Naira that will be (or was) refunded; null while a person still has to decide the amount",
-            "example": 36000.0
+            "example": 36000
           }
         },
         "type": "object",
@@ -30068,7 +30735,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 0.0
+                "minimum": 0
               },
               {
                 "type": "null"
@@ -30323,6 +30990,44 @@
           "label": {
             "type": "string",
             "title": "Label"
+          },
+          "licence_required": {
+            "type": "boolean",
+            "title": "Licence Required",
+            "default": false
+          },
+          "licence_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence Label"
+          },
+          "issuing_body_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuing Body Label"
+          },
+          "reference_number_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Number Label"
           }
         },
         "type": "object",
@@ -30441,8 +31146,8 @@
           },
           "sort_order": {
             "type": "integer",
-            "maximum": 1000.0,
-            "minimum": 0.0,
+            "maximum": 1000,
+            "minimum": 0,
             "title": "Sort Order"
           },
           "reason": {
@@ -30548,6 +31253,65 @@
         ],
         "title": "SkillsIn"
       },
+      "SpecialtiesOut": {
+        "properties": {
+          "specialties": {
+            "items": {
+              "$ref": "#/components/schemas/SpecialtyCount"
+            },
+            "type": "array",
+            "title": "Specialties"
+          }
+        },
+        "type": "object",
+        "required": [
+          "specialties"
+        ],
+        "title": "SpecialtiesOut"
+      },
+      "SpecialtyCount": {
+        "properties": {
+          "service_type": {
+            "type": "string",
+            "enum": [
+              "nurse",
+              "doctor",
+              "physiotherapist",
+              "caregiver",
+              "nutritionist"
+            ],
+            "title": "Service Type"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "approved": {
+            "type": "integer",
+            "title": "Approved",
+            "description": "Approved providers with this skill"
+          },
+          "available_now": {
+            "type": "integer",
+            "title": "Available Now",
+            "description": "Of those, switched available with a position fresh enough to be matched"
+          },
+          "applications": {
+            "type": "integer",
+            "title": "Applications",
+            "description": "Applications under review that ask to apply as this role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_type",
+          "label",
+          "approved",
+          "available_now",
+          "applications"
+        ],
+        "title": "SpecialtyCount"
+      },
       "SubjectOut": {
         "properties": {
           "kind": {
@@ -30620,7 +31384,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 1.0
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -30729,7 +31493,7 @@
         "properties": {
           "expected_version": {
             "type": "integer",
-            "minimum": 1.0,
+            "minimum": 1,
             "title": "Expected Version"
           },
           "title": {
@@ -32379,8 +33143,8 @@
           },
           "duration_seconds": {
             "type": "integer",
-            "maximum": 600.0,
-            "minimum": 2.0,
+            "maximum": 600,
+            "minimum": 2,
             "title": "Duration Seconds"
           },
           "client_request_id": {

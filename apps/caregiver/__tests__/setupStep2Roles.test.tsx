@@ -22,19 +22,32 @@ jest.mock("@react-navigation/native", () => ({
 }));
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
 
-const options = {
+// As the server sends it (docs/fe-captures/specialist-providers/010-form-options.json), then parsed like the app does.
+const licenced = (value: string, label: string, licence_label: string) => ({
+  value,
+  label,
+  licence_required: true,
+  licence_label,
+  issuing_body_label: "Issuing body",
+  reference_number_label: "Licence number",
+});
+const rawOptions = {
   specializations: ["Elderly Care"],
   service_areas: ["Personal Care"],
   work_hours: ["Flexible Hours"],
   states: ["Lagos"],
   roles: [
-    { value: "nurse", label: "Nurse" },
-    { value: "doctor", label: "Doctor" },
-    { value: "physiotherapist", label: "Physiotherapist" },
-    { value: "caregiver", label: "Caregiver" },
-    { value: "nutritionist", label: "Nutritionist" },
+    licenced("nurse", "Nurse", "Nursing practising licence"),
+    licenced("doctor", "Doctor", "Medical practising licence"),
+    licenced("physiotherapist", "Physiotherapist", "Physiotherapy practising licence"),
+    {
+      ...licenced("caregiver", "Caregiver", "Care certificate or reference (optional)"),
+      licence_required: false,
+    },
+    licenced("nutritionist", "Nutritionist / Dietitian", "Dietetics / nutrition practising licence"),
   ],
 };
+const options = parseFormOptions(rawOptions);
 
 const profile = (applyingAs: string[] | null) =>
   ({ id: "cg1", applying_as: applyingAs, profile_completion_step: 1 }) as unknown as Awaited<
@@ -74,15 +87,17 @@ describe("setup step 2: I apply as", () => {
     expect(screen.getByText("Select your role(s)")).toBeTruthy();
     const tree = JSON.stringify(screen.toJSON());
     expect(tree.indexOf("Select years of Experience")).toBeLessThan(tree.indexOf("I apply as"));
-    expect(tree.indexOf("I apply as")).toBeLessThan(tree.indexOf("Upload License"));
+    // Nothing is asked to upload until a role is chosen: the documents depend on the role.
+    expect(tree).not.toContain("practising licence");
   });
 
   it("lists the five roles with the backend's labels", async () => {
     await renderWithClient(<CaregiverSetupStep2 />);
     await fireEvent.press(await screen.findByText("Select your role(s)"));
-    for (const label of ["Nurse", "Doctor", "Physiotherapist", "Caregiver", "Nutritionist"]) {
-      expect(await screen.findByTestId(`apply-as-option-${label.toLowerCase()}`)).toBeTruthy();
+    for (const value of ["nurse", "doctor", "physiotherapist", "caregiver", "nutritionist"]) {
+      expect(await screen.findByTestId(`apply-as-option-${value}`)).toBeTruthy();
     }
+    expect(screen.getByText("Nutritionist / Dietitian")).toBeTruthy();
   });
 
   it("is required: Save & Continue without a role shows an error and sends nothing", async () => {
@@ -134,14 +149,54 @@ describe("setup step 2: I apply as", () => {
   });
 });
 
+describe("setup step 2: documents per role", () => {
+  it("asks for the licence of each chosen role, in the server's words, and says a carer's is optional", async () => {
+    jest.spyOn(caregiverService, "getProfile").mockResolvedValue(profile(["physiotherapist", "caregiver"]));
+    await renderWithClient(<CaregiverSetupStep2 />);
+    expect(await screen.findAllByText("Physiotherapy practising licence")).not.toHaveLength(0);
+    expect(screen.getByText("Required to apply as Physiotherapist.")).toBeTruthy();
+    expect(screen.getByText("Optional for Caregiver.")).toBeTruthy();
+    expect(screen.queryByText("Medical practising licence")).toBeNull();
+    expect(screen.queryByText("Upload License")).toBeNull();
+  });
+
+  it("uploads a licence for its role with the issuing body and number the caregiver typed", async () => {
+    jest.spyOn(caregiverService, "getProfile").mockResolvedValue(profile(["physiotherapist"]));
+    const picker = jest.requireMock("expo-document-picker").getDocumentAsync as jest.Mock;
+    picker.mockResolvedValue({ canceled: false, assets: [{ uri: "file:///c/l.pdf", name: "l.pdf", mimeType: "application/pdf" }] });
+    const upload = jest
+      .spyOn(caregiverService, "uploadDocument")
+      .mockResolvedValue({ id: "d1", document_name: "l.pdf" } as never);
+    await renderWithClient(<CaregiverSetupStep2 />);
+    await screen.findByTestId("licence-physiotherapist");
+    await fireEvent.changeText(screen.getByPlaceholderText("Issuing body"), "Placeholder Council");
+    await fireEvent.changeText(screen.getByPlaceholderText("Licence number"), "PL-0000");
+    await fireEvent.press(screen.getByTestId("upload-physiotherapist"));
+    await waitFor(() =>
+      expect(upload).toHaveBeenCalledWith({ uri: "file:///c/l.pdf", name: "l.pdf", mimeType: "application/pdf" }, "license", {
+        serviceType: "physiotherapist",
+        issuingBody: "Placeholder Council",
+        referenceNumber: "PL-0000",
+      }),
+    );
+    expect(await screen.findByText("✓ l.pdf")).toBeTruthy();
+  });
+});
+
 describe("form options: roles", () => {
-  it("keeps the backend's roles with their labels", () => {
-    expect(parseFormOptions(options).roles).toEqual(options.roles);
+  it("keeps the backend's roles with their labels and licence wording", () => {
+    expect(options.roles.map((r) => [r.value, r.label, r.licenceRequired, r.licenceLabel])).toEqual([
+      ["nurse", "Nurse", true, "Nursing practising licence"],
+      ["doctor", "Doctor", true, "Medical practising licence"],
+      ["physiotherapist", "Physiotherapist", true, "Physiotherapy practising licence"],
+      ["caregiver", "Caregiver", false, "Care certificate or reference (optional)"],
+      ["nutritionist", "Nutritionist / Dietitian", true, "Dietetics / nutrition practising licence"],
+    ]);
   });
 
   it("drops malformed role entries, and falls back to the five roles when the server sends none", () => {
     expect(parseFormOptions({ roles: [{ value: "nurse" }, "doctor", null, { value: "doctor", label: "Doctor" }] }).roles).toEqual([
-      { value: "doctor", label: "Doctor" },
+      expect.objectContaining({ value: "doctor", label: "Doctor", licenceRequired: false, licenceLabel: null }),
     ]);
     expect(parseFormOptions({}).roles).toEqual(FALLBACK_ROLES);
     expect(FALLBACK_ROLES.map((r) => r.value)).toEqual(["nurse", "doctor", "physiotherapist", "caregiver", "nutritionist"]);

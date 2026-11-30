@@ -9,7 +9,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { DocumentRow } from "@/lib/caregivers";
+import { type DocumentRow, roleLabel } from "@/lib/caregivers";
 import { formatWat, formatWatDate, humanize } from "@/lib/format";
 
 interface Props {
@@ -33,6 +33,13 @@ export function DocumentCard({ doc, canView, canDecide, onDecide }: Props) {
             <div className="text-sm font-medium">
               {humanize(doc.document_type)} <span className="font-normal text-muted-foreground">· {doc.document_name}</span>
             </div>
+            {doc.service_type || doc.issuing_body || doc.reference_number ? (
+              <div className="text-xs" data-testid="doc-licence-facts">
+                {doc.service_type ? `For ${roleLabel(doc.service_type)}` : "For any role"}
+                {doc.issuing_body ? ` · issued by ${doc.issuing_body}` : ""}
+                {doc.reference_number ? ` · number ${doc.reference_number}` : ""}
+              </div>
+            ) : null}
             <div className="text-xs text-muted-foreground">
               Uploaded {formatWat(doc.uploaded_at)}
               {doc.expires_on ? ` · expires ${formatWatDate(doc.expires_on)}` : ""}

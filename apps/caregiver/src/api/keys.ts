@@ -4,6 +4,8 @@ export const queryKeys = {
   verificationStatus: ["verification-status"] as const,
   identity: ["identity-verification"] as const,
   formOptions: ["form-options"] as const,
+  /** The caregiver's own uploads and the licence asked for per role (`GET /caregiver/documents`). */
+  myDocuments: ["my-documents"] as const,
   bookings: (filter: string) => ["bookings", filter] as const,
   allBookings: ["bookings"] as const,
   booking: (id: string) => ["booking", id] as const,

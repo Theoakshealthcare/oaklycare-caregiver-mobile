@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { View, Alert, TouchableOpacity } from "react-native"
+import { View, Alert } from "react-native"
 import * as DocumentPicker from "expo-document-picker"
 
 import { theme } from "@/src/constants/theme"
@@ -11,7 +11,7 @@ import Button from "@/src/components/ui/button"
 import KeyboardScrollView from "@/src/components/ui/keyboard-scroll-view"
 import StepIndicator, { ONBOARDING_STEP } from "@/src/components/ui/step-indicator"
 import Select from "@/src/components/ui/select"
-import FieldLabel from "@/src/components/ui/field-label"
+import RoleLicenceBlock, { rolesNeedingDocuments, type LicenceDetails } from "@/src/components/setup/RoleLicenceBlock"
 import HeaderBack from "@/src/components/back/HeaderBack"
 import { globalStyles, FORM_PADDING } from "@/src/constants/styles"
 import Navigation from "@/src/hooks/use-navigation"
@@ -43,7 +43,10 @@ const CaregiverSetupStep2 = () => {
   const [chosenRoles, setChosenRoles] = useState<string[] | null>(null)
   const applyingAs = chosenRoles ?? profile?.applying_as ?? []
 
-  const [uploadedFiles, setUploadedFiles] = useState<DocumentUploadResponse[]>([])
+  // One licence block per chosen role: what the caregiver typed, and what they uploaded for it in this session.
+  const [licenceDetails, setLicenceDetails] = useState<Record<string, LicenceDetails>>({})
+  const [uploadedFiles, setUploadedFiles] = useState<Record<string, DocumentUploadResponse[]>>({})
+  const [uploadingRole, setUploadingRole] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const save = useMutation({
@@ -61,14 +64,22 @@ const CaregiverSetupStep2 = () => {
   })
 
   const upload = useMutation({
-    mutationFn: (file: PickedFile) => caregiverService.uploadDocument(file, "license"),
-    onSuccess: (doc) => {
-      setUploadedFiles((prev) => [...prev, doc])
+    mutationFn: ({ role, file }: { role: string; file: PickedFile }) => {
+      const about = licenceDetails[role]
+      return caregiverService.uploadDocument(file, "license", {
+        serviceType: role,
+        issuingBody: about?.issuingBody,
+        referenceNumber: about?.referenceNumber,
+      })
+    },
+    onSuccess: async (doc, { role }) => {
+      setUploadedFiles((prev) => ({ ...prev, [role]: [...(prev[role] ?? []), doc] }))
+      await queryClient.invalidateQueries({ queryKey: queryKeys.myDocuments })
       Alert.alert("Uploaded", "Your document was uploaded. An admin will review it.")
     },
     onError: (error) => Alert.alert("Upload failed", messageForError(error)),
+    onSettled: () => setUploadingRole(null),
   })
-  const isUploading = upload.isPending
 
   const updateFormData = <K extends keyof typeof formData>(field: K, value: (typeof formData)[K]) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -77,13 +88,15 @@ const CaregiverSetupStep2 = () => {
     }
   }
 
-  const handleFileUpload = async () => {
+  const handleFileUpload = async (role: string) => {
     const result = await DocumentPicker.getDocumentAsync({
       type: ["application/pdf", "image/*"],
       copyToCacheDirectory: true,
     })
     const file = result.canceled ? undefined : result.assets[0]
-    if (file) upload.mutate({ uri: file.uri, name: file.name, mimeType: file.mimeType })
+    if (!file) return
+    setUploadingRole(role)
+    upload.mutate({ role, file: { uri: file.uri, name: file.name, mimeType: file.mimeType } })
   }
 
   const handleSaveAndContinue = () => {
@@ -158,37 +171,17 @@ const CaregiverSetupStep2 = () => {
               error={errors.applying_as}
             />
 
-            <View>
-              <FieldLabel>Upload License</FieldLabel>
-              <TouchableOpacity
-                onPress={handleFileUpload}
-                style={{
-                  borderWidth: 1,
-                  borderColor: theme.colors.primary,
-                  borderStyle: "dashed",
-                  borderRadius: 16,
-                  minHeight: 48,
-                  paddingVertical: 12,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-                disabled={isUploading}
-              >
-                <Text variant="body" color={theme.colors.textLight}>
-                  {isUploading ? "Uploading..." : "Upload Certifications"}
-                </Text>
-              </TouchableOpacity>
-
-              {uploadedFiles.length > 0 && (
-                <View style={{ marginTop: 10 }}>
-                  {uploadedFiles.map((file, index) => (
-                    <Text key={index} variant="small" color={theme.colors.success}>
-                      ✓ {file.document_name}
-                    </Text>
-                  ))}
-                </View>
-              )}
-            </View>
+            {rolesNeedingDocuments(applyingAs, formOptions?.roles ?? []).map((role) => (
+              <RoleLicenceBlock
+                key={role.value}
+                role={role}
+                details={licenceDetails[role.value] ?? { issuingBody: "", referenceNumber: "" }}
+                onChange={(details) => setLicenceDetails((prev) => ({ ...prev, [role.value]: details }))}
+                uploadedNames={(uploadedFiles[role.value] ?? []).map((file) => file.document_name)}
+                uploading={uploadingRole === role.value}
+                onUpload={() => void handleFileUpload(role.value)}
+              />
+            ))}
 
             <Select
               containerStyle={{ marginBottom: 0 }}
