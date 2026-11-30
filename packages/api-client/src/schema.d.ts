@@ -1022,8 +1022,9 @@ export interface paths {
          * Add Observation
          * @description Add a note during a visit of yours that is in progress. Any caregiver on the client may, not only a nurse. The assigned
          *     **nurse** may also add one for 2 hours after the visit was completed (`VOICE_NOTE_POST_VISIT_GRACE_MINUTES`, the typed- and
-         *     voice-note window); later it is the same 404 as any lost access. Notes cannot be edited or deleted: a correction is a new
-         *     note.
+         *     voice-note window); later it is the same 404 as any lost access. A note the phone wrote inside that window is also accepted
+         *     when it syncs late (offline, judged by `client_created_at`, up to 72 h old). Notes cannot be edited or deleted: a
+         *     correction or a continuation is a new note (`addendum_to_id`).
          */
         post: operations["add_observation_api_v1_caregiver_care_plans__plan_id__observations_post"];
         delete?: never;
@@ -1135,8 +1136,9 @@ export interface paths {
         /**
          * Add Documentation
          * @description Add an entry to my own documentation for this visit. Any caregiver on the visit may, not only a nurse. While the visit
-         *     is in progress and for 2 hours after it was completed. Entries cannot be edited or deleted: a correction is a new entry.
-         *     **Private**: not shown to the patient or the family.
+         *     is in progress and for 2 hours after it was completed; an entry the phone wrote inside that window is also accepted late
+         *     (offline sync, judged by `client_created_at`, up to 72 h old). Entries cannot be edited or deleted: a correction or a
+         *     continuation is a new entry (`addendum_to_id`). **Private**: not shown to the patient or the family.
          */
         post: operations["add_documentation_api_v1_caregiver_bookings__booking_id__documentation_post"];
         delete?: never;
@@ -1209,7 +1211,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Voice Note
-         * @description Discard an unsaved note, or delete a saved one inside the edit window: text, parked audio and row.
+         * @description Discard an unsaved note: text, parked audio and row. A saved note is final: `409 entry_is_final`.
          */
         delete: operations["delete_voice_note_api_v1_caregiver_voice_notes__note_id__delete"];
         options?: never;
@@ -1995,7 +1997,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create Vital */
+        /**
+         * Create Vital
+         * @description Record a reading. `client_entry_id` (or the `Idempotency-Key` header) makes a retry from the phone's offline queue return
+         *     the stored reading (200) instead of a second one. A reading is final once saved: see `PUT` / `DELETE` below.
+         */
         post: operations["create_vital_api_v1_vitals__post"];
         delete?: never;
         options?: never;
@@ -4264,8 +4270,19 @@ export interface components {
             /**
              * Created At
              * Format: date-time
+             * @description When the server saved it: authoritative, shown to the caregiver with date and time.
              */
             created_at: string;
+            /**
+             * Client Created At
+             * @description When the phone says it was written; null when sent online without one.
+             */
+            client_created_at?: string | null;
+            /**
+             * Addendum To Id
+             * @description The earlier entry this one continues; null for a first entry.
+             */
+            addendum_to_id?: string | null;
             caregiver: components["schemas"]["AdminDocumentAuthor"];
         };
         /** AdminInviteIn */
@@ -5332,6 +5349,12 @@ export interface components {
             audio_transcript?: string | null;
             /** Audio File Url */
             audio_file_url?: string | null;
+            /** Client Entry Id */
+            client_entry_id?: string | null;
+            /** Client Created At */
+            client_created_at?: string | null;
+            /** Addendum To Id */
+            addendum_to_id?: string | null;
         };
         /** BookingNoteResponse */
         BookingNoteResponse: {
@@ -5367,6 +5390,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Client Created At */
+            client_created_at?: string | null;
+            /** Addendum To Id */
+            addendum_to_id?: string | null;
         };
         /** BookingNotificationResponse */
         BookingNotificationResponse: {
@@ -7502,6 +7529,21 @@ export interface components {
              * @description The caregiver's own note for this visit. Private: never shown to the family.
              */
             body: string;
+            /**
+             * Client Entry Id
+             * @description The phone's idempotency key, minted once per Save. A retry with the same id returns the stored entry (200) instead of a second one. The `Idempotency-Key` header is accepted as a synonym.
+             */
+            client_entry_id?: string | null;
+            /**
+             * Client Created At
+             * @description The phone's clock when the entry was written (audit). A closed window still accepts an entry written inside it.
+             */
+            client_created_at?: string | null;
+            /**
+             * Addendum To Id
+             * @description Make this a follow-up to one of your earlier entries on this visit.
+             */
+            addendum_to_id?: string | null;
         };
         /** DocumentList */
         DocumentList: {
@@ -7548,8 +7590,19 @@ export interface components {
             /**
              * Created At
              * Format: date-time
+             * @description When the server saved it: authoritative, shown to the caregiver with date and time.
              */
             created_at: string;
+            /**
+             * Client Created At
+             * @description When the phone says it was written; null when sent online without one.
+             */
+            client_created_at?: string | null;
+            /**
+             * Addendum To Id
+             * @description The earlier entry this one continues; null for a first entry.
+             */
+            addendum_to_id?: string | null;
         };
         /** DocumentUploadResponse */
         DocumentUploadResponse: {
@@ -8504,6 +8557,21 @@ export interface components {
              * @enum {string}
              */
             category: "observation" | "special_note";
+            /**
+             * Client Entry Id
+             * @description The phone's idempotency key, minted once per Save. A retry with the same id returns the stored note (200) instead of a second one. The `Idempotency-Key` header is accepted as a synonym.
+             */
+            client_entry_id?: string | null;
+            /**
+             * Client Created At
+             * @description The phone's clock when the note was written (audit). A closed window still accepts a note written inside it, up to 72 h old.
+             */
+            client_created_at?: string | null;
+            /**
+             * Addendum To Id
+             * @description Make this a follow-up to an earlier note on this plan.
+             */
+            addendum_to_id?: string | null;
         };
         /** ObservationList */
         ObservationList: {
@@ -8538,8 +8606,19 @@ export interface components {
             /**
              * Created At
              * Format: date-time
+             * @description When the server saved it: authoritative.
              */
             created_at: string;
+            /**
+             * Client Created At
+             * @description When the phone says it was written; null for a note sent without one.
+             */
+            client_created_at?: string | null;
+            /**
+             * Addendum To Id
+             * @description The earlier note this one continues; null for a first note.
+             */
+            addendum_to_id?: string | null;
         };
         /** OfferOut */
         OfferOut: {
@@ -8878,6 +8957,10 @@ export interface components {
              * Format: uuid
              */
             recorded_by_user_id: string;
+            /** Client Entry Id */
+            client_entry_id?: string | null;
+            /** Client Created At */
+            client_created_at?: string | null;
         };
         /** PatientVitalResponse */
         PatientVitalResponse: {
@@ -8911,23 +8994,16 @@ export interface components {
              * Format: uuid
              */
             recorded_by_user_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Client Created At */
+            client_created_at?: string | null;
             flag?: components["schemas"]["VitalFlagOut"] | null;
             /** Glucose Context */
             glucose_context?: string | null;
-        };
-        /** PatientVitalUpdate */
-        PatientVitalUpdate: {
-            /** Vital Type */
-            vital_type?: string | null;
-            /** Value */
-            value?: string | null;
-            /** Unit */
-            unit?: string | null;
-            source?: components["schemas"]["VitalSource"] | null;
-            /** Recorded At */
-            recorded_at?: string | null;
-            /** Notes */
-            notes?: string | null;
         };
         /** PatientWalletSummary */
         PatientWalletSummary: {
@@ -13003,7 +13079,9 @@ export interface operations {
     add_observation_api_v1_caregiver_care_plans__plan_id__observations_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 plan_id: string;
             };
@@ -13015,6 +13093,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description This `client_entry_id` was already saved: the stored note, nothing new. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Successful Response */
             201: {
                 headers: {
@@ -13031,21 +13116,19 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `visit_not_in_progress` or `plan_not_editable`. */
+            /** @description `visit_not_in_progress`, `plan_not_editable` or `client_entry_id_reused`. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description `addendum_target_invalid`, or the text limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
@@ -13278,28 +13361,28 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `visit_not_active`: the visit is not in progress and the 2-hour window after it has closed. */
+            /** @description `visit_not_active`: the visit is not in progress and the 2-hour window after it has closed (and the entry was not written inside it); `client_entry_id_reused`; `entry_is_final`. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description `addendum_target_invalid`, or the text limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
     add_documentation_api_v1_caregiver_bookings__booking_id__documentation_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 booking_id: string;
             };
@@ -13311,6 +13394,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description This `client_entry_id` was already saved: the stored entry, nothing new written. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Successful Response */
             201: {
                 headers: {
@@ -13327,21 +13417,19 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `visit_not_active`: the visit is not in progress and the 2-hour window after it has closed. */
+            /** @description `visit_not_active`: the visit is not in progress and the 2-hour window after it has closed (and the entry was not written inside it); `client_entry_id_reused`; `entry_is_final`. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description `addendum_target_invalid`, or the text limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
@@ -13374,7 +13462,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13452,7 +13540,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13537,7 +13625,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13622,7 +13710,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13693,7 +13781,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13756,7 +13844,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13823,7 +13911,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14797,7 +14885,9 @@ export interface operations {
     create_booking_note_api_v1_booking_notes__booking_id__create_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 booking_id: string;
             };
@@ -15448,7 +15538,9 @@ export interface operations {
     create_vital_api_v1_vitals__post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -15458,7 +15550,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description This `client_entry_id` was already saved: the stored reading, nothing new. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15466,6 +15558,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PatientVitalResponse"];
                 };
+            };
+            /** @description `client_entry_id_reused`: the id was used for a different reading. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -15521,11 +15620,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PatientVitalUpdate"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -15533,8 +15628,17 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PatientVitalResponse"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
+            };
+            /** @description `entry_is_final`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -15568,6 +15672,13 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+            /** @description `entry_is_final`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

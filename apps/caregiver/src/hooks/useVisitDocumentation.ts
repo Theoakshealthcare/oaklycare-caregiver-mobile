@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 import { queryKeys } from "@/src/api/keys";
 import { useSession } from "@/src/auth";
@@ -14,13 +14,5 @@ export function useVisitDocumentation(bookingId: string) {
     queryFn: () => visitDocumentationService.list(bookingId),
     enabled: signedIn,
     gcTime: GC_TIME,
-  });
-}
-
-export function useAddVisitDocumentation(bookingId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (body: string) => visitDocumentationService.add(bookingId, body),
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.visitDocumentation(bookingId) }),
   });
 }

@@ -2,6 +2,7 @@ import type { Schemas } from "@oakly/api-client";
 
 import { api } from "@/src/api/client";
 import { unwrap } from "@/src/api/unwrap";
+import { entryFields, type EntryMeta } from "@/src/services/carePlans.service";
 
 export type PatientVital = Schemas["PatientVitalResponse"];
 
@@ -29,7 +30,8 @@ export const vitalsService = {
     );
   },
 
-  create(input: NewVital) {
+  /** `entry` is set by the offline queue: a retry with the same `clientEntryId` returns the stored reading (200). */
+  create(input: NewVital, entry?: EntryMeta) {
     return unwrap(
       api.POST("/api/v1/vitals/", {
         body: {
@@ -40,6 +42,7 @@ export const vitalsService = {
           unit: input.unit,
           notes: input.notes,
           source: "manual",
+          ...entryFields(entry),
         },
       }),
     );

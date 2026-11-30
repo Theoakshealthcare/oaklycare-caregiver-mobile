@@ -3,6 +3,14 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Caregiver app: append-only care notes, draft autosave, offline queue (2026-11-30, branch `feature/care-notes-append-only-offline`)
+- [x] Saved care entries are final in the app: no edit or delete anywhere; "Add a follow-up" links a new entry to the earlier one; date and time on every saved entry ([SOP](../sop/2026-11-30-caregiver-care-notes-append-only-offline.md))
+- [x] Draft autosave every 3 s, on blur and on background, restored after a kill, labelled "Draft, not saved to the record" (typed note, care plan notes, My documentation)
+- [x] Secure on-phone queue (keychain) for typed notes, care plan notes, My documentation and vitals; idempotent retries, order per visit, backoff, "Saved on this phone, will sync", refused entries kept with a plain reason and a copy button; Jest covers offline save, restart, sync, duplicate replay, permanent failure
+- [ ] **Airplane-mode test on a real phone** after the next build (nine steps in the SOP); nothing about real offline behaviour is proven by Jest
+- [ ] Cold start offline cannot open a visit screen (needs a persisted visit shortcut); `NetInfo` for an instant reconnect; warn about unsent entries at sign-out; voice notes offline
+- [ ] Owner decisions: unticking a task, the 72-hour late-sync bound
+
 ## Patient app: read-only vitals and the booking location read (2026-11-29, branch `feature/patient-vitals-readonly-gps`)
 - [x] Vitals tab is read-only for the patient: no "+" or entry screen, a plain line that readings come from a caregiver's visit; badges, History, Download Report kept; the server refuses a patient's write (backend `#90`) ([SOP](../sop/2026-11-29-patient-vitals-read-only.md))
 - [x] Booking location: last known position at once, Balanced 10 s then Low 10 s, "Getting your location…", a plain message per failure, Open settings, Find this address never blocked ([SOP](../sop/2026-11-29-patient-booking-location-gps.md))

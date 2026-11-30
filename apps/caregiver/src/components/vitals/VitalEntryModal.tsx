@@ -2,13 +2,17 @@ import React, { useState } from "react";
 import { Modal, Pressable, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 
-import { messageForError } from "@/src/api/errors";
+import { ApiError, messageForError } from "@/src/api/errors";
 import Button from "@/src/components/ui/button";
 import Input from "@/src/components/ui/input";
 import KeyboardInsetView from "@/src/components/ui/keyboard-inset-view";
 import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
 import { useCreateVital, useMe } from "@/src/hooks/queries";
+import { useEntryQueue } from "@/src/hooks/useEntryQueue";
+import { currentOwnerId } from "@/src/offline";
+import { classifyFailure } from "@/src/offline/explainFailure";
+import { newEntryId } from "@/src/offline/entryQueue";
 import {
   GLUCOSE_CONTEXTS,
   GLUCOSE_CONTEXT_LABEL,
@@ -44,11 +48,13 @@ const VitalEntryModal: React.FC<{
   kind: VitalKind;
   patientId: string;
   onClose: () => void;
-  onSaved: (kind: VitalKind) => void;
+  /** `queued` is true when the phone had no connection: the reading waits on the phone and syncs by itself. */
+  onSaved: (kind: VitalKind, queued: boolean) => void;
 }> = ({ kind, patientId, onClose, onSaved }) => {
   const info = kindInfo(kind);
   const me = useMe();
   const create = useCreateVital();
+  const queue = useEntryQueue("vital", patientId);
 
   const [value, setValue] = useState("");
   const [diastolic, setDiastolic] = useState("");
@@ -63,7 +69,7 @@ const VitalEntryModal: React.FC<{
   };
 
   const save = () => {
-    const userId = me.data?.id;
+    const userId = me.data?.id ?? currentOwnerId();
     if (!userId) {
       setError("We couldn't confirm your account. Please try again in a moment.");
       return;
@@ -74,11 +80,26 @@ const VitalEntryModal: React.FC<{
       return;
     }
     setError(null);
+    // Online first, so the server's own checks (a reading out of range, no visit in progress) show right here. The idempotency
+    // key is minted once: if the connection drops mid-request, the retry from the queue cannot record the reading twice.
+    const entryId = newEntryId();
+    const clientCreatedAt = new Date().toISOString();
+    const input = { patientId, recordedByUserId: userId, ...built.input };
     create.mutate(
-      { patientId, recordedByUserId: userId, ...built.input },
+      { ...input, entry: { clientEntryId: entryId, clientCreatedAt } },
       {
-        onSuccess: () => onSaved(kind),
-        onError: (e) => setError(isVitalsAccessDenied(e) ? VITALS_UNAVAILABLE_HINT : messageForError(e)),
+        onSuccess: () => onSaved(kind, false),
+        onError: (e) => {
+          // No connection (or a server outage): keep the reading on the phone and sync it later. Any other refusal is final.
+          if (classifyFailure(e).kind === "transient" && !(e instanceof ApiError && e.status === 401)) {
+            void queue
+              .save({ id: entryId, label: `${info.heading} reading`, text: `${info.heading}: ${built.input.value} ${built.input.unit}`.trim(), payload: { vital: input } })
+              .then((saved) => (saved ? onSaved(kind, true) : setError("We couldn't save this on your phone. Please try again.")))
+              .catch(() => setError("We couldn't save this on your phone. Please try again."));
+            return;
+          }
+          setError(isVitalsAccessDenied(e) ? VITALS_UNAVAILABLE_HINT : messageForError(e));
+        },
       },
     );
   };
