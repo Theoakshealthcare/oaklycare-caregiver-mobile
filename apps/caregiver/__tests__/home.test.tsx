@@ -235,6 +235,32 @@ describe("Home screen", () => {
     );
   }
 
+  // The first Home render in a jest worker pays for lazy module loads and a cold JIT (about 0.6 s here, several times that
+  // on a CI runner, against a 5 s limit) and used to land inside the first screen test. Pay it once, off any test's clock.
+  // The hook gets its own limit; the tests keep jest's default.
+  beforeAll(async () => {
+    await session.signIn({ accessToken: "access", refreshToken: "refresh" });
+    jest.spyOn(authService, "getMe").mockResolvedValue({
+      email: "ada@example.com",
+      full_name: "Ada Obi",
+      user_type: "caregiver",
+      id: "u1",
+      is_active: true,
+      is_verified: true,
+      created_at: "2026-10-01T00:00:00",
+      updated_at: "2026-10-01T00:00:00",
+    });
+    jest.spyOn(walletService, "getWallet").mockResolvedValue(walletSummary({}));
+    jest.spyOn(locationService, "getHome").mockResolvedValue(homeWithVisitAndOffer);
+    const warm = await renderHome();
+    await screen.findByText("Hello Ada, 👋");
+    await warm.unmount();
+    await act(async () => {
+      await session.signOut();
+    });
+    jest.restoreAllMocks();
+  }, 30_000);
+
   beforeEach(async () => {
     mockNavigate.mockClear();
     order.length = 0;

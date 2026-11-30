@@ -128,7 +128,8 @@ describe("Care plan details", () => {
 
   it("shows a spinner, then an error with retry", async () => {
     const get = jest.spyOn(carePlansService, "getPlan").mockRejectedValueOnce(new Error("boom"));
-    await renderDetails();
+    // No sections to open yet: openAllSections would wait out its full 600 ms for a plan that is not there.
+    await renderDetails(false);
     expect(await screen.findByText("Try again")).toBeTruthy();
     get.mockResolvedValue(plan());
     await fireEvent.press(screen.getByText("Try again"));
@@ -137,7 +138,7 @@ describe("Care plan details", () => {
 
   it("shows the not-available notice when the visit no longer gives access", async () => {
     jest.spyOn(carePlansService, "getPlan").mockRejectedValue(NO_ACCESS);
-    await renderDetails();
+    await renderDetails(false); // the plan never loads, so there are no sections to open (and no 600 ms wait for them)
     expect(await screen.findByText("This care plan isn't available")).toBeTruthy();
     expect(screen.getByText(/accepted, on the way or in progress/)).toBeTruthy();
     await fireEvent.press(screen.getByText("Go back"));
