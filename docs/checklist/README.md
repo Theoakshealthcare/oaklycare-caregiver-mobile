@@ -7,6 +7,8 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [x] A queued entry is sent only under its author's token: the queue checks the signed-in user before every entry, and the sender checks again before the call; an account switch or sign-out during a sync stops the run with nothing lost
 - [x] Entries are listed, retried and dismissed by their author only; another account on the phone sees none of them; a reading must match its patient and the user who recorded it or it is set aside, never sent
 - [x] Sign-out and Delete account warn about waiting entries (kept on the phone for that account only); deleting an account purges that account's entries
+- [x] The 401 retry in the api client refuses to re-send under another user's token; queued entries older than 72 h are removed (Opus review round 1)
+- [ ] Show the author on every follow-up note (so a colleague's follow-up never reads as the original author's)
 - [ ] Real-phone check of an account switch with a waiting entry (steps in the SOP)
 
 ## Caregiver app: append-only care notes, draft autosave, offline queue (2026-11-30, branch `feature/care-notes-append-only-offline`)

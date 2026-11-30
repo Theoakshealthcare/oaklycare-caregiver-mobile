@@ -1,3 +1,4 @@
+import { ApiError } from "../src/api/errors";
 import { createEntryQueue, SessionChangedError, type QueuedEntry } from "../src/offline/entryQueue";
 import { memoryKeyValueStore } from "../src/offline/kvStore";
 
@@ -144,5 +145,50 @@ describe("queued entries belong to the account that wrote them", () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(outcome).toEqual({ sent: 1, failed: 1, waiting: 0 });
     expect(harness.queue.getSnapshot()[0]).toMatchObject({ status: "failed", failure: { code: "entry_binding_mismatch", message: "does not match" } });
+  });
+});
+
+describe("entries do not wait on the phone for ever", () => {
+  const HOUR = 3_600_000;
+
+  it("removes an entry older than the server would accept, from the list and from the keychain, for any user", async () => {
+    const clock = { now: 1_000_000 };
+    const store = memoryKeyValueStore();
+    const make = () => createEntryQueue({ store, send: async () => undefined, currentOwnerId: () => A, now: () => clock.now, newId: (() => { let n = 0; return () => `id-${++n}`; })() });
+    const first = make();
+    await first.enqueue(note("mine, old"));
+    await first.enqueue(note("someone else's, old", B, "visit-b"));
+    clock.now += 71 * HOUR;
+    await first.enqueue(note("mine, fresh", A, "visit-c"));
+
+    clock.now += 2 * HOUR; // the first two are now 73 h old, the third 2 h
+    const restarted = createEntryQueue({ store, send: async () => undefined, currentOwnerId: () => A, now: () => clock.now });
+    await restarted.load();
+    expect(restarted.getSnapshot().map((e) => e.text)).toEqual(["mine, fresh"]);
+    expect(Object.keys(store.dump()).filter((k) => k.includes("entry"))).toEqual(["oakly.queue.entry.id-1".replace("id-1", "id-3")]);
+  });
+
+  it("keeps an entry just inside the limit and never sends an expired one", async () => {
+    const clock = { now: 5_000_000 };
+    const send = jest.fn(async () => undefined);
+    const queue = createEntryQueue({ store: memoryKeyValueStore(), send, currentOwnerId: () => A, now: () => clock.now, newId: () => "e1" });
+    await queue.enqueue(note("one"));
+    clock.now += 72 * HOUR;
+    expect(await queue.expire()).toBe(0); // exactly at the limit: kept
+    clock.now += 1;
+    expect(await queue.sync(A, { force: true })).toEqual({ sent: 0, failed: 0, waiting: 0 });
+    expect(send).not.toHaveBeenCalled();
+    expect(queue.getSnapshot()).toHaveLength(0);
+  });
+
+  it("a failed entry kept for the caregiver to copy expires too", async () => {
+    const clock = { now: 1 };
+    const queue = createEntryQueue({ store: memoryKeyValueStore(), send: async () => { throw new ApiError(409, { detail: { code: "visit_not_active" } }, "x"); }, currentOwnerId: () => A, now: () => clock.now, newId: () => "f1" });
+    await queue.enqueue(note("refused"));
+    await queue.sync(A, { force: true });
+    expect(queue.getSnapshot()[0].status).toBe("failed");
+    clock.now += 73 * HOUR;
+    await queue.expire();
+    expect(queue.getSnapshot()).toHaveLength(0);
   });
 });

@@ -35,6 +35,30 @@ export interface OaklyClientOptions {
 
 const RETRIED = "x-oakly-retried";
 
+/** The `sub` (user id) inside a JWT access token, read with no network and no signature check; null for anything else. */
+export function tokenSubject(token: string | null | undefined): string | null {
+  const part = token?.split(".")[1];
+  if (!part) return null;
+  try {
+    const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const sub = (JSON.parse(atob(base64 + "=".repeat((4 - (base64.length % 4)) % 4))) as { sub?: unknown }).sub;
+    return typeof sub === "string" && sub.length > 0 ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * May a request that went out with `original` be sent again with `fresh` after a 401? Only for the same user. The refresh hands back
+ * the tokens of whoever is signed in NOW: if the account switched while the request was on the wire, retrying would send the first
+ * account's request (a care note, a reading) under the second account's token. An opaque token with no readable `sub` (a test, a
+ * non-JWT scheme) has nothing to compare and is allowed, as before.
+ */
+export function sameSubject(original: string | null | undefined, fresh: string | null | undefined): boolean {
+  const before = tokenSubject(original);
+  return before === null || tokenSubject(fresh) === before;
+}
+
 export const DEFAULT_TIMEOUT_MS = 20_000;
 export const DEFAULT_UPLOAD_TIMEOUT_MS = 120_000;
 
@@ -106,6 +130,8 @@ export function createOaklyClient(options: OaklyClientOptions) {
       if (!original) return undefined;
       const fresh = await options.onUnauthorized();
       if (!fresh) return undefined;
+      // Never re-send under another account: the 401 stands (the caller treats it as "try again later", under the right account).
+      if (!sameSubject(request.headers.get("Authorization")?.replace(/^Bearer /i, ""), fresh)) return undefined;
       const retry = new Request(original, { headers: new Headers(original.headers) });
       retry.headers.set("Authorization", `Bearer ${fresh}`);
       retry.headers.set(RETRIED, "1");
@@ -155,7 +181,7 @@ export function createOaklyClient(options: OaklyClientOptions) {
     let response = await attempt(token);
     if (response.status === 401 && token && options.onUnauthorized) {
       const fresh = await options.onUnauthorized();
-      if (fresh) response = await attempt(fresh);
+      if (fresh && sameSubject(token, fresh)) response = await attempt(fresh);
     }
 
     const text = await response.text();

@@ -299,3 +299,39 @@ test("a caller's own abort is still an abort, not a timeout", async () => {
     return true;
   });
 });
+
+function jwt(sub: string, iat = 1): string {
+  const encode = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  return `${encode({ alg: "none" })}.${encode({ sub, iat })}.signature`;
+}
+
+test("a 401 refresh for the same user retries with the new token", async () => {
+  const fresh = jwt("user-a", 2);
+  const f = fakeFetch((req) => (req.headers.get("Authorization") === `Bearer ${fresh}` ? Response.json({ ok: true }) : Response.json({}, { status: 401 })));
+  const api = createOaklyClient({ baseUrl: "http://x", getAccessToken: () => jwt("user-a", 1), onUnauthorized: async () => fresh, fetch: f.fn });
+  const { response } = await api.GET("/api/v1/auth/me");
+  assert.equal(response.status, 200);
+  assert.equal(f.calls.length, 2);
+});
+
+test("a 401 refresh that returns ANOTHER user's token does not re-send the request under it", async () => {
+  const f = fakeFetch(() => Response.json({ detail: "expired" }, { status: 401 }));
+  const api = createOaklyClient({
+    baseUrl: "http://x",
+    getAccessToken: () => jwt("user-a"),
+    onUnauthorized: async () => jwt("user-b"), // the account switched while the request was on the wire
+    fetch: f.fn,
+  });
+  const { response } = await api.GET("/api/v1/auth/me");
+  assert.equal(response.status, 401); // the 401 stands
+  assert.equal(f.calls.length, 1); // nothing was sent with user-b's token
+  assert.equal(f.calls.some((c) => c.headers.get("Authorization")?.includes(jwt("user-b")) ?? false), false);
+});
+
+test("a body upload also refuses to retry under another user's token", async () => {
+  const f = fakeFetch(() => Response.json({ detail: "expired" }, { status: 401 }));
+  const api = createOaklyClient({ baseUrl: "http://x", getAccessToken: () => jwt("user-a"), onUnauthorized: async () => jwt("user-b"), fetch: f.fn });
+  const { response } = await api.uploadBytes("/api/v1/x", new Uint8Array([1, 2]), "audio/mp4");
+  assert.equal(response.status, 401);
+  assert.equal(f.calls.length, 1);
+});

@@ -72,6 +72,8 @@ export interface QueueDeps {
   newId?: () => string;
   /** Seconds before attempt n+1 after n failures. */
   backoffMs?: (attempts: number) => number;
+  /** Entries older than this many hours (by the phone's clock when they were saved) are removed. Default `MAX_ENTRY_AGE_HOURS`. */
+  maxAgeHours?: number;
 }
 
 export interface SyncOutcome {
@@ -83,6 +85,13 @@ export interface SyncOutcome {
 }
 
 export const BINDING_CODE = "entry_binding_mismatch";
+
+/**
+ * How long an entry may wait on the phone. The server refuses an entry written more than `NOTES_OFFLINE_MAX_AGE_HOURS` (72) ago, so
+ * an older one can never be accepted; keeping it would leave a care note in the shared keychain for ever (after a logout, nobody
+ * signs in again to send it). It is removed instead.
+ */
+export const MAX_ENTRY_AGE_HOURS = 72;
 
 const INDEX_KEY = "oakly.queue.index";
 const entryKey = (id: string) => `oakly.queue.entry.${id}`;
@@ -104,6 +113,7 @@ export function createEntryQueue(deps: QueueDeps) {
   const now = deps.now ?? Date.now;
   const backoff = deps.backoffMs ?? defaultBackoffMs;
   const mint = deps.newId ?? newEntryId;
+  const maxAgeMs = (deps.maxAgeHours ?? MAX_ENTRY_AGE_HOURS) * 3_600_000;
 
   let order: string[] = [];
   const byId = new Map<string, QueuedEntry>();
@@ -144,8 +154,19 @@ export function createEntryQueue(deps: QueueDeps) {
         }
       }
       publish();
+      await expire();
     })();
     return loaded;
+  }
+
+  /** Remove every entry (any user's, any status) that has waited longer than the server would still accept. */
+  async function expire(): Promise<number> {
+    const stale = [...byId.values()].filter((e) => {
+      const saved = Date.parse(e.clientCreatedAt);
+      return Number.isFinite(saved) && now() - saved > maxAgeMs;
+    });
+    for (const entry of stale) await removeEntry(entry.id); // not `remove`: that waits for `load`, and expire runs inside it
+    return stale.length;
   }
 
   async function enqueue(input: NewEntry): Promise<QueuedEntry> {
@@ -174,16 +195,21 @@ export function createEntryQueue(deps: QueueDeps) {
     return entry;
   }
 
-  /** Take an entry off the phone. With `ownerId`, only that user's own entry: nobody dismisses another account's entry. */
-  async function remove(id: string, ownerId?: string): Promise<void> {
-    await load();
-    const entry = byId.get(id);
-    if (!entry || (ownerId !== undefined && entry.ownerId !== ownerId)) return;
+  async function removeEntry(id: string): Promise<void> {
+    if (!byId.has(id)) return;
     byId.delete(id);
     order = order.filter((x) => x !== id);
     await writeIndex();
     await deps.store.remove(entryKey(id));
     publish();
+  }
+
+  /** Take an entry off the phone. With `ownerId`, only that user's own entry: nobody dismisses another account's entry. */
+  async function remove(id: string, ownerId?: string): Promise<void> {
+    await load();
+    const entry = byId.get(id);
+    if (!entry || (ownerId !== undefined && entry.ownerId !== ownerId)) return;
+    await removeEntry(id);
   }
 
   async function update(entry: QueuedEntry): Promise<void> {
@@ -194,6 +220,7 @@ export function createEntryQueue(deps: QueueDeps) {
 
   async function run(ownerId: string, force: boolean): Promise<SyncOutcome> {
     await load();
+    await expire();
     const outcome: SyncOutcome = { sent: 0, failed: 0, waiting: 0 };
     const abort = (): SyncOutcome => ({ ...outcome, aborted: true });
     const scopes = new Map<string, QueuedEntry[]>();
@@ -296,6 +323,7 @@ export function createEntryQueue(deps: QueueDeps) {
     nextDueAt,
     visibleTo,
     purge,
+    expire,
     getSnapshot: () => snapshot,
     subscribe(listener: () => void) {
       listeners.add(listener);
