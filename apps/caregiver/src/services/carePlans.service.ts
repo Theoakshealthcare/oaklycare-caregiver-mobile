@@ -22,6 +22,17 @@ export interface EntryMeta {
   clientEntryId: string;
   clientCreatedAt: string;
   addendumToId?: string | null;
+  /**
+   * The access token the offline queue checked belongs to the entry's author. It is sent as the `Authorization` header of this
+   * call, so the client never re-reads the session's token: an account switch between the check and the request cannot
+   * put the entry under another account.
+   */
+  accessToken?: string;
+}
+
+/** The pinned `Authorization` header of an entry sent by the queue, or none (the client then uses the session's token). */
+export function entryHeaders(entry?: EntryMeta): Record<string, string> {
+  return entry?.accessToken ? { Authorization: `Bearer ${entry.accessToken}` } : {};
 }
 
 export function entryFields(entry?: EntryMeta) {
@@ -209,6 +220,7 @@ export const carePlansService = {
     return unwrap(
       api.POST("/api/v1/caregiver/care-plans/{plan_id}/observations", {
         params: { path: { plan_id: planId } },
+        headers: entryHeaders(entry),
         body: { body, category, ...entryFields(entry) },
       }),
     );

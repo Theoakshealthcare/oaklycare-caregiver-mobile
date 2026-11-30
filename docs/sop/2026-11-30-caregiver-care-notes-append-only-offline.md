@@ -59,7 +59,7 @@ Revert the PR. Entries still waiting on a phone stay in the keychain and are sen
 ## Follow-ups
 * **Cold start offline:** after an app kill with no connection the visit list cannot load, so the caregiver cannot reach a visit's screen until there is a connection. Drafts and queued entries are safe on the phone. Fix: persist the active visit's identity (and a visit shortcut on Home) so the note screens open offline.
 * **`NetInfo`**: add `@react-native-community/netinfo` (needs a new native build) to sync the moment the connection returns instead of within about 2 minutes.
-* **Sign-out leaves queued entries on the phone** (encrypted, device-only) for their owner; warn at sign-out when entries are unsent, and decide retention.
+* **Sign-out leaves queued entries on the phone** (encrypted, device-only) for their owner: now bound and warned, see `2026-11-30-care-notes-queue-security.md`. Retention beyond that is still the owner's call.
 * **Voice notes are not offline** (recording must reach the server for transcription).
 * **Owner decisions** (backend SOP): unticking a task (still allowed, audited), and the 72-hour late-sync bound.
 * Medication change notes in PR #81/#93 and the plan edit sheets: apply the same rule when those PRs merge; this PR did not touch `MedicationModal` or `MedicationsSection`.

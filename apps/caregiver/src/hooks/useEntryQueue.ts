@@ -15,11 +15,12 @@ export function useEntryQueue(kind: EntryKind, scope: string) {
     void entryQueue.load();
   }, []);
   const owner = currentOwnerId();
-  const entries = all.filter((e) => e.kind === kind && e.scope === scope && e.ownerId === owner);
+  // Only this account's entries are ever listed: another caregiver's entries on the same phone are not shown to anyone else.
+  const entries = all.filter((e) => e.kind === kind && e.scope === scope && owner !== null && e.ownerId === owner);
 
   /** Sync now, then reload the lists of whatever reached the record. */
   const runSync = useCallback(async () => {
-    const before = entryQueue.getSnapshot();
+    const before = entryQueue.visibleTo(currentOwnerId());
     await syncNow(true);
     const after = new Set(entryQueue.getSnapshot().map((e) => e.id));
     for (const entry of before) if (!after.has(entry.id)) refreshAfterSync(entry, client);
@@ -43,9 +44,14 @@ export function useEntryQueue(kind: EntryKind, scope: string) {
     failed: entries.filter((e) => e.status === "failed"),
     save,
     syncNow: runSync,
-    dismiss: (id: string) => entryQueue.remove(id),
+    dismiss: (id: string) => {
+      const ownerId = currentOwnerId();
+      return ownerId ? entryQueue.remove(id, ownerId) : Promise.resolve();
+    },
     retry: async (id: string) => {
-      await entryQueue.retry(id);
+      const ownerId = currentOwnerId();
+      if (!ownerId) return;
+      await entryQueue.retry(id, ownerId);
       void runSync();
     },
   };

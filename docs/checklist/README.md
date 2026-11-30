@@ -10,12 +10,20 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [ ] **Owner enters the prices after deploy** (suggested placeholder multipliers in the SOP: caregiver 0.6, nutritionist 1.5, physiotherapist 2.0, doctor 3.0, nurse 1.0; services stay switched off until the owner switches them on); nothing was set on any environment
 - [x] Real-app run against a scratch backend (first POST, PUT, enable refused and accepted); it found the console proxy was blocking `booking-settings` and that is fixed in this branch; screenshots in `docs/captures/admin-prices/`; 409, 403 and non-Super-Admin read-only not exercised live
 
+## Caregiver app: offline queue bound to its author (2026-11-30, branch `fix/care-notes-queue-security`, [SOP](../sop/2026-11-30-care-notes-queue-security.md))
+- [x] A queued entry is sent only under its author's token: the queue checks the signed-in user before every entry, and the sender checks again before the call; an account switch or sign-out during a sync stops the run with nothing lost
+- [x] Entries are listed, retried and dismissed by their author only; another account on the phone sees none of them; a reading must match its patient and the user who recorded it or it is set aside, never sent
+- [x] Sign-out and Delete account warn about waiting entries (kept on the phone for that account only); deleting an account purges that account's entries
+- [x] The 401 retry in the api client refuses to re-send under another user's token; queued entries older than 72 h are removed (Opus review round 1)
+- [ ] Show the author on every follow-up note (so a colleague's follow-up never reads as the original author's)
+- [ ] Real-phone check of an account switch with a waiting entry (steps in the SOP)
+
 ## Caregiver app: append-only care notes, draft autosave, offline queue (2026-11-30, branch `feature/care-notes-append-only-offline`)
 - [x] Saved care entries are final in the app: no edit or delete anywhere; "Add a follow-up" links a new entry to the earlier one; date and time on every saved entry ([SOP](../sop/2026-11-30-caregiver-care-notes-append-only-offline.md))
 - [x] Draft autosave every 3 s, on blur and on background, restored after a kill, labelled "Draft, not saved to the record" (typed note, care plan notes, My documentation)
 - [x] Secure on-phone queue (keychain) for typed notes, care plan notes, My documentation and vitals; idempotent retries, order per visit, backoff, "Saved on this phone, will sync", refused entries kept with a plain reason and a copy button; Jest covers offline save, restart, sync, duplicate replay, permanent failure
 - [ ] **Airplane-mode test on a real phone** after the next build (nine steps in the SOP); nothing about real offline behaviour is proven by Jest
-- [ ] Cold start offline cannot open a visit screen (needs a persisted visit shortcut); `NetInfo` for an instant reconnect; warn about unsent entries at sign-out; voice notes offline
+- [ ] Cold start offline cannot open a visit screen (needs a persisted visit shortcut); `NetInfo` for an instant reconnect; voice notes offline
 - [ ] Owner decisions: unticking a task, the 72-hour late-sync bound
 
 ## Patient app: FallGuard consent (S4), settings and gate sentences (2026-11-30, branch `feature/fallguard-consent-app`, stacked on #80)
