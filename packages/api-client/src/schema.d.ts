@@ -8397,13 +8397,6 @@ export interface components {
             /** Label */
             label: string;
         };
-        /** HomeRole */
-        HomeRole: {
-            /** Service Type */
-            service_type: string;
-            /** Label */
-            label: string;
-        };
         /**
          * HomeVisit
          * @description A visit assigned to the caregiver (accepted, en_route or in_progress).
