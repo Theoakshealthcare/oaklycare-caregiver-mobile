@@ -27,9 +27,11 @@ export function bindingProblem(entry: QueuedEntry): string | null {
 
 /** Turns a queued entry into the call it stands for. It throws the service's `ApiError`; the queue decides what that means. */
 export async function sendEntry(entry: QueuedEntry): Promise<void> {
-  // The calls below use whichever token is current. If it is not the author's, nothing is sent: not even a first request.
-  if (ownerIdFromToken(session.getAccessToken()) !== entry.ownerId) throw new SessionChangedError();
-  const meta = { clientEntryId: entry.id, clientCreatedAt: entry.clientCreatedAt, addendumToId: entry.addendumToId };
+  // The token is read ONCE, checked, and then pinned as the Authorization header of the call: the client never re-reads the
+  // session, so an account switch between this check and the request cannot send the entry under another account.
+  const accessToken = session.getAccessToken();
+  if (!accessToken || ownerIdFromToken(accessToken) !== entry.ownerId) throw new SessionChangedError();
+  const meta = { clientEntryId: entry.id, clientCreatedAt: entry.clientCreatedAt, addendumToId: entry.addendumToId, accessToken };
   switch (entry.kind) {
     case "documentation":
       await visitDocumentationService.add(entry.scope, entry.text, meta);

@@ -135,3 +135,50 @@ describe("what a second caregiver on the same phone sees", () => {
     expect(waitingEntriesNotice()).toBeNull(); // nobody signed in: nothing to warn about, nothing shown
   });
 });
+
+describe("the token checked is the token sent", () => {
+  const entryFor = async () => entryQueue.enqueue(doc("written by user-1"));
+  const okFetch = () => jest.spyOn(globalThis, "fetch").mockImplementation((async () => new Response(JSON.stringify({ id: "n1" }), { status: 201, headers: { "content-type": "application/json" } })) as never);
+
+  it("an account switch right after the owner check cannot change the Authorization header of the call", async () => {
+    const entry = await entryFor();
+    const own = fakeAccessToken(TEST_USER);
+    const theirs = fakeAccessToken(OTHER);
+    // the session answers user-1 for the check, then user-2 for any later read (the switch lands between check and request)
+    jest.spyOn(session, "getAccessToken").mockReturnValueOnce(own).mockReturnValue(theirs);
+    const fetchMock = okFetch();
+
+    await sendEntry(entry);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const request = fetchMock.mock.calls[0][0] as Request;
+    expect(request.headers.get("Authorization")).toBe(`Bearer ${own}`); // user-1's token, pinned; never user-2's
+  });
+
+  it("a 401 whose refresh returns another account's token is not re-sent", async () => {
+    const entry = await entryFor();
+    const own = fakeAccessToken(TEST_USER);
+    jest.spyOn(session, "getAccessToken").mockReturnValue(own);
+    jest.spyOn(session, "refresh").mockResolvedValue(fakeAccessToken(OTHER)); // the refresh now belongs to another account
+    const fetchMock = jest.spyOn(globalThis, "fetch").mockImplementation((async () => new Response("{}", { status: 401, headers: { "content-type": "application/json" } })) as never);
+
+    await expect(sendEntry(entry)).rejects.toMatchObject({ status: 401 });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1); // no second request under user-2's token
+  });
+
+  it("a 401 whose refresh is the same user's new token is re-sent once", async () => {
+    const entry = await entryFor();
+    const own = fakeAccessToken(TEST_USER);
+    const renewed = fakeAccessToken(TEST_USER, 2);
+    jest.spyOn(session, "getAccessToken").mockReturnValue(own);
+    jest.spyOn(session, "refresh").mockResolvedValue(renewed);
+    const fetchMock = jest.spyOn(globalThis, "fetch").mockImplementation((async (request: Request) =>
+      request.headers.get("Authorization") === `Bearer ${renewed}`
+        ? new Response(JSON.stringify({ id: "n1" }), { status: 201, headers: { "content-type": "application/json" } })
+        : new Response("{}", { status: 401, headers: { "content-type": "application/json" } })) as never);
+
+    await expect(sendEntry(entry)).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});

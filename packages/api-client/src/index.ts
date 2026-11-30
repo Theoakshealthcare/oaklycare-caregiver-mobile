@@ -31,6 +31,8 @@ export interface OaklyClientOptions {
   timeoutMs?: number;
   /** The same for a file upload, which is allowed longer. Default 120 s. */
   uploadTimeoutMs?: number;
+  /** Refuse a 401 retry unless both tokens are readable and belong to the same user (see `sameSubject`). Default false. */
+  requireSameUser?: boolean;
 }
 
 const RETRIED = "x-oakly-retried";
@@ -51,12 +53,14 @@ export function tokenSubject(token: string | null | undefined): string | null {
 /**
  * May a request that went out with `original` be sent again with `fresh` after a 401? Only for the same user. The refresh hands back
  * the tokens of whoever is signed in NOW: if the account switched while the request was on the wire, retrying would send the first
- * account's request (a care note, a reading) under the second account's token. An opaque token with no readable `sub` (a test, a
- * non-JWT scheme) has nothing to compare and is allowed, as before.
+ * account's request (a care note, a reading) under the second account's token. With `strict` (the caregiver app) a token whose `sub`
+ * cannot be decoded, on either side, fails CLOSED: no retry. Without it an opaque `original` has nothing to compare and is allowed
+ * (the other apps and the tests that use opaque tokens).
  */
-export function sameSubject(original: string | null | undefined, fresh: string | null | undefined): boolean {
+export function sameSubject(original: string | null | undefined, fresh: string | null | undefined, strict = false): boolean {
   const before = tokenSubject(original);
-  return before === null || tokenSubject(fresh) === before;
+  if (before === null) return !strict;
+  return tokenSubject(fresh) === before;
 }
 
 export const DEFAULT_TIMEOUT_MS = 20_000;
@@ -131,7 +135,7 @@ export function createOaklyClient(options: OaklyClientOptions) {
       const fresh = await options.onUnauthorized();
       if (!fresh) return undefined;
       // Never re-send under another account: the 401 stands (the caller treats it as "try again later", under the right account).
-      if (!sameSubject(request.headers.get("Authorization")?.replace(/^Bearer /i, ""), fresh)) return undefined;
+      if (!sameSubject(request.headers.get("Authorization")?.replace(/^Bearer /i, ""), fresh, options.requireSameUser)) return undefined;
       const retry = new Request(original, { headers: new Headers(original.headers) });
       retry.headers.set("Authorization", `Bearer ${fresh}`);
       retry.headers.set(RETRIED, "1");
@@ -181,7 +185,7 @@ export function createOaklyClient(options: OaklyClientOptions) {
     let response = await attempt(token);
     if (response.status === 401 && token && options.onUnauthorized) {
       const fresh = await options.onUnauthorized();
-      if (fresh && sameSubject(token, fresh)) response = await attempt(fresh);
+      if (fresh && sameSubject(token, fresh, options.requireSameUser)) response = await attempt(fresh);
     }
 
     const text = await response.text();

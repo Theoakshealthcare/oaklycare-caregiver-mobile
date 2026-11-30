@@ -2,7 +2,7 @@ import type { Schemas } from "@oakly/api-client";
 
 import { api } from "@/src/api/client";
 import { unwrap } from "@/src/api/unwrap";
-import { entryFields, type EntryMeta } from "@/src/services/carePlans.service";
+import { entryFields, entryHeaders, type EntryMeta } from "@/src/services/carePlans.service";
 
 export type PatientVital = Schemas["PatientVitalResponse"];
 
@@ -34,6 +34,7 @@ export const vitalsService = {
   create(input: NewVital, entry?: EntryMeta) {
     return unwrap(
       api.POST("/api/v1/vitals/", {
+        headers: entryHeaders(entry),
         body: {
           patient_id: input.patientId,
           recorded_by_user_id: input.recordedByUserId,
