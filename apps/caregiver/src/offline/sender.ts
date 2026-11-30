@@ -3,10 +3,32 @@ import { carePlansService, type NoteCategory } from "@/src/services/carePlans.se
 import { visitDocumentationService } from "@/src/services/visitDocumentation.service";
 import { vitalsService, type NewVital } from "@/src/services/vitals.service";
 
-import type { QueuedEntry } from "./entryQueue";
+import { session } from "@/src/auth";
+
+import { SessionChangedError, type QueuedEntry } from "./entryQueue";
+import { ownerIdFromToken } from "./ownerId";
+
+export const BINDING_MESSAGE =
+  "This entry no longer matches the visit or client it was written for, so it was not sent. Your text is kept on this phone so you can copy it.";
+
+/**
+ * Whether the entry still points at what it was written for. A reading carries its patient and the user who recorded it in its own
+ * payload; both must match the entry's scope (the patient) and author. Visit, plan and booking entries are addressed by their
+ * scope alone, so there is nothing to disagree with. A string is the reason the entry must not be sent.
+ */
+export function bindingProblem(entry: QueuedEntry): string | null {
+  if (!entry.scope || !entry.ownerId) return BINDING_MESSAGE;
+  if (entry.kind === "vital") {
+    const vital = entry.payload.vital as Partial<NewVital> | undefined;
+    if (!vital || vital.patientId !== entry.scope || vital.recordedByUserId !== entry.ownerId) return BINDING_MESSAGE;
+  }
+  return null;
+}
 
 /** Turns a queued entry into the call it stands for. It throws the service's `ApiError`; the queue decides what that means. */
 export async function sendEntry(entry: QueuedEntry): Promise<void> {
+  // The calls below use whichever token is current. If it is not the author's, nothing is sent: not even a first request.
+  if (ownerIdFromToken(session.getAccessToken()) !== entry.ownerId) throw new SessionChangedError();
   const meta = { clientEntryId: entry.id, clientCreatedAt: entry.clientCreatedAt, addendumToId: entry.addendumToId };
   switch (entry.kind) {
     case "documentation":

@@ -7,6 +7,7 @@ import HeaderBack from "@/src/components/back/HeaderBack";
 import Text from "@/src/components/ui/text";
 import { globalStyles } from "@/src/constants/styles";
 import { theme } from "@/src/constants/theme";
+import { currentOwnerId, entryQueue, waitingEntriesNotice } from "@/src/offline";
 import { authService } from "@/src/services/auth.service";
 
 /**
@@ -15,7 +16,7 @@ import { authService } from "@/src/services/auth.service";
  */
 const AccountData: React.FC = () => {
   const confirmLogout = () =>
-    Alert.alert("Log out", "Do you want to log out of Oakly?", [
+    Alert.alert("Log out", ["Do you want to log out of Oakly?", waitingEntriesNotice()].filter(Boolean).join("\n\n"), [
       { text: "Cancel", style: "cancel" },
       { text: "Log out", style: "destructive", onPress: () => void authService.logout() },
     ]);
@@ -30,9 +31,14 @@ const AccountData: React.FC = () => {
           text: "Delete account",
           style: "destructive",
           onPress: () => {
-            authService.deleteAccount().catch((error: unknown) => {
-              Alert.alert("Couldn't delete your account", messageForError(error));
-            });
+            const owner = currentOwnerId();
+            authService
+              .deleteAccount()
+              // The account is gone, so its waiting entries can never be sent: they are removed from the phone, theirs only.
+              .then(() => (owner ? entryQueue.purge(owner).catch(() => undefined) : undefined))
+              .catch((error: unknown) => {
+                Alert.alert("Couldn't delete your account", messageForError(error));
+              });
           },
         },
       ],
