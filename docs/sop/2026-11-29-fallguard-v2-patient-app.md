@@ -48,8 +48,8 @@
 - **The client computes no tier and no score**; the only logic is red-flag detection and `show_if`. The offline red-flag copy is bundled and a test keeps it equal to the server's.
 - **Single `/config` request**, not `/questions`: it carries the red-flag items and messages the runner needs.
 - **Explicit Next button** instead of the old tap-to-advance: a mis-tap on a health question should be fixable.
-- **No consent screen (S4)** and no draft on the server: the backend has neither. Listed below, not invented.
-- **No gate-reason sentences**: the package supplies none (open item 3 of the backend SOP), so `GATE_REASON_SENTENCES` in `domain/fallguard/todo.ts` is an empty, visible TODO constant and a raw code is never shown.
+- **No consent screen (S4)** and no draft on the server: the backend had neither when this was built. *Update 2026-11-30: the consent screen and settings are built, stacked on this PR ([SOP](2026-11-30-fallguard-consent-app.md)); the server draft is still open.*
+- **No gate-reason sentences** when this was built: the package supplies none (open item 3 of the backend SOP), so `GATE_REASON_SENTENCES` was an empty TODO constant and a raw code was never shown. *Update 2026-11-30: the server now serves a DRAFT sentence per code and the constant is a fallback copy of it ([SOP](2026-11-30-fallguard-consent-app.md)).*
 - `apps/admin/src/test/booking-fixtures.ts` gained the reschedule fields the regenerated api-client now requires (so the admin typecheck stays green); the regeneration also brought in the vitals-flags and reschedule schemas that were already on `develop`.
 
 ## Still open (visible in `domain/fallguard/todo.ts`)

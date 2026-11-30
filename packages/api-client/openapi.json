@@ -5141,6 +5141,73 @@
         }
       }
     },
+    "/api/v1/packages/catalogue": {
+      "get": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "Care packages on offer: plans, tasks, conditions, add-ons, discounts",
+        "description": "The three package families with their tiers (monthly prices in kobo), the carer and nurse task lists, the common\nconditions, the monthly add-ons, the upfront-term discounts and the VIP WhatsApp contact. The app never sends a provider\ncategory: the server derives the family from the tasks and conditions (`POST /packages/quote`).",
+        "operationId": "get_catalogue_api_v1_packages_catalogue_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/packages/quote": {
+      "post": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "Which package fits this selection, and what it costs",
+        "description": "The server picks the family from the tasks and conditions, then prices every tier of it for the term and add-ons\n(and returns the one in `tier` as `selected`). The discount is a flat amount per order for paying 3, 6 or 9+ months upfront.",
+        "operationId": "post_quote_api_v1_packages_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "detail.code: no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/booking-settings/": {
       "get": {
         "tags": [
@@ -6552,6 +6619,76 @@
         }
       }
     },
+    "/api/v1/fallguard/consents": {
+      "get": {
+        "tags": [
+          "fallguard"
+        ],
+        "summary": "Get Consents",
+        "operationId": "get_consents_api_v1_fallguard_consents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Consents Api V1 Fallguard Consents Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "fallguard"
+        ],
+        "summary": "Post Consents",
+        "operationId": "post_consents_api_v1_fallguard_consents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FallGuardConsentRecord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Consents Api V1 Fallguard Consents Post"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "detail.code fallguard_consent_text_outdated: the text changed; fetch GET /consents and ask again"
+          },
+          "422": {
+            "description": "detail.code fallguard_invalid_consent, fallguard_invalid_role or fallguard_proxy_confirmation_required"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/fallguard/submit": {
       "post": {
         "tags": [
@@ -6579,6 +6716,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "detail.code fallguard_consent_required (fields.consent_type SERVICE, fields.reason missing, withdrawn or outdated): show the consent screen (S4), then submit again"
           },
           "422": {
             "description": "detail = {code, message[, question_id][, fields]}; code is one of fallguard_no_answers, fallguard_duplicate_question, fallguard_unknown_question, fallguard_invalid_option, fallguard_missing_required, fallguard_date_of_birth_required, fallguard_invalid_date_of_birth, fallguard_invalid_assessment_date, fallguard_invalid_payload"
@@ -13109,6 +13249,41 @@
   },
   "components": {
     "schemas": {
+      "AddonOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "doctor_visit"
+            ]
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "monthly_price_kobo": {
+            "type": "integer",
+            "title": "Monthly Price Kobo"
+          },
+          "families": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Families",
+            "description": "the families that may buy it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "display_name",
+          "monthly_price_kobo",
+          "families"
+        ],
+        "title": "AddonOut"
+      },
       "AddressOut": {
         "properties": {
           "city": {
@@ -13578,7 +13753,7 @@
           },
           "tasks": {
             "items": {
-              "$ref": "#/components/schemas/TaskOut"
+              "$ref": "#/components/schemas/app__schemas__care_plan__TaskOut"
             },
             "type": "array",
             "title": "Tasks"
@@ -16229,7 +16404,7 @@
             "$ref": "#/components/schemas/ClinicalOut"
           },
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/app__schemas__admin_booking__PriceOut"
           },
           "payment": {
             "$ref": "#/components/schemas/PaymentOut"
@@ -19296,7 +19471,7 @@
           },
           "tasks": {
             "items": {
-              "$ref": "#/components/schemas/TaskOut"
+              "$ref": "#/components/schemas/app__schemas__care_plan__TaskOut"
             },
             "type": "array",
             "title": "Tasks"
@@ -21232,6 +21407,74 @@
         ],
         "title": "CaregiverWalletSummary"
       },
+      "CatalogueOut": {
+        "properties": {
+          "families": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyOut"
+            },
+            "type": "array",
+            "title": "Families"
+          },
+          "tasks": {
+            "$ref": "#/components/schemas/TasksOut"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/ConditionOut"
+            },
+            "type": "array",
+            "title": "Conditions"
+          },
+          "addons": {
+            "items": {
+              "$ref": "#/components/schemas/AddonOut"
+            },
+            "type": "array",
+            "title": "Addons"
+          },
+          "term_discounts": {
+            "items": {
+              "$ref": "#/components/schemas/TermDiscountOut"
+            },
+            "type": "array",
+            "title": "Term Discounts"
+          },
+          "schedule_confirmed": {
+            "type": "boolean",
+            "title": "Schedule Confirmed",
+            "description": "false while the daily hours in `providers` are a placeholder the owner has not confirmed"
+          },
+          "visit_kinds": {
+            "items": {
+              "$ref": "#/components/schemas/VisitKindOut"
+            },
+            "type": "array",
+            "title": "Visit Kinds",
+            "description": "display names for the `kinds` in `monthly_visits`"
+          },
+          "max_term_months": {
+            "type": "integer",
+            "title": "Max Term Months"
+          },
+          "vip": {
+            "$ref": "#/components/schemas/VipOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "families",
+          "tasks",
+          "conditions",
+          "addons",
+          "term_discounts",
+          "schedule_confirmed",
+          "visit_kinds",
+          "max_term_months",
+          "vip"
+        ],
+        "title": "CatalogueOut"
+      },
       "ChangePasswordRequest": {
         "properties": {
           "current_password": {
@@ -21748,6 +21991,24 @@
           "done"
         ],
         "title": "CompletionOut"
+      },
+      "ConditionOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "ConditionOut"
       },
       "ConfirmAddressIn": {
         "properties": {
@@ -22897,6 +23158,67 @@
         ],
         "title": "FallGuardAssessmentResponse"
       },
+      "FallGuardConsentDecision": {
+        "properties": {
+          "consent_type": {
+            "type": "string",
+            "title": "Consent Type",
+            "description": "SERVICE, SHARING or RESEARCH_TRAINING"
+          },
+          "granted": {
+            "type": "boolean",
+            "title": "Granted",
+            "description": "true to agree, false to decline or withdraw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "consent_type",
+          "granted"
+        ],
+        "title": "FallGuardConsentDecision"
+      },
+      "FallGuardConsentRecord": {
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/FallGuardConsentDecision"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "text_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Version",
+            "description": "The text_version the person saw. Required when any decision is a grant; must be the current one."
+          },
+          "given_by_role": {
+            "type": "string",
+            "title": "Given By Role",
+            "description": "Who is answering: CLIENT (me), FAMILY, CARER or NURSE",
+            "default": "CLIENT"
+          },
+          "proxy_attested": {
+            "type": "boolean",
+            "title": "Proxy Attested",
+            "description": "true when the person ticked the proxy line; required unless given_by_role is CLIENT",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "decisions"
+        ],
+        "title": "FallGuardConsentRecord",
+        "description": "POST /fallguard/consents. One body can carry several decisions (screen S4 sends all three); they are recorded together."
+      },
       "FallGuardOption": {
         "properties": {
           "text": {
@@ -23124,6 +23446,38 @@
         ],
         "title": "FallGuardQuestionResponse",
         "description": "One questionnaire item, v2.0. ``id``, ``question``, ``options``, ``order`` and ``is_active`` are the older fields\n(``id`` is now an item id such as ``\"A1\"``, not a UUID); the rest is additive."
+      },
+      "FamilyOut": {
+        "properties": {
+          "family": {
+            "type": "string",
+            "title": "Family",
+            "examples": [
+              "carer"
+            ]
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "examples": [
+              "Carers"
+            ]
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanOut"
+            },
+            "type": "array",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": [
+          "family",
+          "display_name",
+          "plans"
+        ],
+        "title": "FamilyOut"
       },
       "FormOptionsOut": {
         "properties": {
@@ -25192,6 +25546,43 @@
           "admin"
         ],
         "title": "MfaVerifyOut"
+      },
+      "MonthlyVisitOut": {
+        "properties": {
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kinds",
+            "examples": [
+              [
+                "nutritionist",
+                "physiotherapist"
+              ]
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "visits a month",
+            "examples": [
+              1
+            ]
+          },
+          "choose_one": {
+            "type": "boolean",
+            "title": "Choose One",
+            "description": "true when `kinds` has several: the patient gets ONE of them (an either/or)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kinds",
+          "count",
+          "choose_one"
+        ],
+        "title": "MonthlyVisitOut"
       },
       "NotificationList": {
         "properties": {
@@ -27638,6 +28029,62 @@
         ],
         "title": "PayoutUnfreezeIn"
       },
+      "PlanOut": {
+        "properties": {
+          "tier": {
+            "type": "string",
+            "title": "Tier",
+            "examples": [
+              "gold"
+            ]
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "examples": [
+              "Carers Gold"
+            ]
+          },
+          "monthly_price_kobo": {
+            "type": "integer",
+            "title": "Monthly Price Kobo",
+            "examples": [
+              22000000
+            ]
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderSlotOut"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "monthly_visits": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyVisitOut"
+            },
+            "type": "array",
+            "title": "Monthly Visits"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "examples": [
+              "2 carers + 1 nutritionist/dietitian or physiotherapist visit a month"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "tier",
+          "display_name",
+          "monthly_price_kobo",
+          "providers",
+          "monthly_visits",
+          "summary"
+        ],
+        "title": "PlanOut"
+      },
       "PrescriptionCreate": {
         "properties": {
           "medication_name": {
@@ -28140,29 +28587,6 @@
         "type": "object",
         "title": "PrescriptionUpdate"
       },
-      "PriceOut": {
-        "properties": {
-          "total_kobo": {
-            "type": "integer",
-            "title": "Total Kobo"
-          },
-          "service_fee_kobo": {
-            "type": "integer",
-            "title": "Service Fee Kobo"
-          },
-          "platform_fee_kobo": {
-            "type": "integer",
-            "title": "Platform Fee Kobo"
-          }
-        },
-        "type": "object",
-        "required": [
-          "total_kobo",
-          "service_fee_kobo",
-          "platform_fee_kobo"
-        ],
-        "title": "PriceOut"
-      },
       "Progress": {
         "properties": {
           "overall_percent": {
@@ -28270,6 +28694,49 @@
         ],
         "title": "ProgressDay"
       },
+      "ProviderSlotOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "'carer' or 'nurse': who is matched",
+            "examples": [
+              "carer"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "examples": [
+              2
+            ]
+          },
+          "visit_minutes": {
+            "type": "integer",
+            "title": "Visit Minutes",
+            "description": "PLACEHOLDER until `schedule_confirmed`: each provider makes one visit of this length each day",
+            "examples": [
+              240
+            ]
+          },
+          "visit_days_per_month": {
+            "type": "integer",
+            "title": "Visit Days Per Month",
+            "description": "PLACEHOLDER until `schedule_confirmed`: on this many days a month",
+            "examples": [
+              30
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "count",
+          "visit_minutes",
+          "visit_days_per_month"
+        ],
+        "title": "ProviderSlotOut"
+      },
       "PushTokenDelete": {
         "properties": {
           "token": {
@@ -28326,6 +28793,208 @@
           "platform"
         ],
         "title": "PushTokenResponse"
+      },
+      "QuoteAddonOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "monthly_price_kobo": {
+            "type": "integer",
+            "title": "Monthly Price Kobo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "display_name",
+          "monthly_price_kobo"
+        ],
+        "title": "QuoteAddonOut"
+      },
+      "QuoteIn": {
+        "properties": {
+          "task_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Task Codes",
+            "description": "codes from `tasks` in the catalogue; an empty list is `422 no_tasks_selected`"
+          },
+          "condition_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Condition Codes",
+            "description": "codes from `conditions`; leave empty when the patient skips the step"
+          },
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months",
+            "description": "paid upfront; 1 to `max_term_months`",
+            "default": 1
+          },
+          "addon_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Addon Codes"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier",
+            "description": "'basic', 'gold' or 'premium'; leave out to price all three"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_codes"
+        ],
+        "title": "QuoteIn"
+      },
+      "QuoteOptionOut": {
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/PlanOut"
+          },
+          "price": {
+            "$ref": "#/components/schemas/app__schemas__care_package__PriceOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "price"
+        ],
+        "title": "QuoteOptionOut"
+      },
+      "QuoteOut": {
+        "properties": {
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "family_display_name": {
+            "type": "string",
+            "title": "Family Display Name"
+          },
+          "selection_rule": {
+            "type": "string",
+            "title": "Selection Rule",
+            "description": "why this family; a stable code the app can switch on"
+          },
+          "selection_message": {
+            "type": "string",
+            "title": "Selection Message",
+            "description": "the same reason in plain English"
+          },
+          "carer_task_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Carer Task Codes"
+          },
+          "nurse_task_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Nurse Task Codes"
+          },
+          "trigger_conditions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Trigger Conditions"
+          },
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months"
+          },
+          "addons": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteAddonOut"
+            },
+            "type": "array",
+            "title": "Addons"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteOptionOut"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "every enabled tier of the family, priced for this term and add-ons"
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuoteOptionOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the option for the requested `tier`, null when no tier was sent"
+          },
+          "choices_required": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyVisitOut"
+            },
+            "type": "array",
+            "title": "Choices Required",
+            "description": "for the SELECTED tier: the either/or visits the patient must choose at checkout (empty when none)"
+          },
+          "schedule_confirmed": {
+            "type": "boolean",
+            "title": "Schedule Confirmed",
+            "description": "false while the daily hours in each plan's `providers` are a placeholder"
+          },
+          "final_price_at_checkout": {
+            "type": "boolean",
+            "title": "Final Price At Checkout",
+            "description": "true for the Combo: the price is confirmed at checkout"
+          }
+        },
+        "type": "object",
+        "required": [
+          "family",
+          "family_display_name",
+          "selection_rule",
+          "selection_message",
+          "carer_task_codes",
+          "nurse_task_codes",
+          "trigger_conditions",
+          "term_months",
+          "addons",
+          "options",
+          "selected",
+          "choices_required",
+          "schedule_confirmed",
+          "final_price_at_checkout"
+        ],
+        "title": "QuoteOut"
       },
       "ReadAllResult": {
         "properties": {
@@ -30056,56 +30725,6 @@
         ],
         "title": "TaskIn"
       },
-      "TaskOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "time_slot": {
-            "type": "string",
-            "enum": [
-              "morning",
-              "afternoon",
-              "evening",
-              "night"
-            ],
-            "title": "Time Slot"
-          },
-          "time_of_day": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time Of Day",
-            "description": "HH:MM"
-          },
-          "days_of_week": {
-            "items": {
-              "type": "integer"
-            },
-            "type": "array",
-            "title": "Days Of Week"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "title",
-          "time_slot",
-          "days_of_week"
-        ],
-        "title": "TaskOut"
-      },
       "TaskPatch": {
         "properties": {
           "expected_version": {
@@ -30187,7 +30806,7 @@
       "TaskWriteResult": {
         "properties": {
           "task": {
-            "$ref": "#/components/schemas/TaskOut"
+            "$ref": "#/components/schemas/app__schemas__care_plan__TaskOut"
           },
           "plan_version": {
             "type": "integer",
@@ -30201,6 +30820,30 @@
           "plan_version"
         ],
         "title": "TaskWriteResult"
+      },
+      "TasksOut": {
+        "properties": {
+          "carer": {
+            "items": {
+              "$ref": "#/components/schemas/app__schemas__care_package__TaskOut"
+            },
+            "type": "array",
+            "title": "Carer"
+          },
+          "nurse": {
+            "items": {
+              "$ref": "#/components/schemas/app__schemas__care_package__TaskOut"
+            },
+            "type": "array",
+            "title": "Nurse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "carer",
+          "nurse"
+        ],
+        "title": "TasksOut"
       },
       "TemplateDetail": {
         "properties": {
@@ -30513,6 +31156,25 @@
           "days_of_week"
         ],
         "title": "TemplateTask"
+      },
+      "TermDiscountOut": {
+        "properties": {
+          "min_months": {
+            "type": "integer",
+            "title": "Min Months"
+          },
+          "discount_kobo": {
+            "type": "integer",
+            "title": "Discount Kobo",
+            "description": "taken once off the whole order, for a term of at least `min_months`"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_months",
+          "discount_kobo"
+        ],
+        "title": "TermDiscountOut"
       },
       "TimelineEntry": {
         "properties": {
@@ -31540,6 +32202,35 @@
         "type": "object",
         "title": "VerificationStatusOut"
       },
+      "VipOut": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "whatsapp_number": {
+            "type": "string",
+            "title": "Whatsapp Number",
+            "examples": [
+              "+353830266153"
+            ]
+          },
+          "whatsapp_url": {
+            "type": "string",
+            "title": "Whatsapp Url",
+            "examples": [
+              "https://wa.me/353830266153"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "display_name",
+          "whatsapp_number",
+          "whatsapp_url"
+        ],
+        "title": "VipOut"
+      },
       "VisitCarePlan": {
         "properties": {
           "booking_id": {
@@ -31586,6 +32277,31 @@
           "can_author"
         ],
         "title": "VisitCarePlan"
+      },
+      "VisitKindOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "also the platform provider type that does the visit",
+            "examples": [
+              "nutritionist"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "examples": [
+              "Nutritionist / Dietitian"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label"
+        ],
+        "title": "VisitKindOut"
       },
       "VitalFlagOut": {
         "properties": {
@@ -32134,6 +32850,29 @@
         ],
         "title": "CandidateList"
       },
+      "app__schemas__admin_booking__PriceOut": {
+        "properties": {
+          "total_kobo": {
+            "type": "integer",
+            "title": "Total Kobo"
+          },
+          "service_fee_kobo": {
+            "type": "integer",
+            "title": "Service Fee Kobo"
+          },
+          "platform_fee_kobo": {
+            "type": "integer",
+            "title": "Platform Fee Kobo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_kobo",
+          "service_fee_kobo",
+          "platform_fee_kobo"
+        ],
+        "title": "PriceOut"
+      },
       "app__schemas__admin_payout__AttemptOut": {
         "properties": {
           "attempt": {
@@ -32280,6 +33019,67 @@
         ],
         "title": "AttemptOut"
       },
+      "app__schemas__care_package__PriceOut": {
+        "properties": {
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months"
+          },
+          "monthly_package_kobo": {
+            "type": "integer",
+            "title": "Monthly Package Kobo"
+          },
+          "monthly_addons_kobo": {
+            "type": "integer",
+            "title": "Monthly Addons Kobo"
+          },
+          "monthly_total_kobo": {
+            "type": "integer",
+            "title": "Monthly Total Kobo"
+          },
+          "subtotal_kobo": {
+            "type": "integer",
+            "title": "Subtotal Kobo"
+          },
+          "discount_kobo": {
+            "type": "integer",
+            "title": "Discount Kobo"
+          },
+          "total_kobo": {
+            "type": "integer",
+            "title": "Total Kobo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "term_months",
+          "monthly_package_kobo",
+          "monthly_addons_kobo",
+          "monthly_total_kobo",
+          "subtotal_kobo",
+          "discount_kobo",
+          "total_kobo"
+        ],
+        "title": "PriceOut"
+      },
+      "app__schemas__care_package__TaskOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "TaskOut"
+      },
       "app__schemas__care_plan__CandidateList": {
         "properties": {
           "items": {
@@ -32295,6 +33095,56 @@
           "items"
         ],
         "title": "CandidateList"
+      },
+      "app__schemas__care_plan__TaskOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "time_slot": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "afternoon",
+              "evening",
+              "night"
+            ],
+            "title": "Time Slot"
+          },
+          "time_of_day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Of Day",
+            "description": "HH:MM"
+          },
+          "days_of_week": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Days Of Week"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "time_slot",
+          "days_of_week"
+        ],
+        "title": "TaskOut"
       }
     },
     "securitySchemes": {

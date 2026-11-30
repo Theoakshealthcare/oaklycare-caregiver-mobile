@@ -1725,6 +1725,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/packages/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Care packages on offer: plans, tasks, conditions, add-ons, discounts
+         * @description The three package families with their tiers (monthly prices in kobo), the carer and nurse task lists, the common
+         *     conditions, the monthly add-ons, the upfront-term discounts and the VIP WhatsApp contact. The app never sends a provider
+         *     category: the server derives the family from the tasks and conditions (`POST /packages/quote`).
+         */
+        get: operations["get_catalogue_api_v1_packages_catalogue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/packages/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Which package fits this selection, and what it costs
+         * @description The server picks the family from the tasks and conditions, then prices every tier of it for the term and add-ons
+         *     (and returns the one in `tier` as `selected`). The discount is a flat amount per order for paying 3, 6 or 9+ months upfront.
+         */
+        post: operations["post_quote_api_v1_packages_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/booking-settings/": {
         parameters: {
             query?: never;
@@ -2164,6 +2207,24 @@ export interface paths {
         get: operations["get_config_api_v1_fallguard_config_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fallguard/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Consents */
+        get: operations["get_consents_api_v1_fallguard_consents_get"];
+        put?: never;
+        /** Post Consents */
+        post: operations["post_consents_api_v1_fallguard_consents_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4065,6 +4126,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddonOut */
+        AddonOut: {
+            /**
+             * Code
+             * @example doctor_visit
+             */
+            code: string;
+            /** Display Name */
+            display_name: string;
+            /** Monthly Price Kobo */
+            monthly_price_kobo: number;
+            /**
+             * Families
+             * @description the families that may buy it
+             */
+            families: string[];
+        };
         /** AddressOut */
         AddressOut: {
             /** City */
@@ -4240,7 +4318,7 @@ export interface components {
              */
             medications: components["schemas"]["MedicationOut"][];
             /** Tasks */
-            tasks: components["schemas"]["TaskOut"][];
+            tasks: components["schemas"]["app__schemas__care_plan__TaskOut"][];
             /**
              * Created At
              * Format: date-time
@@ -5264,7 +5342,7 @@ export interface components {
             caregiver?: components["schemas"]["PartyOut"] | null;
             address: components["schemas"]["AddressOut"];
             clinical: components["schemas"]["ClinicalOut"];
-            price: components["schemas"]["PriceOut"];
+            price: components["schemas"]["app__schemas__admin_booking__PriceOut"];
             payment: components["schemas"]["PaymentOut"];
             cancel_terms: components["schemas"]["CancelTermsOut"];
             dispatch: components["schemas"]["DispatchOut"];
@@ -6542,7 +6620,7 @@ export interface components {
              */
             medications: components["schemas"]["MedicationOut"][];
             /** Tasks */
-            tasks: components["schemas"]["TaskOut"][];
+            tasks: components["schemas"]["app__schemas__care_plan__TaskOut"][];
             capabilities: components["schemas"]["Capabilities"];
             /**
              * Observations Close At
@@ -7241,6 +7319,31 @@ export interface components {
             /** Payouts Blocked Until */
             payouts_blocked_until?: string | null;
         };
+        /** CatalogueOut */
+        CatalogueOut: {
+            /** Families */
+            families: components["schemas"]["FamilyOut"][];
+            tasks: components["schemas"]["TasksOut"];
+            /** Conditions */
+            conditions: components["schemas"]["ConditionOut"][];
+            /** Addons */
+            addons: components["schemas"]["AddonOut"][];
+            /** Term Discounts */
+            term_discounts: components["schemas"]["TermDiscountOut"][];
+            /**
+             * Schedule Confirmed
+             * @description false while the daily hours in `providers` are a placeholder the owner has not confirmed
+             */
+            schedule_confirmed: boolean;
+            /**
+             * Visit Kinds
+             * @description display names for the `kinds` in `monthly_visits`
+             */
+            visit_kinds: components["schemas"]["VisitKindOut"][];
+            /** Max Term Months */
+            max_term_months: number;
+            vip: components["schemas"]["VipOut"];
+        };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
             /** Current Password */
@@ -7441,6 +7544,13 @@ export interface components {
             done_by?: string | null;
             /** Done At */
             done_at?: string | null;
+        };
+        /** ConditionOut */
+        ConditionOut: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
         };
         /** ConfirmAddressIn */
         ConfirmAddressIn: {
@@ -7855,6 +7965,44 @@ export interface components {
             /** Ai Review Status */
             ai_review_status?: string | null;
         };
+        /** FallGuardConsentDecision */
+        FallGuardConsentDecision: {
+            /**
+             * Consent Type
+             * @description SERVICE, SHARING or RESEARCH_TRAINING
+             */
+            consent_type: string;
+            /**
+             * Granted
+             * @description true to agree, false to decline or withdraw
+             */
+            granted: boolean;
+        };
+        /**
+         * FallGuardConsentRecord
+         * @description POST /fallguard/consents. One body can carry several decisions (screen S4 sends all three); they are recorded together.
+         */
+        FallGuardConsentRecord: {
+            /** Decisions */
+            decisions: components["schemas"]["FallGuardConsentDecision"][];
+            /**
+             * Text Version
+             * @description The text_version the person saw. Required when any decision is a grant; must be the current one.
+             */
+            text_version?: string | null;
+            /**
+             * Given By Role
+             * @description Who is answering: CLIENT (me), FAMILY, CARER or NURSE
+             * @default CLIENT
+             */
+            given_by_role: string;
+            /**
+             * Proxy Attested
+             * @description true when the person ticked the proxy line; required unless given_by_role is CLIENT
+             * @default false
+             */
+            proxy_attested: boolean;
+        };
         /**
          * FallGuardOption
          * @description One choice. ``text`` is the choice's label (the older field); ``code`` is what v2.0 expects back as the answer.
@@ -7919,6 +8067,21 @@ export interface components {
             } | null;
             /** Wording Status */
             wording_status?: string | null;
+        };
+        /** FamilyOut */
+        FamilyOut: {
+            /**
+             * Family
+             * @example carer
+             */
+            family: string;
+            /**
+             * Display Name
+             * @example Carers
+             */
+            display_name: string;
+            /** Plans */
+            plans: components["schemas"]["PlanOut"][];
         };
         /** FormOptionsOut */
         FormOptionsOut: {
@@ -8673,6 +8836,28 @@ export interface components {
             /** Expires In */
             expires_in: number;
             admin: components["schemas"]["AdminOut"];
+        };
+        /** MonthlyVisitOut */
+        MonthlyVisitOut: {
+            /**
+             * Kinds
+             * @example [
+             *       "nutritionist",
+             *       "physiotherapist"
+             *     ]
+             */
+            kinds: string[];
+            /**
+             * Count
+             * @description visits a month
+             * @example 1
+             */
+            count: number;
+            /**
+             * Choose One
+             * @description true when `kinds` has several: the patient gets ONE of them (an either/or)
+             */
+            choose_one: boolean;
         };
         /** NotificationList */
         NotificationList: {
@@ -9614,6 +9799,33 @@ export interface components {
              */
             write_off_shortfall: boolean;
         };
+        /** PlanOut */
+        PlanOut: {
+            /**
+             * Tier
+             * @example gold
+             */
+            tier: string;
+            /**
+             * Display Name
+             * @example Carers Gold
+             */
+            display_name: string;
+            /**
+             * Monthly Price Kobo
+             * @example 22000000
+             */
+            monthly_price_kobo: number;
+            /** Providers */
+            providers: components["schemas"]["ProviderSlotOut"][];
+            /** Monthly Visits */
+            monthly_visits: components["schemas"]["MonthlyVisitOut"][];
+            /**
+             * Summary
+             * @example 2 carers + 1 nutritionist/dietitian or physiotherapist visit a month
+             */
+            summary: string;
+        };
         /** PrescriptionCreate */
         PrescriptionCreate: {
             /** Medication Name */
@@ -9795,15 +10007,6 @@ export interface components {
             /** Doctor Note Path */
             doctor_note_path?: string | null;
         };
-        /** PriceOut */
-        PriceOut: {
-            /** Total Kobo */
-            total_kobo: number;
-            /** Service Fee Kobo */
-            service_fee_kobo: number;
-            /** Platform Fee Kobo */
-            platform_fee_kobo: number;
-        };
         /** Progress */
         Progress: {
             /**
@@ -9847,6 +10050,32 @@ export interface components {
             /** Completed */
             completed: number;
         };
+        /** ProviderSlotOut */
+        ProviderSlotOut: {
+            /**
+             * Kind
+             * @description 'carer' or 'nurse': who is matched
+             * @example carer
+             */
+            kind: string;
+            /**
+             * Count
+             * @example 2
+             */
+            count: number;
+            /**
+             * Visit Minutes
+             * @description PLACEHOLDER until `schedule_confirmed`: each provider makes one visit of this length each day
+             * @example 240
+             */
+            visit_minutes: number;
+            /**
+             * Visit Days Per Month
+             * @description PLACEHOLDER until `schedule_confirmed`: on this many days a month
+             * @example 30
+             */
+            visit_days_per_month: number;
+        };
         /** PushTokenDelete */
         PushTokenDelete: {
             /** Token */
@@ -9868,6 +10097,95 @@ export interface components {
             token: string;
             /** Platform */
             platform: string;
+        };
+        /** QuoteAddonOut */
+        QuoteAddonOut: {
+            /** Code */
+            code: string;
+            /** Display Name */
+            display_name: string;
+            /** Monthly Price Kobo */
+            monthly_price_kobo: number;
+        };
+        /** QuoteIn */
+        QuoteIn: {
+            /**
+             * Task Codes
+             * @description codes from `tasks` in the catalogue; an empty list is `422 no_tasks_selected`
+             */
+            task_codes: string[];
+            /**
+             * Condition Codes
+             * @description codes from `conditions`; leave empty when the patient skips the step
+             */
+            condition_codes?: string[];
+            /**
+             * Term Months
+             * @description paid upfront; 1 to `max_term_months`
+             * @default 1
+             */
+            term_months: number;
+            /** Addon Codes */
+            addon_codes?: string[];
+            /**
+             * Tier
+             * @description 'basic', 'gold' or 'premium'; leave out to price all three
+             */
+            tier?: string | null;
+        };
+        /** QuoteOptionOut */
+        QuoteOptionOut: {
+            plan: components["schemas"]["PlanOut"];
+            price: components["schemas"]["app__schemas__care_package__PriceOut"];
+        };
+        /** QuoteOut */
+        QuoteOut: {
+            /** Family */
+            family: string;
+            /** Family Display Name */
+            family_display_name: string;
+            /**
+             * Selection Rule
+             * @description why this family; a stable code the app can switch on
+             */
+            selection_rule: string;
+            /**
+             * Selection Message
+             * @description the same reason in plain English
+             */
+            selection_message: string;
+            /** Carer Task Codes */
+            carer_task_codes: string[];
+            /** Nurse Task Codes */
+            nurse_task_codes: string[];
+            /** Trigger Conditions */
+            trigger_conditions: string[];
+            /** Term Months */
+            term_months: number;
+            /** Addons */
+            addons: components["schemas"]["QuoteAddonOut"][];
+            /**
+             * Options
+             * @description every enabled tier of the family, priced for this term and add-ons
+             */
+            options: components["schemas"]["QuoteOptionOut"][];
+            /** @description the option for the requested `tier`, null when no tier was sent */
+            selected: components["schemas"]["QuoteOptionOut"] | null;
+            /**
+             * Choices Required
+             * @description for the SELECTED tier: the either/or visits the patient must choose at checkout (empty when none)
+             */
+            choices_required: components["schemas"]["MonthlyVisitOut"][];
+            /**
+             * Schedule Confirmed
+             * @description false while the daily hours in each plan's `providers` are a placeholder
+             */
+            schedule_confirmed: boolean;
+            /**
+             * Final Price At Checkout
+             * @description true for the Combo: the price is confirmed at checkout
+             */
+            final_price_at_checkout: boolean;
         };
         /** ReadAllResult */
         ReadAllResult: {
@@ -10524,28 +10842,6 @@ export interface components {
              */
             days_of_week: number[];
         };
-        /** TaskOut */
-        TaskOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Title */
-            title: string;
-            /**
-             * Time Slot
-             * @enum {string}
-             */
-            time_slot: "morning" | "afternoon" | "evening" | "night";
-            /**
-             * Time Of Day
-             * @description HH:MM
-             */
-            time_of_day?: string | null;
-            /** Days Of Week */
-            days_of_week: number[];
-        };
         /**
          * TaskPatch
          * @description Only the fields sent change. ``time_of_day`` accepts null to clear it. Editing the days or the slot applies to every
@@ -10572,12 +10868,19 @@ export interface components {
         };
         /** TaskWriteResult */
         TaskWriteResult: {
-            task: components["schemas"]["TaskOut"];
+            task: components["schemas"]["app__schemas__care_plan__TaskOut"];
             /**
              * Plan Version
              * @description The plan's version after this write; use it as the next expected_version.
              */
             plan_version: number;
+        };
+        /** TasksOut */
+        TasksOut: {
+            /** Carer */
+            carer: components["schemas"]["app__schemas__care_package__TaskOut"][];
+            /** Nurse */
+            nurse: components["schemas"]["app__schemas__care_package__TaskOut"][];
         };
         /** TemplateDetail */
         TemplateDetail: {
@@ -10710,6 +11013,16 @@ export interface components {
             time_of_day?: string | null;
             /** Days Of Week */
             days_of_week: number[];
+        };
+        /** TermDiscountOut */
+        TermDiscountOut: {
+            /** Min Months */
+            min_months: number;
+            /**
+             * Discount Kobo
+             * @description taken once off the whole order, for a term of at least `min_months`
+             */
+            discount_kobo: number;
         };
         /** TimelineEntry */
         TimelineEntry: {
@@ -11050,6 +11363,21 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** VipOut */
+        VipOut: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Whatsapp Number
+             * @example +353830266153
+             */
+            whatsapp_number: string;
+            /**
+             * Whatsapp Url
+             * @example https://wa.me/353830266153
+             */
+            whatsapp_url: string;
+        };
         /** VisitCarePlan */
         VisitCarePlan: {
             /**
@@ -11076,6 +11404,20 @@ export interface components {
             author_scope: "full" | "caregiver_templates";
             /** @description The client's active plan; null if there is none yet. */
             plan?: components["schemas"]["CarePlanSummary"] | null;
+        };
+        /** VisitKindOut */
+        VisitKindOut: {
+            /**
+             * Kind
+             * @description also the platform provider type that does the visit
+             * @example nutritionist
+             */
+            kind: string;
+            /**
+             * Label
+             * @example Nutritionist / Dietitian
+             */
+            label: string;
         };
         /**
          * VitalFlagOut
@@ -11300,6 +11642,15 @@ export interface components {
             /** Items */
             items: components["schemas"]["CandidateOut"][];
         };
+        /** PriceOut */
+        app__schemas__admin_booking__PriceOut: {
+            /** Total Kobo */
+            total_kobo: number;
+            /** Service Fee Kobo */
+            service_fee_kobo: number;
+            /** Platform Fee Kobo */
+            platform_fee_kobo: number;
+        };
         /** AttemptOut */
         app__schemas__admin_payout__AttemptOut: {
             /** Attempt */
@@ -11346,10 +11697,56 @@ export interface components {
              */
             created_at: string;
         };
+        /** PriceOut */
+        app__schemas__care_package__PriceOut: {
+            /** Term Months */
+            term_months: number;
+            /** Monthly Package Kobo */
+            monthly_package_kobo: number;
+            /** Monthly Addons Kobo */
+            monthly_addons_kobo: number;
+            /** Monthly Total Kobo */
+            monthly_total_kobo: number;
+            /** Subtotal Kobo */
+            subtotal_kobo: number;
+            /** Discount Kobo */
+            discount_kobo: number;
+            /** Total Kobo */
+            total_kobo: number;
+        };
+        /** TaskOut */
+        app__schemas__care_package__TaskOut: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
         /** CandidateList */
         app__schemas__care_plan__CandidateList: {
             /** Items */
             items: components["schemas"]["Candidate"][];
+        };
+        /** TaskOut */
+        app__schemas__care_plan__TaskOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Time Slot
+             * @enum {string}
+             */
+            time_slot: "morning" | "afternoon" | "evening" | "night";
+            /**
+             * Time Of Day
+             * @description HH:MM
+             */
+            time_of_day?: string | null;
+            /** Days Of Week */
+            days_of_week: number[];
         };
     };
     responses: never;
@@ -15111,6 +15508,57 @@ export interface operations {
             };
         };
     };
+    get_catalogue_api_v1_packages_catalogue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueOut"];
+                };
+            };
+        };
+    };
+    post_quote_api_v1_packages_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description detail.code: no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_booking_settings_api_v1_booking_settings__get: {
         parameters: {
             query?: never;
@@ -16056,6 +16504,68 @@ export interface operations {
             };
         };
     };
+    get_consents_api_v1_fallguard_consents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    post_consents_api_v1_fallguard_consents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FallGuardConsentRecord"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description detail.code fallguard_consent_text_outdated: the text changed; fetch GET /consents and ask again */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code fallguard_invalid_consent, fallguard_invalid_role or fallguard_proxy_confirmation_required */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     submit_assessment_api_v1_fallguard_submit_post: {
         parameters: {
             query?: never;
@@ -16077,6 +16587,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FallGuardAssessmentResponse"];
                 };
+            };
+            /** @description detail.code fallguard_consent_required (fields.consent_type SERVICE, fields.reason missing, withdrawn or outdated): show the consent screen (S4), then submit again */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description detail = {code, message[, question_id][, fields]}; code is one of fallguard_no_answers, fallguard_duplicate_question, fallguard_unknown_question, fallguard_invalid_option, fallguard_missing_required, fallguard_date_of_birth_required, fallguard_invalid_date_of_birth, fallguard_invalid_assessment_date, fallguard_invalid_payload */
             422: {

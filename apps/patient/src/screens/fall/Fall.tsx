@@ -11,19 +11,31 @@ import { theme } from "@/src/constants/theme";
 import { utcIso } from "@/src/domain/dates";
 import { formatDate } from "@/src/domain/format";
 import { TIER_STYLES } from "@/src/domain/fallguard";
-import { useFallguardConfig, useFallguardDraft, useFallguardHistory } from "@/src/hooks/useFallguard";
+import { useFallguardConfig, useFallguardConsent, useFallguardDraft, useFallguardHistory } from "@/src/hooks/useFallguard";
 import { useNav } from "@/src/navigation/Navigations";
 
 /**
  * FallGuard home (S0): the Assessment button, the last result, a way back into a saved draft, and the past assessments. The welcome
  * text itself comes from the server (`welcome.1` to `welcome.3`) on the first screens of the assessment. "I need help now" is here
- * too, and opens the Urgent screen that is bundled in the app.
+ * too, and opens the Urgent screen that is bundled in the app. Starting (or continuing) an assessment without an active consent goes
+ * through the consent screen first; if the consent state cannot be read the assessment opens anyway, because the SERVER refuses a
+ * submit without consent and the assessment screen then sends the person to the consent screen. "FallGuard settings" is where the
+ * consent text is read again and consent is changed or withdrawn.
  */
 const Fall: React.FC = () => {
   const navigation = useNav();
   const config = useFallguardConfig();
   const draft = useFallguardDraft(config.data?.questionnaireVersion);
+  const consent = useFallguardConsent();
   const last = useFallguardHistory().data?.[0];
+  const start = async (resume: boolean) => {
+    // A tap while the consent state is still loading waits for it (the person should not fill in a questionnaire that will be refused).
+    let state = consent.data;
+    if (!state && consent.isFetching) state = (await consent.refetch({ cancelRefetch: false })).data;
+    if (state && !state.canUseFallguard) return navigation.navigate("FallConsent", { then: resume ? "resume" : "assessment" });
+    if (resume) return navigation.navigate("FallAssessment", { resume: true });
+    navigation.navigate("FallAssessment");
+  };
   return (
     <View style={styles.screen}>
       <FallHeader onHelp={() => navigation.navigate("FallUrgent")} />
@@ -52,11 +64,16 @@ const Fall: React.FC = () => {
             )}
           </Card>
         ) : null}
-        {draft.data ? <Button title="Continue my assessment" onPress={() => navigation.navigate("FallAssessment", { resume: true })} /> : null}
-        <Button title={draft.data ? "Start a new assessment" : "Assessment"} variant={draft.data ? "outline" : "primary"} onPress={() => navigation.navigate("FallAssessment")} />
+        {draft.data ? <Button title="Continue my assessment" onPress={() => void start(true)} /> : null}
+        <Button title={draft.data ? "Start a new assessment" : "Assessment"} variant={draft.data ? "outline" : "primary"} onPress={() => void start(false)} />
         <Pressable accessibilityRole="button" accessibilityLabel="My assessments" onPress={() => navigation.navigate("FallHistory")} style={styles.link}>
           <Text weight="bold" color={theme.colors.primary}>
             My assessments
+          </Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="FallGuard settings" onPress={() => navigation.navigate("FallConsent", { mode: "manage" })} style={styles.link}>
+          <Text weight="bold" color={theme.colors.primary}>
+            FallGuard settings
           </Text>
         </Pressable>
       </KeyboardScrollView>
