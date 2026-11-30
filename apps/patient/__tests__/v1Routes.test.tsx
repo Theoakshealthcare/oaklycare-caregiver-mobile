@@ -56,6 +56,7 @@ describe("nothing outside v1 is reachable", () => {
       "FallAssessment",
       "FallResult",
       "FallHistory",
+      "FallConsent",
       "FallUrgent",
     ]);
   });
