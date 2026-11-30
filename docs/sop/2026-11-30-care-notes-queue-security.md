@@ -48,3 +48,5 @@ Revert the PR. Entries already on a phone keep their `ownerId` (it was always st
 
 * Pass the expected owner into the API client so the token is bound at the request layer, not only checked just before it (a window of microseconds remains between the check and the request being built).
 * Show the new `correction_not_applied` flag from the backend when a reading's correction was saved as a new reading.
+
+* Ledger note (2026-11-30): app #87 merged with main after recurring visits and specialists (#84, #86); CI "API client is generated from the committed spec" failed because main's `packages/api-client/src/schema.d.ts` still carried a stale `HomeRole` type; regenerated with `pnpm api:generate` (7 lines removed), nothing hand-merged. Queue rules unchanged.
