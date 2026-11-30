@@ -88,7 +88,16 @@ function range(p: string): string[] {
 
 describe("FallGuard v2.0 patient flow (against the captured backend payloads)", () => {
   let openURL: jest.SpyInstance;
-  beforeAll(() => disableCacheGcForTests(queryClient));
+  beforeAll(async () => {
+    disableCacheGcForTests(queryClient);
+    // The first render of the whole app in a jest worker pays for lazy module loads and a cold JIT, more than half of what
+    // path 1 cost on its own (about 0.8 s here, five times that on a CI runner, against a 5 s limit). It is paid here once,
+    // off any test's clock. The hook gets its own limit; the tests keep jest's default.
+    const warm = await renderSignedIn(baseRoutes());
+    await tab("Fall");
+    await warm.view.unmount();
+    queryClient.clear();
+  }, 30_000);
   afterAll(() => queryClient.clear());
   beforeEach(() => {
     openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
@@ -416,6 +425,15 @@ describe("FallGuard v2.0 patient flow (against the captured backend payloads)", 
   });
 
   describe("errors", () => {
+    // A failed GET is retried twice by the app's query client, with 1 s then 2 s of real backoff before the error shows. The
+    // retries still happen (the app's own rule is untouched); only the waiting between them is removed from the tests.
+    let appDefaults: ReturnType<typeof queryClient.getDefaultOptions>;
+    beforeEach(() => {
+      appDefaults = queryClient.getDefaultOptions();
+      queryClient.setDefaultOptions({ ...appDefaults, queries: { ...appDefaults.queries, retryDelay: 0 } });
+    });
+    afterEach(() => queryClient.setDefaultOptions(appDefaults));
+
     /** Runs the shortest path (no fall, option 1 everywhere, Part C skipped) to the Submit button. */
     async function toSubmit() {
       await startAssessment();
@@ -501,7 +519,7 @@ describe("FallGuard v2.0 patient flow (against the captured backend payloads)", 
       const first = await renderSignedIn(baseRoutes({ "GET /api/v1/fallguard/config": () => (fail ? { status: 500, body: { detail: "boom" } } : CONFIG_REPLY()) }));
       await tab("Fall");
       await press("Assessment");
-      expect(await screen.findByText("We couldn't load the questions", undefined, { timeout: 8000 })).toBeTruthy();
+      expect(await screen.findByText("We couldn't load the questions")).toBeTruthy();
       fail = false;
       await press("Try again");
       expect(await screen.findByText("1 of 3")).toBeTruthy();
