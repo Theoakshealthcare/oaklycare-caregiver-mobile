@@ -11,8 +11,16 @@ const VISIT = "visit-1";
 function build(send: (entry: QueuedEntry) => Promise<void>, store = memoryKeyValueStore(), clock = { now: 1_000_000 }) {
   let n = 0;
   const synced: QueuedEntry[] = [];
-  const queue = createEntryQueue({ store, send, now: () => clock.now, newId: () => `id-${++n}`, onSynced: (e) => synced.push(e) });
-  return { queue, store, clock, synced };
+  const who = { current: OWNER as string | null };
+  const queue = createEntryQueue({
+    store,
+    send,
+    currentOwnerId: () => who.current,
+    now: () => clock.now,
+    newId: () => `id-${++n}`,
+    onSynced: (e) => synced.push(e),
+  });
+  return { queue, store, clock, synced, who };
 }
 
 const note = (text: string, scope = VISIT) => ({ ownerId: OWNER, kind: "documentation" as const, scope, label: "My documentation", text, payload: {} });

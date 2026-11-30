@@ -2,7 +2,7 @@ import type { Schemas } from "@oakly/api-client";
 
 import { api } from "@/src/api/client";
 import { unwrap } from "@/src/api/unwrap";
-import { entryFields, type EntryMeta } from "@/src/services/carePlans.service";
+import { entryFields, entryHeaders, type EntryMeta } from "@/src/services/carePlans.service";
 import { seriesOfferOf, visitDayOf, type SeriesOffer, type VisitDayInfo } from "@/src/visit/seriesModel";
 
 export type Booking = Schemas["BookingResponse"];
@@ -166,6 +166,7 @@ export const bookingService = {
     return unwrap(
       api.POST("/api/v1/booking/notes/{booking_id}/create", {
         params: { path: { booking_id: bookingId } },
+        headers: entryHeaders(entry),
         body: { title, content, ...entryFields(entry) },
       }),
     );
