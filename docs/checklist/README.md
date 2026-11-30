@@ -414,3 +414,11 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [ ] Owner decisions: the real Live-in answer (length per day, day or week price, caregiver payout) and which services beyond Nurse to offer; see the SOP's follow-ups and the session notes
 - [ ] Remaining "Platform fee" wording to decide: WhatsApp quote copy, admin booking detail
 
+## Caregiver: recurring visits (2026-11-30; backend slice 4a-pre, migration 0041)
+- [x] Offer card says "N visit days, X h each"; Home and booking cards say "Day N of M" ([SOP](../sop/2026-11-30-recurring-visits-caregiver-app.md))
+- [x] Visit steps send the current day as a staleness guard; after a day that is not the last, a "Day N done, next visit ..." page; the last day uses the ordinary clocked-out page
+- [x] Refusal codes `visit_day_*` mapped by code
+- [x] Jest on the new model and the screen; existing suites unchanged and green; tsc and ESLint clean
+- [ ] Device pass (nothing creates a series yet, so it needs a seeded series)
+- [ ] Series drop-out wording and button; per-day schedule list; patient app hides Cancel for a series; admin console day list
+

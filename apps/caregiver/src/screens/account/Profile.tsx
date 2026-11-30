@@ -43,7 +43,10 @@ const Profile: React.FC = () => {
   const me = useMe();
 
   // Care plans are a nurse's tool: the server says who may author them (the hub hides itself for anyone else).
-  const canAuthorCarePlans = useCaregiverHome().data?.can_author_care_plans === true;
+  const home = useCaregiverHome().data;
+  const canAuthorCarePlans = home?.can_author_care_plans === true;
+  // The job the caregiver was approved for ("Physiotherapist", "Nurse · Caregiver"): never assume nurse.
+  const roleLine = (home?.roles ?? []).map((r) => r.label).join(" · ");
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.white }}>
@@ -92,7 +95,7 @@ const Profile: React.FC = () => {
                     {me.data.full_name}
                   </Text>
                   <Text variant="small" weight="medium" color={theme.colors.primary}>
-                    Verified User
+                    {roleLine || "Verified User"}
                   </Text>
                 </>
               ) : null}

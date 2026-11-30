@@ -331,9 +331,29 @@ export interface paths {
         put?: never;
         /**
          * Upload Document
-         * @description Upload caregiver document (license, certification, etc.)
+         * @description Upload caregiver document (license, certification, etc.). A licence should say which role it is for.
          */
         post: operations["upload_document_api_v1_caregiver_documents_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/caregiver/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Documents
+         * @description The caregiver's own uploads (with the reviewer's decision) and, per role they apply as, the licence asked for.
+         */
+        get: operations["list_my_documents_api_v1_caregiver_documents_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -409,7 +429,7 @@ export interface paths {
         };
         /**
          * Get Form Options
-         * @description Get form options for dropdowns (specializations, service areas, etc.)
+         * @description Get form options for dropdowns (specializations, service areas, etc.). Each role says what licence it asks for.
          */
         get: operations["get_form_options_api_v1_caregiver_form_options_get"];
         put?: never;
@@ -2605,6 +2625,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/caregivers/specialties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Specialties
+         * @description Approved providers per role, how many can be matched now, and applications asking for it.
+         */
+        get: operations["specialties_api_v1_admin_caregivers_specialties_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/caregivers/documents/{doc_id}/decision": {
         parameters: {
             query?: never;
@@ -3033,6 +3073,43 @@ export interface paths {
          * @description Replace one service's settings. Idempotent: repeating the same body is a no-op (no second audit row).
          */
         put: operations["update_service_api_v1_admin_service_catalog__service_type__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/provider-roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Roles */
+        get: operations["list_roles_api_v1_admin_provider_roles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/provider-roles/{service_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Role
+         * @description Replace one role's rule. Idempotent: the same body twice writes one audit row.
+         */
+        put: operations["update_role_api_v1_admin_provider_roles__service_type__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4620,6 +4697,11 @@ export interface components {
              * @default []
              */
             requested_skills: ("nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist")[];
+            /**
+             * Licence Checklist
+             * @default []
+             */
+            licence_checklist: components["schemas"]["LicenceChecklistItem"][];
             /** Audit History */
             audit_history: components["schemas"]["AuditEntry"][];
         };
@@ -4644,6 +4726,12 @@ export interface components {
             rejection_reason?: string | null;
             /** Expires On */
             expires_on?: string | null;
+            /** Service Type */
+            service_type?: ("nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist") | null;
+            /** Issuing Body */
+            issuing_body?: string | null;
+            /** Reference Number */
+            reference_number?: string | null;
             /** Uploaded At */
             uploaded_at?: string | null;
             /** Verified At */
@@ -4695,6 +4783,16 @@ export interface components {
             background_check_status: string;
             /** Profile Status */
             profile_status: string;
+            /**
+             * Requested Skills
+             * @default []
+             */
+            requested_skills: ("nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist")[];
+            /**
+             * Skills
+             * @default []
+             */
+            skills: ("nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist")[];
         };
         /** AssignIn */
         AssignIn: {
@@ -5050,6 +5148,21 @@ export interface components {
             file: string;
             /** Document Type */
             document_type: string;
+            /**
+             * Service Type
+             * @description The role a licence is for (nurse, doctor, physiotherapist, caregiver, nutritionist)
+             */
+            service_type?: string | null;
+            /**
+             * Issuing Body
+             * @description Who issued it, as typed
+             */
+            issuing_body?: string | null;
+            /**
+             * Reference Number
+             * @description The licence or certificate number, as typed
+             */
+            reference_number?: string | null;
         };
         /** Body_upload_profile_image_api_v1_auth_profile_upload_image_post */
         Body_upload_profile_image_api_v1_auth_profile_upload_image_post: {
@@ -5153,6 +5266,8 @@ export interface components {
             reason?: string | null;
             /** Visit Code */
             visit_code?: string | null;
+            /** Visit Day */
+            visit_day?: number | null;
         };
         /** BookingContextOut */
         BookingContextOut: {
@@ -5374,6 +5489,19 @@ export interface components {
              * @default []
              */
             reschedules: components["schemas"]["RescheduleOut"][];
+            /**
+             * Recurrence
+             * @description A recurring booking's recipe (pattern, start_date, end_date, start_local, minutes_per_day, tz, visit_days); null for an ordinary booking, whose scheduled_date is its one visit.
+             */
+            recurrence?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Visit Days
+             * @description Every visit day of a recurring booking in date order; empty for an ordinary booking. The booking's own status and scheduled_date describe the CURRENT day.
+             * @default []
+             */
+            visit_days: components["schemas"]["VisitDayOut"][];
         };
         /** BookingList */
         BookingList: {
@@ -5913,6 +6041,20 @@ export interface components {
              * @example 4821
              */
             visit_code?: string | null;
+            /**
+             * Recurrence
+             * @description A recurring booking's recipe: pattern, start_date, end_date, start_local, minutes_per_day, tz, visit_days. Null for an ordinary booking. scheduled_date / scheduled_end_date are then the CURRENT visit day's window.
+             */
+            recurrence?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Visit Day
+             * @description A recurring booking's current visit day (day_index, starts_at, ends_at, status, ...) with the counts days_total / days_completed / days_missed / days_cancelled / days_remaining. Null for an ordinary booking.
+             */
+            visit_day?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Cancel Fee Tier
              * @description Which cancellation fee applied when the booker cancelled (none = free). Null while the booking is not cancelled by its booker, and always null for caregivers.
@@ -6841,6 +6983,14 @@ export interface components {
             arrived_at?: string | null;
             /** Caregiver Earning */
             caregiver_earning?: number | null;
+            /** Recurrence */
+            recurrence?: {
+                [key: string]: unknown;
+            } | null;
+            /** Visit Day */
+            visit_day?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Created At
              * Format: date-time
@@ -7067,6 +7217,11 @@ export interface components {
              * @description Wallet balance in NAIRA (the /caregiver/wallet endpoint is kobo).
              */
             wallet_balance_naira: number;
+            /**
+             * Roles
+             * @description The roles an admin has confirmed for this caregiver (e.g. Nurse, Physiotherapist), in the platform's order; empty until approved. Use it for the role label instead of assuming 'Nurse'.
+             */
+            roles?: components["schemas"]["HomeRole"][];
             /**
              * Can Author Care Plans
              * @description True for a caregiver with the admin-assigned nurse skill: show the Care plan entry points. The skill is not visible anywhere else in the app.
@@ -7775,6 +7930,12 @@ export interface components {
              * Format: date-time
              */
             uploaded_at: string;
+            /** Service Type */
+            service_type?: ("nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist") | null;
+            /** Issuing Body */
+            issuing_body?: string | null;
+            /** Reference Number */
+            reference_number?: string | null;
         };
         /** EarningList */
         EarningList: {
@@ -8221,6 +8382,27 @@ export interface components {
              * Format: date-time
              */
             offered_at: string;
+            /**
+             * Recurrence
+             * @description Set when the offer is a recurring booking (several visit days for one caregiver); null otherwise.
+             */
+            recurrence?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** HomeRole */
+        HomeRole: {
+            /** Service Type */
+            service_type: string;
+            /** Label */
+            label: string;
+        };
+        /** HomeRole */
+        HomeRole: {
+            /** Service Type */
+            service_type: string;
+            /** Label */
+            label: string;
         };
         /**
          * HomeVisit
@@ -8261,6 +8443,20 @@ export interface components {
             patient_city: string;
             /** Patient State */
             patient_state: string;
+            /**
+             * Recurrence
+             * @description A recurring booking's recipe; null for an ordinary visit. scheduled_date is then the current day's start.
+             */
+            recurrence?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Visit Day
+             * @description A recurring booking's current visit day with days_total / days_completed / days_remaining; null otherwise.
+             */
+            visit_day?: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * IdentityAttemptOut
@@ -8441,6 +8637,38 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /** LicenceChecklistItem */
+        LicenceChecklistItem: {
+            /**
+             * Service Type
+             * @enum {string}
+             */
+            service_type: "nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist";
+            /**
+             * Label
+             * @description The role, e.g. 'Physiotherapist'
+             */
+            label: string;
+            /**
+             * Granted
+             * @description An admin has confirmed the skill (a request alone grants nothing)
+             */
+            granted: boolean;
+            /** Licence Required */
+            licence_required: boolean;
+            /**
+             * Licence Label
+             * @description The document asked for; generic wording, the owner edits it per role
+             */
+            licence_label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "pending" | "rejected" | "missing" | "not_required";
+            /** Document Ids */
+            document_ids: string[];
         };
         /** LiveTrackingResponse */
         LiveTrackingResponse: {
@@ -8858,6 +9086,62 @@ export interface components {
              * @description true when `kinds` has several: the patient gets ONE of them (an either/or)
              */
             choose_one: boolean;
+        };
+        /** MyDocumentOut */
+        MyDocumentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Name */
+            document_name: string;
+            /** Service Type */
+            service_type?: ("nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist") | null;
+            /** Issuing Body */
+            issuing_body?: string | null;
+            /** Reference Number */
+            reference_number?: string | null;
+            /** Verification Status */
+            verification_status: string;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /**
+         * MyDocumentsOut
+         * @description The caregiver's own uploads and, per role they apply as, whether a licence is asked for and where it stands.
+         */
+        MyDocumentsOut: {
+            /** Documents */
+            documents: components["schemas"]["MyDocumentOut"][];
+            /** Requirements */
+            requirements: components["schemas"]["MyRequirementOut"][];
+        };
+        /** MyRequirementOut */
+        MyRequirementOut: {
+            /**
+             * Service Type
+             * @enum {string}
+             */
+            service_type: "nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist";
+            /** Label */
+            label: string;
+            /** Licence Required */
+            licence_required: boolean;
+            /** Licence Label */
+            licence_label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "pending" | "rejected" | "missing" | "not_required";
         };
         /** NotificationList */
         NotificationList: {
@@ -9518,6 +9802,20 @@ export interface components {
              */
             visit_code?: string | null;
             /**
+             * Recurrence
+             * @description A recurring booking's recipe: pattern, start_date, end_date, start_local, minutes_per_day, tz, visit_days. Null for an ordinary booking. scheduled_date / scheduled_end_date are then the CURRENT visit day's window.
+             */
+            recurrence?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Visit Day
+             * @description A recurring booking's current visit day (day_index, starts_at, ends_at, status, ...) with the counts days_total / days_completed / days_missed / days_cancelled / days_remaining. Null for an ordinary booking.
+             */
+            visit_day?: {
+                [key: string]: unknown;
+            } | null;
+            /**
              * Cancel Fee Tier
              * @description Which cancellation fee applied when the booker cancelled (none = free). Null while the booking is not cancelled by its booker, and always null for caregivers.
              */
@@ -10049,6 +10347,29 @@ export interface components {
             scheduled: number;
             /** Completed */
             completed: number;
+        };
+        /** ProviderRoleOut */
+        ProviderRoleOut: {
+            /**
+             * Service Type
+             * @enum {string}
+             */
+            service_type: "nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist";
+            /** Label */
+            label: string;
+            /** Licence Required */
+            licence_required: boolean;
+            /** Licence Label */
+            licence_label: string;
+        };
+        /** ProviderRoleWrite */
+        ProviderRoleWrite: {
+            /** Licence Required */
+            licence_required: boolean;
+            /** Licence Label */
+            licence_label: string;
+            /** Reason */
+            reason?: string | null;
         };
         /** ProviderSlotOut */
         ProviderSlotOut: {
@@ -10674,6 +10995,17 @@ export interface components {
             value: "nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist";
             /** Label */
             label: string;
+            /**
+             * Licence Required
+             * @default false
+             */
+            licence_required: boolean;
+            /** Licence Label */
+            licence_label?: string | null;
+            /** Issuing Body Label */
+            issuing_body_label?: string | null;
+            /** Reference Number Label */
+            reference_number_label?: string | null;
         };
         /** ServiceCatalogOut */
         ServiceCatalogOut: {
@@ -10760,6 +11092,36 @@ export interface components {
         SkillsIn: {
             /** Skills */
             skills: components["schemas"]["SkillIn"][];
+        };
+        /** SpecialtiesOut */
+        SpecialtiesOut: {
+            /** Specialties */
+            specialties: components["schemas"]["SpecialtyCount"][];
+        };
+        /** SpecialtyCount */
+        SpecialtyCount: {
+            /**
+             * Service Type
+             * @enum {string}
+             */
+            service_type: "nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist";
+            /** Label */
+            label: string;
+            /**
+             * Approved
+             * @description Approved providers with this skill
+             */
+            approved: number;
+            /**
+             * Available Now
+             * @description Of those, switched available with a position fresh enough to be matched
+             */
+            available_now: number;
+            /**
+             * Applications
+             * @description Applications under review that ask to apply as this role
+             */
+            applications: number;
         };
         /** SubjectOut */
         SubjectOut: {
@@ -11404,6 +11766,44 @@ export interface components {
             author_scope: "full" | "caregiver_templates";
             /** @description The client's active plan; null if there is none yet. */
             plan?: components["schemas"]["CarePlanSummary"] | null;
+        };
+        /**
+         * VisitDayOut
+         * @description One visit day of a recurring booking. Never the visit code.
+         */
+        VisitDayOut: {
+            /** Day Index */
+            day_index: number;
+            /**
+             * Day Date
+             * Format: date
+             */
+            day_date: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scheduled" | "in_progress" | "completed" | "missed" | "cancelled";
+            /** Caregiver Id */
+            caregiver_id?: string | null;
+            /** On My Way At */
+            on_my_way_at?: string | null;
+            /** Arrived At */
+            arrived_at?: string | null;
+            /** Actual Start Time */
+            actual_start_time?: string | null;
+            /** Actual End Time */
+            actual_end_time?: string | null;
         };
         /** VisitKindOut */
         VisitKindOut: {
@@ -12285,6 +12685,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_documents_api_v1_caregiver_documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDocumentsOut"];
                 };
             };
         };
@@ -17144,6 +17564,10 @@ export interface operations {
             query?: {
                 profile_status?: "incomplete" | "under_review" | "changes_requested" | "approved" | "rejected" | "suspended";
                 identity?: ("needs_review" | "stuck" | "failed") | null;
+                /** @description Only applicants who asked to apply as this role */
+                requested_role?: ("nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist") | null;
+                /** @description Only caregivers an admin has granted this skill (with profile_status=approved: the approved providers of a specialty) */
+                skill?: ("nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist") | null;
                 limit?: number;
                 offset?: number;
             };
@@ -17169,6 +17593,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    specialties_api_v1_admin_caregivers_specialties_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtiesOut"];
                 };
             };
         };
@@ -18048,6 +18492,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_roles_api_v1_admin_provider_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderRoleOut"][];
+                };
+            };
+        };
+    };
+    update_role_api_v1_admin_provider_roles__service_type__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderRoleWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderRoleOut"];
+                };
+            };
+            /** @description Unknown role */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

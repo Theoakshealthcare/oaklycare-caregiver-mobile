@@ -225,6 +225,8 @@ export const QUEUE_ROW = {
   identity_verification_status: "needs_review",
   background_check_status: "pending",
   profile_status: "under_review",
+  requested_skills: ["nurse"],
+  skills: [],
 } as const;
 
 export function queue(items: ApplicationList["items"], counts = { needs_review_count: 4, stuck_count: 1 }): ApplicationList {

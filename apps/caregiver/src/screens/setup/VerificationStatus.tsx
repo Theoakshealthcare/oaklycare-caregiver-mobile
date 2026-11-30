@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { messageForError } from "@/src/api/errors";
 import { queryKeys } from "@/src/api/keys";
+import DocumentsChecklist from "@/src/components/setup/DocumentsChecklist";
 import Button from "@/src/components/ui/button";
 import Text from "@/src/components/ui/text";
 import { globalStyles } from "@/src/constants/styles";
@@ -145,6 +146,8 @@ const VerificationStatusScreen: React.FC = () => {
               ) : null}
             </View>
           ) : null}
+
+          {data.profileStatus === "under_review" || data.profileStatus === "changes_requested" ? <DocumentsChecklist /> : null}
 
           {identity ? (
             <View testID="status-identity" style={{ gap: 12, backgroundColor: theme.colors.background, padding: 16, borderRadius: 12 }}>

@@ -25,6 +25,7 @@ export const NAV: NavGroup[] = [
     label: "Queues",
     items: [
       { label: "Applications", href: "/caregivers/applications", anyOf: ["caregivers.read"], available: true },
+      { label: "Providers", href: "/caregivers/providers", anyOf: ["caregivers.read"], available: true },
       {
         label: "Unmatched",
         href: "/queues/unmatched",

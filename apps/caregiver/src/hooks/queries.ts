@@ -39,6 +39,16 @@ export function useFormOptions() {
   return useQuery({ queryKey: queryKeys.formOptions, queryFn: caregiverService.getFormOptions, staleTime: Infinity });
 }
 
+/** The caregiver's own uploads and, per role they apply as, the licence asked for and where it stands. */
+export function useMyDocuments(enabled = true) {
+  const signedIn = useSignedIn();
+  return useQuery({
+    queryKey: queryKeys.myDocuments,
+    queryFn: caregiverService.getMyDocuments,
+    enabled: signedIn && enabled,
+  });
+}
+
 /** The three lists on the bookings screen. */
 export type BookingsTab = "new_requests" | "upcoming" | "completed";
 
@@ -84,8 +94,11 @@ export function useCaregiverHome() {
 export function useBookingAction() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (vars: { bookingId: string; action: BookingAction | VisitAction; visitCode?: string }) =>
-      bookingService.act(vars.bookingId, vars.action, vars.visitCode),
+    mutationFn: (vars: { bookingId: string; action: BookingAction | VisitAction; visitCode?: string; visitDay?: number }) =>
+      // The fourth argument only travels for a recurring booking, so an ordinary booking's call is exactly what it always was.
+      vars.visitDay === undefined
+        ? bookingService.act(vars.bookingId, vars.action, vars.visitCode)
+        : bookingService.act(vars.bookingId, vars.action, vars.visitCode, vars.visitDay),
     onSettled: (_data, _error, vars) => {
       void client.invalidateQueries({ queryKey: queryKeys.allBookings });
       void client.invalidateQueries({ queryKey: queryKeys.booking(vars.bookingId) });

@@ -102,9 +102,15 @@ describe("Chats tab", () => {
   });
 
   it("shows a loading state, then an error with a working Try again", async () => {
-    const spy = jest.spyOn(chatsService, "listChats").mockRejectedValueOnce(new Error("boom")).mockResolvedValue(page([ADA]));
+    // The first load stays pending until released, so the loading state is observable however slow or fast the machine is.
+    let fail: (error: Error) => void = () => undefined;
+    const first = new Promise<never>((_resolve, reject) => {
+      fail = reject;
+    });
+    const spy = jest.spyOn(chatsService, "listChats").mockReturnValueOnce(first).mockResolvedValue(page([ADA]));
     await renderWithClient(<Chats />);
     expect(screen.getByTestId("chats-loading")).toBeTruthy();
+    fail(new Error("boom"));
     expect(await screen.findByTestId("chats-error")).toBeTruthy();
     await fireEvent.press(screen.getByText("Try again"));
     expect(await screen.findByTestId("chat-row-b1")).toBeTruthy();

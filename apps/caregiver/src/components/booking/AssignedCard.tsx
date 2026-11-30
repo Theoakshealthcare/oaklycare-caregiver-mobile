@@ -6,6 +6,7 @@ import { ActionChip, BookingAvatar, BookingCardFrame, BookingLine } from "@/src/
 import type { Booking } from "@/src/services/booking.service";
 import { formatDuration, formatVisitTime } from "@/src/utils/dates";
 import { buildDirectionsUrl, directionsTarget } from "@/src/utils/maps";
+import { dayLabel, progressLabel, visitDayOf } from "@/src/visit/seriesModel";
 
 interface Props {
   booking: Booking;
@@ -23,6 +24,7 @@ const AssignedCard: React.FC<Props> = ({ booking, onView, onStart }) => {
   const destination = directionsTarget(booking);
   const start = startLabel(booking.status);
   const address = [booking.patient_address, booking.patient_city].filter(Boolean).join(", ");
+  const day = visitDayOf(booking);  // a recurring booking: which day this is (its time below is that day's)
   return (
     <BookingCardFrame
       testID="assigned-card"
@@ -36,6 +38,7 @@ const AssignedCard: React.FC<Props> = ({ booking, onView, onStart }) => {
         <>
           {address ? <BookingLine icon="calendar" text={address} testID="booking-address" /> : null}
           <BookingLine icon="clock" text={`${formatVisitTime(booking.scheduled_date)} • ${formatDuration(booking.duration_hours)}`} />
+          {day ? <BookingLine icon="calendar" text={`${dayLabel(day)} • ${progressLabel(day)}`} testID="booking-series-day" /> : null}
         </>
       }
       actions={

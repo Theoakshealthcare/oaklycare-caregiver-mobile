@@ -38,6 +38,10 @@ export interface ApplicationRow {
   identity_verification_status: string;
   background_check_status: string;
   profile_status: ProfileStatus;
+  /** "I apply as": a request only. */
+  requested_skills: readonly Role[];
+  /** The roles an admin has granted. */
+  skills: readonly Role[];
 }
 
 export interface ApplicationList {
@@ -53,6 +57,9 @@ export interface ApplicationList {
 /** The `identity` query filter on the queue; `null` means everyone on the tab. */
 export type IdentityFilter = "needs_review" | "stuck" | "failed";
 export const IDENTITY_FILTERS: IdentityFilter[] = ["needs_review", "stuck", "failed"];
+
+export type Role = "nurse" | "doctor" | "physiotherapist" | "caregiver" | "nutritionist";
+export const ROLES: Role[] = ["nurse", "doctor", "physiotherapist", "caregiver", "nutritionist"];
 
 export type IdentityBlock = Schemas["IdentityOut"];
 export type IdentityAttempt = Schemas["IdentityAttemptOut"];
@@ -70,11 +77,49 @@ export interface DocumentRow {
   verified_at: string | null;
   reviewed_by: string | null;
   download_url: string;
+  /** The role a licence is for; null = unspecified (counts for every role). */
+  service_type: Role | null;
+  issuing_body: string | null;
+  reference_number: string | null;
 }
 
-/** A role as an admin reads it ("nurse" -> "Nurse"). */
+const ROLE_LABELS: Record<string, string> = {
+  nurse: "Nurse",
+  doctor: "Doctor",
+  physiotherapist: "Physiotherapist",
+  caregiver: "Caregiver",
+  nutritionist: "Nutritionist / Dietitian",
+};
+
+/** A role as an admin reads it ("nurse" -> "Nurse"; "nutritionist" covers dietitians too). */
 export function roleLabel(serviceType: string): string {
-  return serviceType.charAt(0).toUpperCase() + serviceType.slice(1);
+  return ROLE_LABELS[serviceType] ?? serviceType.charAt(0).toUpperCase() + serviceType.slice(1);
+}
+
+/** One line of the licence checklist: a requested or granted role, the licence it needs and where that stands. */
+export interface LicenceChecklistItem {
+  service_type: Role;
+  label: string;
+  granted: boolean;
+  licence_required: boolean;
+  licence_label: string;
+  status: "verified" | "pending" | "rejected" | "missing" | "not_required";
+  document_ids: string[];
+}
+
+export interface SpecialtyCount {
+  service_type: Role;
+  label: string;
+  approved: number;
+  available_now: number;
+  applications: number;
+}
+
+export interface ProviderRole {
+  service_type: Role;
+  label: string;
+  licence_required: boolean;
+  licence_label: string;
 }
 
 export interface SkillRow {
@@ -137,6 +182,8 @@ export interface ApplicationDetail {
   skills: SkillRow[];
   /** What the caregiver asked for ("I apply as"): a request only, `[]` when none. Only `skills` are confirmed. */
   requested_skills: SkillRow["service_type"][];
+  /** One line per requested or granted role. Absent from an older backend. */
+  licence_checklist?: LicenceChecklistItem[];
   audit_history: AuditEntry[];
 }
 
@@ -158,16 +205,54 @@ export function unmetFromError(error: unknown): { message: string; unmet: Unmet[
   };
 }
 
+/** Role filter of the queue: `requested` = applied as, `granted` = an admin confirmed it (the approved providers of a specialty). */
+export interface RoleFilter {
+  role: Role;
+  kind: "requested" | "granted";
+}
+
+/** On the tabs that hold people with confirmed skills the role filter means "approved as"; elsewhere "applied as". */
+export function roleFilterKind(status: ProfileStatus): RoleFilter["kind"] {
+  return status === "approved" || status === "suspended" ? "granted" : "requested";
+}
+
 export async function listApplications(
   profile_status: ProfileStatus,
   limit: number,
   offset: number,
   identity: IdentityFilter | null = null,
+  role: RoleFilter | null = null,
 ): Promise<ApplicationList> {
   const result = await getApi().GET("/api/v1/admin/caregivers", {
-    params: { query: { profile_status, limit, offset, ...(identity ? { identity } : {}) } },
+    params: {
+      query: {
+        profile_status,
+        limit,
+        offset,
+        ...(identity ? { identity } : {}),
+        ...(role ? (role.kind === "granted" ? { skill: role.role } : { requested_role: role.role }) : {}),
+      },
+    },
   });
   return unwrap(result) as ApplicationList;
+}
+
+export async function getSpecialties(): Promise<SpecialtyCount[]> {
+  const result = await getApi().GET("/api/v1/admin/caregivers/specialties");
+  return (unwrap(result) as { specialties: SpecialtyCount[] }).specialties;
+}
+
+export async function listProviderRoles(): Promise<ProviderRole[]> {
+  return unwrap(await getApi().GET("/api/v1/admin/provider-roles")) as ProviderRole[];
+}
+
+export async function updateProviderRole(
+  role: Role,
+  body: { licence_required: boolean; licence_label: string; reason?: string },
+): Promise<ProviderRole> {
+  return unwrap(
+    await getApi().PUT("/api/v1/admin/provider-roles/{service_type}", { params: { path: { service_type: role } }, body }),
+  ) as ProviderRole;
 }
 
 export async function getApplication(id: string): Promise<ApplicationDetail> {
