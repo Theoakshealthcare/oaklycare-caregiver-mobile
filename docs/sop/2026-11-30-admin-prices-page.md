@@ -68,7 +68,7 @@ Backend from the sibling checkout (`oakly/develop` `c1bc24b`, migrations to head
 | Step | Result (screenshots in `docs/captures/admin-prices/`) |
 |---|---|
 | Open `/money/prices` on an empty database | Page loads; no version yet; nurse switch on but "Not priced / Not bookable" (same as backend capture 900) |
-| Publish the first version with the placeholder multipliers (base fee 5,000 and 10 % are **scratch-only values**) | Confirm dialog shows `—` to the new numbers and price per hour for each service (`02`); `POST /booking-settings/` succeeds; page shows the new version and the "prices are live" notice (`01`) |
+| Publish the first version with the placeholder multipliers (base fee 5,000 and 10 % are **scratch-only values**) | Confirm dialog shows `—` to the new numbers (`02` was taken before the proxy fix, so the version-history error behind the dialog is the bug, not the page) and price per hour for each service (`02`); `POST /booking-settings/` succeeds; page shows the new version and the "prices are live" notice (`01`) |
 | Clear the caregiver multiplier and publish again | `PUT /booking-settings/{id}` on the latest id succeeds; history lists both versions, newest "Current" (`04`) |
 | Switch the unpriced caregiver on | The backend's real `422 service_has_no_price` sentence appears in the dialog; the switch stays off (`03`) |
 | Switch the priced doctor on | `PUT /admin/service-catalog/doctor` succeeds; the row turns "Bookable" (`04`) |
