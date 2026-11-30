@@ -4,7 +4,7 @@ import { isNetworkFailure } from "../src/api/networkFailure";
 import { unwrap } from "../src/api/unwrap";
 import { canChat, feeReason, paymentChip, type Booking, type CancelTerms } from "../src/domain/booking";
 import { specialInstructions, toBookableServices, toBooking, toCancelTerms, toCreateBody } from "../src/services/bookingMapper";
-import { conditionText, helpNeeded } from "../src/domain/booking";
+import { bookingFee, conditionText, helpNeeded } from "../src/domain/booking";
 import { offeredServices } from "../src/domain/bookingChoices";
 import { PAYMENT_CHANNEL_LABELS, PAYMENT_CHANNELS } from "../src/domain/paymentMethods";
 import { readPaymentCheck, termsFromChangedError } from "../src/services/booking.service";
@@ -147,7 +147,7 @@ describe("mapping the real responses", () => {
       forWhom: " My Mother ",
       serviceType: "nurse",
       serviceLabel: "Nurse visit",
-      assistance: "Wound dressing",
+      assistance: ["Wound dressing"],
       date: "2026-12-01",
       time: "14:00",
       durationMinutes: 90,
@@ -197,13 +197,46 @@ describe("mapping the real responses", () => {
   });
 
   it("sends the typed text for 'Other' and nothing for a condition of 'None'", () => {
-    expect(helpNeeded({ assistance: "Other", assistanceOther: " Help with a bath " })).toBe("Help with a bath");
-    expect(helpNeeded({ assistance: "Elderly care", assistanceOther: "ignored" })).toBe("Elderly care");
-    expect(conditionText({ condition: "", conditionOther: "" })).toBeNull();
-    expect(conditionText({ condition: "None", conditionOther: "" })).toBeNull();
-    expect(conditionText({ condition: "Diabetes", conditionOther: "" })).toBe("Diabetes");
-    expect(conditionText({ condition: "Other", conditionOther: "Asthma " })).toBe("Asthma");
-    expect(conditionText({ condition: "Other", conditionOther: " " })).toBeNull();
+    expect(helpNeeded({ assistance: ["Other"], assistanceOther: " Help with a bath " })).toBe("Help with a bath");
+    expect(helpNeeded({ assistance: ["Elderly care"], assistanceOther: "ignored" })).toBe("Elderly care");
+    expect(conditionText({ condition: [], conditionOther: "" })).toBeNull();
+    expect(conditionText({ condition: ["None"], conditionOther: "" })).toBeNull();
+    expect(conditionText({ condition: ["Diabetes"], conditionOther: "" })).toBe("Diabetes");
+    expect(conditionText({ condition: ["Other"], conditionOther: "Asthma " })).toBe("Asthma");
+    expect(conditionText({ condition: ["Other"], conditionOther: " " })).toBeNull();
+  });
+
+  it("joins several ticked choices with a comma and a space, 'Other' replaced by what was typed, in the order held", () => {
+    expect(helpNeeded({ assistance: ["Walking assistance", "Wound dressing"], assistanceOther: "" })).toBe("Walking assistance, Wound dressing");
+    expect(helpNeeded({ assistance: ["Personal care", "Other"], assistanceOther: " Help with a bath " })).toBe("Personal care, Help with a bath");
+    // An untyped "Other" adds nothing (step 1 refuses to continue before this point).
+    expect(helpNeeded({ assistance: ["Personal care", "Other"], assistanceOther: " " })).toBe("Personal care");
+    expect(conditionText({ condition: ["Hypertension", "Diabetes"], conditionOther: "" })).toBe("Hypertension, Diabetes");
+    expect(conditionText({ condition: ["Diabetes", "Other"], conditionOther: "Asthma" })).toBe("Diabetes, Asthma");
+    // "None" never reaches the backend, even if it were ticked beside others.
+    expect(conditionText({ condition: ["None", "Diabetes"], conditionOther: "" })).toBe("Diabetes");
+  });
+
+  it("sends the joined assistance and conditions in the create body", () => {
+    const body = toCreateBody({
+      ...EMPTY_DRAFT,
+      forWhom: "My Mother",
+      serviceType: "nurse",
+      assistance: ["Walking assistance", "Wound dressing", "Other"],
+      assistanceOther: "Bath",
+      condition: ["Hypertension", "Diabetes"],
+      date: "2026-12-01",
+      time: "14:00",
+      durationMinutes: 60,
+      latitude: 6.4474,
+      longitude: 3.4723,
+    });
+    expect(body).toMatchObject({ assistance_type: "Walking assistance, Wound dressing, Bath", condition: "Hypertension, Diabetes" });
+  });
+
+  it("shows the booking fee as the service fee and the platform fee together (the total is unchanged)", () => {
+    expect(bookingFee({ serviceFee: 50000, platformFee: 5000 })).toBe(55000);
+    expect(bookingFee({ serviceFee: 12345.67, platformFee: 0.1 })).toBe(12345.77);
   });
 
   it("puts the contact details inside the special instructions (the booking has no field for them)", () => {
@@ -214,9 +247,15 @@ describe("mapping the real responses", () => {
 
   it("reads the service catalogue answer and offers only the services this app sells", () => {
     const services = toBookableServices(capture("201-p-services-nurse-only").body);
-    expect(services).toEqual([{ serviceType: "nurse", displayName: "Nurse visit", minMinutes: 60, stepMinutes: 30, maxMinutes: 1440 }]);
-    const withDoctor = [...services, { serviceType: "doctor", displayName: "Doctor visit", minMinutes: 60, stepMinutes: 30, maxMinutes: 1440 }];
+    expect(services).toEqual([{ serviceType: "nurse", displayName: "Nurse visit", minMinutes: 60, stepMinutes: 30, maxMinutes: 1440, liveInMinutes: null }]);
+    const withDoctor = [...services, { serviceType: "doctor", displayName: "Doctor visit", minMinutes: 60, stepMinutes: 30, maxMinutes: 1440, liveInMinutes: null }];
     expect(offeredServices(withDoctor).map((s) => s.serviceType)).toEqual(["nurse"]);
+  });
+
+  it("reads the Live-in length of a service (null when the server sends none or has it off)", () => {
+    const body = capture("201-p-services-nurse-only").body;
+    expect(toBookableServices({ services: [{ ...body.services[0], live_in_minutes: 1440 }] })[0].liveInMinutes).toBe(1440);
+    expect(toBookableServices({ services: [{ ...body.services[0], live_in_minutes: null }] })[0].liveInMinutes).toBeNull();
   });
 
   it("reads a booking's length in minutes, and from hours for an older answer", () => {

@@ -15571,6 +15571,21 @@
             "examples": [
               1440
             ]
+          },
+          "live_in_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live In Minutes",
+            "description": "The length of the 'Live-in' choice, accepted for this service even above `max_minutes` and priced like any other length (null when the server has it switched off).",
+            "examples": [
+              1440
+            ]
           }
         },
         "type": "object",

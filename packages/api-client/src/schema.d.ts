@@ -4985,6 +4985,12 @@ export interface components {
              * @example 1440
              */
             max_minutes: number;
+            /**
+             * Live In Minutes
+             * @description The length of the 'Live-in' choice, accepted for this service even above `max_minutes` and priced like any other length (null when the server has it switched off).
+             * @example 1440
+             */
+            live_in_minutes?: number | null;
         };
         /** BookableServicesOut */
         BookableServicesOut: {
