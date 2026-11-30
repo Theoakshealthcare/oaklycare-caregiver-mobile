@@ -41,6 +41,11 @@ const COPY = {
     message: (name: string) => `New Medication Schedule has been added for ${name}`,
     action: "View Medication Schedule",
   },
+  medication_updated: {
+    title: "Medication Schedule updated Successfully",
+    message: (name: string) => `The Medication Schedule for ${name} has been updated`,
+    action: "View Medication Schedule",
+  },
 } as const;
 
 /** The shared success page ("plan created", "goal added", "task added", "medication added"): Close, the check picture, a green title. */

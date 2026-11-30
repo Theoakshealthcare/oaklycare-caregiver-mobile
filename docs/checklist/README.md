@@ -3,6 +3,20 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Caregiver app: append-only care notes, draft autosave, offline queue (2026-11-30, branch `feature/care-notes-append-only-offline`)
+- [x] Saved care entries are final in the app: no edit or delete anywhere; "Add a follow-up" links a new entry to the earlier one; date and time on every saved entry ([SOP](../sop/2026-11-30-caregiver-care-notes-append-only-offline.md))
+- [x] Draft autosave every 3 s, on blur and on background, restored after a kill, labelled "Draft, not saved to the record" (typed note, care plan notes, My documentation)
+- [x] Secure on-phone queue (keychain) for typed notes, care plan notes, My documentation and vitals; idempotent retries, order per visit, backoff, "Saved on this phone, will sync", refused entries kept with a plain reason and a copy button; Jest covers offline save, restart, sync, duplicate replay, permanent failure
+- [ ] **Airplane-mode test on a real phone** after the next build (nine steps in the SOP); nothing about real offline behaviour is proven by Jest
+- [ ] Cold start offline cannot open a visit screen (needs a persisted visit shortcut); `NetInfo` for an instant reconnect; warn about unsent entries at sign-out; voice notes offline
+- [ ] Owner decisions: unticking a task, the 72-hour late-sync bound
+
+## Patient app: FallGuard consent (S4), settings and gate sentences (2026-11-30, branch `feature/fallguard-consent-app`, stacked on #80)
+- [x] S4 with who is answering, the proxy line, three toggles (SERVICE required, the other two optional and off), the server's DRAFT text; FallGuard settings (read again, change, withdraw); the 403 `fallguard_consent_required` recovery; the server's gate sentences on the result ([SOP](../sop/2026-11-30-fallguard-consent-app.md); backend `feature/fallguard-consent`, migration `0037`)
+- [ ] Legal approves the consent text and the retention period (placeholder 7 years); the clinical lead approves the gate sentences (server data, no app release)
+- [ ] Visual and screen-reader pass on S4 and the settings screen (not seen on a simulator or phone)
+- [ ] 'Alert my carer' (needs the backend route; show only while SHARING is active)
+
 ## Patient app: read-only vitals and the booking location read (2026-11-29, branch `feature/patient-vitals-readonly-gps`)
 - [x] Vitals tab is read-only for the patient: no "+" or entry screen, a plain line that readings come from a caregiver's visit; badges, History, Download Report kept; the server refuses a patient's write (backend `#90`) ([SOP](../sop/2026-11-29-patient-vitals-read-only.md))
 - [x] Booking location: last known position at once, Balanced 10 s then Low 10 s, "Getting your location…", a plain message per failure, Open settings, Find this address never blocked ([SOP](../sop/2026-11-29-patient-booking-location-gps.md))
@@ -180,11 +194,17 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
   - [ ] Edit / remove a task (nurse); native time picker; device pass
 - [x] M3 Medications: list, Add Medication form and success page, the "not clinical advice" notice (2026-10-29, branch `feat/caregiver-care-plans-meds`, see docs/sop/2026-10-29-caregiver-care-plans-medications.md; Jest only, **not device-verified**)
   - [x] "Medication schedules" section on Care Plan Details, never collapsed so the notice is always on screen; active first, stopped greyed under "Stopped"
-  - [x] Add Medication (nurses only, from `can_edit_plan`): name, strength, dose, route, reason, prescriber, how often, times, dates, notes; checked before sending; success page
+  - [x] Add Medication (originally nurses only; widened 2026-11-29, see M3b): name, strength, dose, route, reason, prescriber, how often, times, dates, notes; checked before sending; success page
   - [x] Record only: no reminders, no "given" ticks, no due or overdue, nothing calculated from a time (design D4)
   - [x] A test pins the notice to the wording in the committed OpenAPI spec
-  - [ ] Edit and stop a medication (backend routes exist; not drawn in the design); native date and time pickers; device pass
+  - [ ] Stop a medication in the app (nurse only; backend route exists; not drawn in the design); native date and time pickers; device pass
   - [ ] Clinician sign-off of the notice wording (go-live gate; one string, `MEDICATION_NOTICE`)
+- [x] M3b Medication changes, clinician pack s2 (2026-11-29, branch `feature/medication-changes-app`, see docs/sop/2026-11-29-medication-changes-apps.md; Jest and vitest only, **visual pass pending**)
+  - [x] Notice gains the closing sentence "For a question about a medicine, call the family doctor or the designated doctor." (one string; pinned to the OpenAPI spec by a test)
+  - [x] Any caregiver with a live visit adds and edits medicines (`capabilities.can_edit_medications`, not `can_edit_plan`); a non-nurse ticks "I have spoken to the Clinical/Nursing Supervisor" (`medication_supervisor_required`) and the app sends `supervisor_confirmed: true`
+  - [x] Edit Medication: prefilled form, only changed fields sent (cleared text as `null`), "Medication Schedule updated" page
+  - [x] Admin console Clinical > Care plans: list, plan page with the notice, active and stopped medicines, change history (who, when, before/after) and the AI check panel (shows "switched off" by default); read only, `careplans.read`
+  - [ ] Visual pass of the new screens on a device (no simulator was used)
 - [ ] Clinical sign-off of seeded templates and copy (go-live gate)
 
 ## Caregiver reset password by code (2026-11-07)
@@ -379,3 +399,12 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [x] `packages/api-client` regenerated from backend `oakly/feature/booking-reschedule-fixes` (#89); **re-run `pnpm api:sync` from `develop` once #89 has merged** (the schema also moved for FallGuard v2, see the SOP)
 - [ ] **Not seen on a simulator or phone**: the calendar sheet, the dialogs and the push taps are covered by Jest only. A real device is needed for push delivery and the visual pass
 - [ ] Admin console has no form for the three reschedule settings (`reschedule_free_hours`, `reschedule_max_free`, `reschedule_max_days_ahead`); the backend `GET/PATCH /admin/booking-policy` carries them
+
+## Patient booking form: owner's phone-test feedback (2026-11-29)
+- [x] "What Assistance Do You Need?" multi-select (chips, count, checkable rows, Done); "Common Conditions" multi-select with exclusive "None"; "Other" keeps its typed answer; sent joined with ", " (branch `feature/patient-booking-form`, [SOP](../sop/2026-11-29-patient-booking-form-feedback.md); Jest, tsc, lint)
+- [x] Summary: one "Booking fee" (service + platform fee) and "Total" replace "Estimated Cost" / "Service fee" / "Platform fee" (presentation only, backend pricing untouched); notes placeholder "Any note the care provider should note?"
+- [x] "Live-in" at the end of Duration (server-configured length, default 24 h, price derived by the backend; needs backend PR #91 `feature/live-in-duration`; Jest only)
+- [ ] **Visual pass pending** (simulator not run for this change); not seen on Android or a phone
+- [ ] Owner decisions: the real Live-in answer (length per day, day or week price, caregiver payout) and which services beyond Nurse to offer; see the SOP's follow-ups and the session notes
+- [ ] Remaining "Platform fee" wording to decide: WhatsApp quote copy, admin booking detail
+

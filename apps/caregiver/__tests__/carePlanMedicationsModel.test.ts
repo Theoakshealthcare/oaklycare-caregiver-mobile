@@ -3,6 +3,8 @@ import {
   MEDICATION_NOTICE,
   applyMedicationResult,
   buildMedicationBody,
+  buildMedicationPatch,
+  draftFromMedication,
   emptyMedicationDraft,
   medicationDatesLine,
   medicationDoseLine,
@@ -144,5 +146,41 @@ describe("applyMedicationResult", () => {
     const next = applyMedicationResult(held, { medication: medication({ name: "Renamed" }), plan_version: 2 });
     expect(next.medications).toHaveLength(1);
     expect(next.medications[0].name).toBe("Renamed");
+  });
+});
+
+describe("editing a medicine: only what changed is sent", () => {
+  it("is empty when the form was not touched", () => {
+    const m = medication();
+    expect(buildMedicationPatch(m, draftFromMedication(m))).toEqual({});
+  });
+
+  it("sends a changed text, and null for a text that was emptied", () => {
+    const m = medication();
+    const patch = buildMedicationPatch(m, { ...draftFromMedication(m), doseAmount: "2", note: "  ", reason: "Placeholder new reason" });
+    expect(patch).toEqual({ dose_amount: "2", note: null, reason: "Placeholder new reason" });
+  });
+
+  it("sends the times earliest first only when they changed, and clears an end date with null", () => {
+    const m = medication();
+    expect(buildMedicationPatch(m, { ...draftFromMedication(m), times: "20:00 08:00" })).toEqual({});
+    expect(buildMedicationPatch(m, { ...draftFromMedication(m), times: "09:00, 21:00", endDate: "" })).toEqual({
+      times_of_day: ["09:00", "21:00"],
+      end_date: null,
+    });
+  });
+
+  it("never clears the start date: a blank one keeps the date on file", () => {
+    const m = medication();
+    expect(buildMedicationPatch(m, { ...draftFromMedication(m), startDate: "" })).toEqual({});
+    expect(buildMedicationPatch(m, { ...draftFromMedication(m), startDate: "2026-10-30" })).toEqual({ start_date: "2026-10-30" });
+  });
+
+  it("sends a changed name and frequency", () => {
+    const m = medication();
+    expect(buildMedicationPatch(m, { ...draftFromMedication(m), name: "Placeholder renamed", frequency: "weekly" })).toEqual({
+      name: "Placeholder renamed",
+      frequency: "weekly",
+    });
   });
 });

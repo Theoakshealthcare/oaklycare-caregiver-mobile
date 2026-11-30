@@ -9,6 +9,7 @@ import { chatsService, type ChatCursor } from "@/src/services/chats.service";
 import { clientsService } from "@/src/services/clients.service";
 import { caregiverService } from "@/src/services/caregiver.service";
 import { notificationService } from "@/src/services/notification.service";
+import type { EntryMeta } from "@/src/services/carePlans.service";
 import { vitalsService, type NewVital } from "@/src/services/vitals.service";
 import { walletService, type BankAccountInput } from "@/src/services/wallet.service";
 import { historyStart } from "@/src/vitals/vitalsModel";
@@ -146,15 +147,6 @@ export function useNotes(bookingId: string) {
   return useQuery({ queryKey: queryKeys.notes(bookingId), queryFn: () => bookingService.listNotes(bookingId) });
 }
 
-export function useCreateNote(bookingId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (vars: { title: string; content: string }) =>
-      bookingService.createNote(bookingId, vars.title, vars.content),
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.notes(bookingId) }),
-  });
-}
-
 export function useNotifications() {
   const enabled = useSignedIn();
   return useQuery({ queryKey: queryKeys.notifications, queryFn: notificationService.list, enabled });
@@ -253,7 +245,7 @@ export function useVitalHistory(patientId: string | undefined) {
 export function useCreateVital() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (vital: NewVital) => vitalsService.create(vital),
+    mutationFn: (vital: NewVital & { entry?: EntryMeta }) => vitalsService.create(vital, vital.entry),
     onSuccess: (_data, vital) => client.invalidateQueries({ queryKey: queryKeys.vitals(vital.patientId) }),
   });
 }

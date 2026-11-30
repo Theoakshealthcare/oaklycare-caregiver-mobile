@@ -19,11 +19,14 @@ export const RELATIONS = same(["Myself", "My Mother", "My Father", "My Husband",
 /** The value that opens a typed answer under the dropdown. */
 export const OTHER = "Other";
 
-/** "What Assistance Do You Need?" */
+/** The condition that stands alone: ticking it clears the others, ticking another clears it. */
+export const NONE = "None";
+
+/** "What Assistance Do You Need?" (tick any number; the ticked ones are sent joined with ", ") */
 export const ASSISTANCE = same(["Walking assistance", "Wound dressing", "Personal care", "Medication assistance", "Post-surgery care", "Elderly care", OTHER]);
 
-/** "Do You Have Any Common Conditions?" (optional) */
-export const CONDITIONS = same(["None", "Hypertension", "Diabetes", "Arthritis", "Stroke recovery", "Dementia", "Heart condition", OTHER]);
+/** "Do You Have Any Common Conditions?" (optional; tick any number, "None" stands alone) */
+export const CONDITIONS = same([NONE, "Hypertension", "Diabetes", "Arthritis", "Stroke recovery", "Dementia", "Heart condition", OTHER]);
 
 /** The 36 states and the Federal Capital Territory (the same list the caregiver app falls back to). */
 export const STATES = same([
@@ -50,9 +53,23 @@ export function durationLabel(minutes: number): string {
   return [hours, mins].filter(Boolean).join(" ");
 }
 
-/** Every length the service allows: `min`, `min + step`, ... up to `max` (read from the server, never hard-coded). */
-export function durationChoices(service: Pick<BookableService, "minMinutes" | "stepMinutes" | "maxMinutes">): Choice[] {
+/** "Live-in (24 hours)": the stay the server calls `live_in_minutes`; its length is the server's, never fixed here. */
+export const liveInLabel = (minutes: number) => `Live-in (${durationLabel(minutes)})`;
+
+/**
+ * Every length the service allows: `min`, `min + step`, ... up to `max` (read from the server, never hard-coded), then
+ * "Live-in" last when the server offers it. Live-in may sit above `max`; when it equals an ordinary length that length is
+ * shown once, as "Live-in".
+ */
+export function durationChoices(service: Pick<BookableService, "minMinutes" | "stepMinutes" | "maxMinutes" | "liveInMinutes">): Choice[] {
   const out: Choice[] = [];
-  for (let m = service.minMinutes; m <= service.maxMinutes && service.stepMinutes > 0; m += service.stepMinutes) out.push({ value: String(m), label: durationLabel(m) });
+  for (let m = service.minMinutes; m <= service.maxMinutes && service.stepMinutes > 0; m += service.stepMinutes) {
+    if (m !== service.liveInMinutes) out.push({ value: String(m), label: durationLabel(m) });
+  }
+  if (service.liveInMinutes) out.push({ value: String(service.liveInMinutes), label: liveInLabel(service.liveInMinutes) });
   return out;
 }
+
+/** The length as the summary words it: "Live-in (24 hours)" when it is the service's live-in length, else "1 hour 30 minutes". */
+export const durationText = (minutes: number, liveInMinutes: number | null | undefined): string =>
+  minutes === liveInMinutes ? liveInLabel(minutes) : durationLabel(minutes);

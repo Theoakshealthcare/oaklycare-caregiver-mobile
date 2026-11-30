@@ -48,6 +48,11 @@ export type ScreenParamLists = {
   FallAssessment: { resume?: boolean } | undefined;
   FallResult: { assessment: FgAssessment };
   FallHistory: undefined;
+  /**
+   * S4 consent, and the FallGuard settings. `mode` "ask" (default) is the screen before using FallGuard, "manage" is the settings
+   * (read the text again, change, withdraw). `then`: "assessment" and "resume" open the assessment afterwards, "back" (default) returns.
+   */
+  FallConsent: { mode?: "ask" | "manage"; then?: "assessment" | "resume" | "back" } | undefined;
   /** "I need help now" from the FallGuard home; works with no network. */
   FallUrgent: undefined;
 };

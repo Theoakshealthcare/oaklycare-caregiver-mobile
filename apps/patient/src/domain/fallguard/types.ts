@@ -59,6 +59,10 @@ export interface FgConfig {
   messages: Record<string, string>;
   /** `welcome.1` to `welcome.3`, with `{minutes}` already filled in. */
   welcome: string[];
+  /** One sentence per gate-reason code, from the server (DRAFT until the clinical lead approves). Empty when the server sent none. */
+  gateReasons: Record<string, string>;
+  /** The consent text version the server expects, for a quick "is my consent current" check. */
+  consentTextVersion: string | null;
 }
 
 /** A single code, a list of codes (multi), `UNKNOWN`, a list of strings (C7) or `{ sex, education }` (C8). */

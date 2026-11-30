@@ -1042,8 +1042,9 @@ export interface paths {
          * Add Observation
          * @description Add a note during a visit of yours that is in progress. Any caregiver on the client may, not only a nurse. The assigned
          *     **nurse** may also add one for 2 hours after the visit was completed (`VOICE_NOTE_POST_VISIT_GRACE_MINUTES`, the typed- and
-         *     voice-note window); later it is the same 404 as any lost access. Notes cannot be edited or deleted: a correction is a new
-         *     note.
+         *     voice-note window); later it is the same 404 as any lost access. A note the phone wrote inside that window is also accepted
+         *     when it syncs late (offline, judged by `client_created_at`, up to 72 h old). Notes cannot be edited or deleted: a
+         *     correction or a continuation is a new note (`addendum_to_id`).
          */
         post: operations["add_observation_api_v1_caregiver_care_plans__plan_id__observations_post"];
         delete?: never;
@@ -1083,9 +1084,9 @@ export interface paths {
         put?: never;
         /**
          * Add Medication
-         * @description Record a medicine the prescriber ordered (nurses only). `expected_version` is optional here: adding never overwrites anything. At most 40 active medications per plan.
+         * @description Record a medicine the prescriber ordered. Any caregiver with a live visit for this client may; one who is not a nurse must send `supervisor_confirmed: true` (they liaised with the Clinical/Nursing Supervisor). `expected_version` is optional here: adding never overwrites anything. At most 40 active medications per plan. Every write is kept as a before/after revision.
          *
-         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
          */
         post: operations["add_medication_api_v1_caregiver_care_plans__plan_id__medications_post"];
         delete?: never;
@@ -1109,9 +1110,9 @@ export interface paths {
         head?: never;
         /**
          * Update Medication
-         * @description Edit a medication (nurses only). Only the fields sent change; optional fields accept null to clear. Needs the plan's `expected_version`. A stopped medication cannot be edited.
+         * @description Edit a medication. Any caregiver with a live visit for this client may; one who is not a nurse must send `supervisor_confirmed: true`. Only the fields sent change; optional fields accept null to clear. Needs the plan's `expected_version`. A stopped medication cannot be edited. The change is kept as a before/after revision.
          *
-         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
          */
         patch: operations["update_medication_api_v1_caregiver_care_plan_medications__medication_id__patch"];
         trace?: never;
@@ -1129,7 +1130,7 @@ export interface paths {
          * Stop Medication
          * @description Stop a medication (nurses only): `status` becomes `stopped` and `stopped_at` is set. The medication stays on the plan as history and is never deleted. Needs the plan's `expected_version`. Stopping a stopped medication changes nothing.
          *
-         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
          */
         post: operations["stop_medication_api_v1_caregiver_care_plan_medications__medication_id__stop_post"];
         delete?: never;
@@ -1155,8 +1156,9 @@ export interface paths {
         /**
          * Add Documentation
          * @description Add an entry to my own documentation for this visit. Any caregiver on the visit may, not only a nurse. While the visit
-         *     is in progress and for 2 hours after it was completed. Entries cannot be edited or deleted: a correction is a new entry.
-         *     **Private**: not shown to the patient or the family.
+         *     is in progress and for 2 hours after it was completed; an entry the phone wrote inside that window is also accepted late
+         *     (offline sync, judged by `client_created_at`, up to 72 h old). Entries cannot be edited or deleted: a correction or a
+         *     continuation is a new entry (`addendum_to_id`). **Private**: not shown to the patient or the family.
          */
         post: operations["add_documentation_api_v1_caregiver_bookings__booking_id__documentation_post"];
         delete?: never;
@@ -1229,7 +1231,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Voice Note
-         * @description Discard an unsaved note, or delete a saved one inside the edit window: text, parked audio and row.
+         * @description Discard an unsaved note: text, parked audio and row. A saved note is final: `409 entry_is_final`.
          */
         delete: operations["delete_voice_note_api_v1_caregiver_voice_notes__note_id__delete"];
         options?: never;
@@ -1334,7 +1336,8 @@ export interface paths {
          * Which services can be booked right now
          * @description The services a person may book now, in display order: enabled in the catalogue AND priced. A service with no
          *     price is simply absent. The response carries no prices (use ``/booking/preview`` for those). ``min_minutes``,
-         *     ``step_minutes`` and ``max_minutes`` describe the allowed visit lengths.
+         *     ``step_minutes`` and ``max_minutes`` describe the allowed visit lengths; ``live_in_minutes`` is one more allowed
+         *     length (the 24-hour "Live-in" choice), valid even above ``max_minutes``.
          */
         get: operations["list_bookable_services_api_v1_booking_services_get"];
         put?: never;
@@ -1742,6 +1745,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/packages/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Care packages on offer: plans, tasks, conditions, add-ons, discounts
+         * @description The three package families with their tiers (monthly prices in kobo), the carer and nurse task lists, the common
+         *     conditions, the monthly add-ons, the upfront-term discounts and the VIP WhatsApp contact. The app never sends a provider
+         *     category: the server derives the family from the tasks and conditions (`POST /packages/quote`).
+         */
+        get: operations["get_catalogue_api_v1_packages_catalogue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/packages/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Which package fits this selection, and what it costs
+         * @description The server picks the family from the tasks and conditions, then prices every tier of it for the term and add-ons
+         *     (and returns the one in `tier` as `selected`). The discount is a flat amount per order for paying 3, 6 or 9+ months upfront.
+         */
+        post: operations["post_quote_api_v1_packages_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/booking-settings/": {
         parameters: {
             query?: never;
@@ -2015,7 +2061,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create Vital */
+        /**
+         * Create Vital
+         * @description Record a reading. `client_entry_id` (or the `Idempotency-Key` header) makes a retry from the phone's offline queue return
+         *     the stored reading (200) instead of a second one. A reading is final once saved (`PUT` / `DELETE` below answer 409): to
+         *     correct one, record a NEW reading with `corrects_vital_id`. The new reading is rated on its own (and can raise its own
+         *     alert); the earlier one stays on the record with `superseded: true`.
+         */
         post: operations["create_vital_api_v1_vitals__post"];
         delete?: never;
         options?: never;
@@ -2175,6 +2227,24 @@ export interface paths {
         get: operations["get_config_api_v1_fallguard_config_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fallguard/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Consents */
+        get: operations["get_consents_api_v1_fallguard_consents_get"];
+        put?: never;
+        /** Post Consents */
+        post: operations["post_consents_api_v1_fallguard_consents_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3864,6 +3934,28 @@ export interface paths {
         patch: operations["update_task_api_v1_admin_care_plan_tasks__task_id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/care-plans/{plan_id}/medication-record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Medication Record
+         * @description The medication notice, the full change history (who, when, before and after; newest first) and, only when `MEDICATION_AI_CHECK_ENABLED` is on, the latest AI check, labelled for clinician review. **Opening it is audited** (`care_plan.medication_record_view`).
+         *
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
+         */
+        get: operations["get_medication_record_api_v1_admin_care_plans__plan_id__medication_record_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/care-plans/{plan_id}/medications": {
         parameters: {
             query?: never;
@@ -3877,7 +3969,7 @@ export interface paths {
          * Add Medication
          * @description Record a medicine the prescriber ordered. `expected_version` is optional here. At most 40 active medications per plan. Audited.
          *
-         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
          */
         post: operations["add_medication_api_v1_admin_care_plans__plan_id__medications_post"];
         delete?: never;
@@ -3903,7 +3995,7 @@ export interface paths {
          * Update Medication
          * @description Edit a medication. Only the fields sent change; optional fields accept null to clear. Needs the plan's `expected_version`. A stopped medication cannot be edited. Audited.
          *
-         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
          */
         patch: operations["update_medication_api_v1_admin_care_plan_medications__medication_id__patch"];
         trace?: never;
@@ -3921,7 +4013,7 @@ export interface paths {
          * Stop Medication
          * @description Stop a medication: `status` becomes `stopped` and `stopped_at` is set. It stays on the plan as history and is never deleted. Needs the plan's `expected_version`. Stopping a stopped medication changes nothing. Audited.
          *
-         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+         *     **Not clinical advice.** This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
          */
         post: operations["stop_medication_api_v1_admin_care_plan_medications__medication_id__stop_post"];
         delete?: never;
@@ -4111,6 +4203,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddonOut */
+        AddonOut: {
+            /**
+             * Code
+             * @example doctor_visit
+             */
+            code: string;
+            /** Display Name */
+            display_name: string;
+            /** Monthly Price Kobo */
+            monthly_price_kobo: number;
+            /**
+             * Families
+             * @description the families that may buy it
+             */
+            families: string[];
+        };
         /** AddressOut */
         AddressOut: {
             /** City */
@@ -4282,11 +4391,11 @@ export interface components {
             goals: components["schemas"]["GoalOut"][];
             /**
              * Medications
-             * @description Active ones first, then stopped ones (history). This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+             * @description Active ones first, then stopped ones (history). This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
              */
             medications: components["schemas"]["MedicationOut"][];
             /** Tasks */
-            tasks: components["schemas"]["TaskOut"][];
+            tasks: components["schemas"]["app__schemas__care_plan__TaskOut"][];
             /**
              * Created At
              * Format: date-time
@@ -4341,8 +4450,19 @@ export interface components {
             /**
              * Created At
              * Format: date-time
+             * @description When the server saved it: authoritative, shown to the caregiver with date and time.
              */
             created_at: string;
+            /**
+             * Client Created At
+             * @description When the phone says it was written; null when sent online without one.
+             */
+            client_created_at?: string | null;
+            /**
+             * Addendum To Id
+             * @description The earlier entry this one continues; null for a first entry.
+             */
+            addendum_to_id?: string | null;
             caregiver: components["schemas"]["AdminDocumentAuthor"];
         };
         /** AdminInviteIn */
@@ -5081,6 +5201,12 @@ export interface components {
              * @example 1440
              */
             max_minutes: number;
+            /**
+             * Live In Minutes
+             * @description The length of the 'Live-in' choice, accepted for this service even above `max_minutes` and priced like any other length (null when the server has it switched off).
+             * @example 1440
+             */
+            live_in_minutes?: number | null;
         };
         /** BookableServicesOut */
         BookableServicesOut: {
@@ -5329,7 +5455,7 @@ export interface components {
             caregiver?: components["schemas"]["PartyOut"] | null;
             address: components["schemas"]["AddressOut"];
             clinical: components["schemas"]["ClinicalOut"];
-            price: components["schemas"]["PriceOut"];
+            price: components["schemas"]["app__schemas__admin_booking__PriceOut"];
             payment: components["schemas"]["PaymentOut"];
             cancel_terms: components["schemas"]["CancelTermsOut"];
             dispatch: components["schemas"]["DispatchOut"];
@@ -5445,6 +5571,12 @@ export interface components {
             audio_transcript?: string | null;
             /** Audio File Url */
             audio_file_url?: string | null;
+            /** Client Entry Id */
+            client_entry_id?: string | null;
+            /** Client Created At */
+            client_created_at?: string | null;
+            /** Addendum To Id */
+            addendum_to_id?: string | null;
         };
         /** BookingNoteResponse */
         BookingNoteResponse: {
@@ -5480,6 +5612,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Client Created At */
+            client_created_at?: string | null;
+            /** Addendum To Id */
+            addendum_to_id?: string | null;
         };
         /** BookingNotificationResponse */
         BookingNotificationResponse: {
@@ -6362,9 +6498,19 @@ export interface components {
             can_edit_plan: boolean;
             /**
              * Can Edit Medications
-             * @description A nurse, the plan is active, and the visit is live. A caregiver who is not a nurse can edit an Elderly-template plan but not its medicines.
+             * @description Add and edit medicines: any caregiver with a live visit for this client while the plan is active. A caregiver who is not a nurse must also send `supervisor_confirmed: true` with each write.
              */
             can_edit_medications: boolean;
+            /**
+             * Can Stop Medications
+             * @description Stop a medicine: a nurse only (the plan is active and the visit is live).
+             */
+            can_stop_medications: boolean;
+            /**
+             * Medication Supervisor Required
+             * @description true for a caregiver who is not a nurse: the app must ask them to confirm they liaised with the Clinical/Nursing Supervisor.
+             */
+            medication_supervisor_required: boolean;
             /**
              * Can Tick Tasks
              * @description The plan is active and the caller has a visit for this client in progress.
@@ -6583,11 +6729,11 @@ export interface components {
             goals: components["schemas"]["GoalOut"][];
             /**
              * Medications
-             * @description Active ones first, then stopped ones (history). This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions.
+             * @description Active ones first, then stopped ones (history). This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
              */
             medications: components["schemas"]["MedicationOut"][];
             /** Tasks */
-            tasks: components["schemas"]["TaskOut"][];
+            tasks: components["schemas"]["app__schemas__care_plan__TaskOut"][];
             capabilities: components["schemas"]["Capabilities"];
             /**
              * Observations Close At
@@ -7291,6 +7437,31 @@ export interface components {
             /** Payouts Blocked Until */
             payouts_blocked_until?: string | null;
         };
+        /** CatalogueOut */
+        CatalogueOut: {
+            /** Families */
+            families: components["schemas"]["FamilyOut"][];
+            tasks: components["schemas"]["TasksOut"];
+            /** Conditions */
+            conditions: components["schemas"]["ConditionOut"][];
+            /** Addons */
+            addons: components["schemas"]["AddonOut"][];
+            /** Term Discounts */
+            term_discounts: components["schemas"]["TermDiscountOut"][];
+            /**
+             * Schedule Confirmed
+             * @description false while the daily hours in `providers` are a placeholder the owner has not confirmed
+             */
+            schedule_confirmed: boolean;
+            /**
+             * Visit Kinds
+             * @description display names for the `kinds` in `monthly_visits`
+             */
+            visit_kinds: components["schemas"]["VisitKindOut"][];
+            /** Max Term Months */
+            max_term_months: number;
+            vip: components["schemas"]["VipOut"];
+        };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
             /** Current Password */
@@ -7492,6 +7663,13 @@ export interface components {
             /** Done At */
             done_at?: string | null;
         };
+        /** ConditionOut */
+        ConditionOut: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
         /** ConfirmAddressIn */
         ConfirmAddressIn: {
             /** Reason */
@@ -7620,6 +7798,21 @@ export interface components {
              * @description The caregiver's own note for this visit. Private: never shown to the family.
              */
             body: string;
+            /**
+             * Client Entry Id
+             * @description The phone's idempotency key, minted once per Save. A retry with the same id returns the stored entry (200) instead of a second one. The `Idempotency-Key` header is accepted as a synonym.
+             */
+            client_entry_id?: string | null;
+            /**
+             * Client Created At
+             * @description The phone's clock when the entry was written (audit). A closed window still accepts an entry written inside it.
+             */
+            client_created_at?: string | null;
+            /**
+             * Addendum To Id
+             * @description Make this a follow-up to one of your earlier entries on this visit.
+             */
+            addendum_to_id?: string | null;
         };
         /** DocumentList */
         DocumentList: {
@@ -7666,8 +7859,19 @@ export interface components {
             /**
              * Created At
              * Format: date-time
+             * @description When the server saved it: authoritative, shown to the caregiver with date and time.
              */
             created_at: string;
+            /**
+             * Client Created At
+             * @description When the phone says it was written; null when sent online without one.
+             */
+            client_created_at?: string | null;
+            /**
+             * Addendum To Id
+             * @description The earlier entry this one continues; null for a first entry.
+             */
+            addendum_to_id?: string | null;
         };
         /** DocumentUploadResponse */
         DocumentUploadResponse: {
@@ -7885,6 +8089,44 @@ export interface components {
             /** Ai Review Status */
             ai_review_status?: string | null;
         };
+        /** FallGuardConsentDecision */
+        FallGuardConsentDecision: {
+            /**
+             * Consent Type
+             * @description SERVICE, SHARING or RESEARCH_TRAINING
+             */
+            consent_type: string;
+            /**
+             * Granted
+             * @description true to agree, false to decline or withdraw
+             */
+            granted: boolean;
+        };
+        /**
+         * FallGuardConsentRecord
+         * @description POST /fallguard/consents. One body can carry several decisions (screen S4 sends all three); they are recorded together.
+         */
+        FallGuardConsentRecord: {
+            /** Decisions */
+            decisions: components["schemas"]["FallGuardConsentDecision"][];
+            /**
+             * Text Version
+             * @description The text_version the person saw. Required when any decision is a grant; must be the current one.
+             */
+            text_version?: string | null;
+            /**
+             * Given By Role
+             * @description Who is answering: CLIENT (me), FAMILY, CARER or NURSE
+             * @default CLIENT
+             */
+            given_by_role: string;
+            /**
+             * Proxy Attested
+             * @description true when the person ticked the proxy line; required unless given_by_role is CLIENT
+             * @default false
+             */
+            proxy_attested: boolean;
+        };
         /**
          * FallGuardOption
          * @description One choice. ``text`` is the choice's label (the older field); ``code`` is what v2.0 expects back as the answer.
@@ -7949,6 +8191,21 @@ export interface components {
             } | null;
             /** Wording Status */
             wording_status?: string | null;
+        };
+        /** FamilyOut */
+        FamilyOut: {
+            /**
+             * Family
+             * @example carer
+             */
+            family: string;
+            /**
+             * Display Name
+             * @example Carers
+             */
+            display_name: string;
+            /** Plans */
+            plans: components["schemas"]["PlanOut"][];
         };
         /** FormOptionsOut */
         FormOptionsOut: {
@@ -8439,6 +8696,50 @@ export interface components {
             /** Secret */
             secret?: string | null;
         };
+        /** MedicationActor */
+        MedicationActor: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "caregiver" | "admin" | "system";
+            /** Id */
+            id?: string | null;
+            /**
+             * Name
+             * @description The caregiver's or admin's name; null for the system.
+             */
+            name?: string | null;
+        };
+        /** MedicationCheckOut */
+        MedicationCheckOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "clear" | "flagged";
+            /** Provider */
+            provider: string;
+            /** Medication Count */
+            medication_count: number;
+            /** Findings */
+            findings: components["schemas"]["MedicationFindingOut"][];
+            /**
+             * Label
+             * @description Always shown with the findings: they are for clinician review.
+             */
+            label: string;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+        };
         /** MedicationCreate */
         MedicationCreate: {
             /** Name */
@@ -8496,6 +8797,23 @@ export interface components {
              * @description Optional: adding never overwrites anything.
              */
             expected_version?: number | null;
+            /**
+             * Supervisor Confirmed
+             * @description A caregiver who is not a nurse must send `true`: their statement that they liaised with the Clinical/Nursing Supervisor about this change. Nurses and admins omit it.
+             */
+            supervisor_confirmed?: boolean | null;
+        };
+        /** MedicationFindingOut */
+        MedicationFindingOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "interaction" | "dose";
+            /** Medications */
+            medications: string[];
+            /** Text */
+            text: string;
         };
         /** MedicationOut */
         MedicationOut: {
@@ -8556,6 +8874,11 @@ export interface components {
         MedicationPatch: {
             /** Expected Version */
             expected_version: number;
+            /**
+             * Supervisor Confirmed
+             * @description A caregiver who is not a nurse must send `true`: their statement that they liaised with the Clinical/Nursing Supervisor about this change. Nurses and admins omit it.
+             */
+            supervisor_confirmed?: boolean | null;
             /** Name */
             name?: string | null;
             /** Strength */
@@ -8580,6 +8903,65 @@ export interface components {
             start_date?: string | null;
             /** End Date */
             end_date?: string | null;
+        };
+        /**
+         * MedicationRecordOut
+         * @description The plan's medication notice, the change history (newest first) and, when the setting is on, the latest AI check.
+         */
+        MedicationRecordOut: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /**
+             * Notice
+             * @description This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated doctor.
+             */
+            notice: string;
+            /**
+             * Ai Check Enabled
+             * @description `MEDICATION_AI_CHECK_ENABLED`. When false nothing is sent to an AI service and `ai_check` stays null.
+             */
+            ai_check_enabled: boolean;
+            ai_check?: components["schemas"]["MedicationCheckOut"] | null;
+            /** History */
+            history: components["schemas"]["MedicationRevisionOut"][];
+        };
+        /** MedicationRevisionOut */
+        MedicationRevisionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Medication Id
+             * Format: uuid
+             */
+            medication_id: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "add" | "update" | "stop";
+            actor: components["schemas"]["MedicationActor"];
+            /**
+             * Supervisor Confirmed
+             * @description A caregiver who is not a nurse states they liaised with the Clinical/Nursing Supervisor (true); null for a nurse or an admin. A statement, not a verified approval.
+             */
+            supervisor_confirmed?: boolean | null;
+            /** Changed Fields */
+            changed_fields: string[];
+            /** @description null on an add. */
+            before?: components["schemas"]["MedicationOut"] | null;
+            /** @description The medicine as it stood after this write. */
+            after?: components["schemas"]["MedicationOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** MedicationStop */
         MedicationStop: {
@@ -8617,6 +8999,28 @@ export interface components {
             /** Expires In */
             expires_in: number;
             admin: components["schemas"]["AdminOut"];
+        };
+        /** MonthlyVisitOut */
+        MonthlyVisitOut: {
+            /**
+             * Kinds
+             * @example [
+             *       "nutritionist",
+             *       "physiotherapist"
+             *     ]
+             */
+            kinds: string[];
+            /**
+             * Count
+             * @description visits a month
+             * @example 1
+             */
+            count: number;
+            /**
+             * Choose One
+             * @description true when `kinds` has several: the patient gets ONE of them (an either/or)
+             */
+            choose_one: boolean;
         };
         /** MyDocumentOut */
         MyDocumentOut: {
@@ -8723,6 +9127,21 @@ export interface components {
              * @enum {string}
              */
             category: "observation" | "special_note";
+            /**
+             * Client Entry Id
+             * @description The phone's idempotency key, minted once per Save. A retry with the same id returns the stored note (200) instead of a second one. The `Idempotency-Key` header is accepted as a synonym.
+             */
+            client_entry_id?: string | null;
+            /**
+             * Client Created At
+             * @description The phone's clock when the note was written (audit). A closed window still accepts a note written inside it, up to 72 h old.
+             */
+            client_created_at?: string | null;
+            /**
+             * Addendum To Id
+             * @description Make this a follow-up to an earlier note on this plan.
+             */
+            addendum_to_id?: string | null;
         };
         /** ObservationList */
         ObservationList: {
@@ -8757,8 +9176,19 @@ export interface components {
             /**
              * Created At
              * Format: date-time
+             * @description When the server saved it: authoritative.
              */
             created_at: string;
+            /**
+             * Client Created At
+             * @description When the phone says it was written; null for a note sent without one.
+             */
+            client_created_at?: string | null;
+            /**
+             * Addendum To Id
+             * @description The earlier note this one continues; null for a first note.
+             */
+            addendum_to_id?: string | null;
         };
         /** OfferOut */
         OfferOut: {
@@ -9097,6 +9527,12 @@ export interface components {
              * Format: uuid
              */
             recorded_by_user_id: string;
+            /** Client Entry Id */
+            client_entry_id?: string | null;
+            /** Client Created At */
+            client_created_at?: string | null;
+            /** Corrects Vital Id */
+            corrects_vital_id?: string | null;
         };
         /** PatientVitalResponse */
         PatientVitalResponse: {
@@ -9130,23 +9566,23 @@ export interface components {
              * Format: uuid
              */
             recorded_by_user_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Client Created At */
+            client_created_at?: string | null;
+            /** Corrects Vital Id */
+            corrects_vital_id?: string | null;
+            /**
+             * Superseded
+             * @default false
+             */
+            superseded: boolean;
             flag?: components["schemas"]["VitalFlagOut"] | null;
             /** Glucose Context */
             glucose_context?: string | null;
-        };
-        /** PatientVitalUpdate */
-        PatientVitalUpdate: {
-            /** Vital Type */
-            vital_type?: string | null;
-            /** Value */
-            value?: string | null;
-            /** Unit */
-            unit?: string | null;
-            source?: components["schemas"]["VitalSource"] | null;
-            /** Recorded At */
-            recorded_at?: string | null;
-            /** Notes */
-            notes?: string | null;
         };
         /** PatientWalletSummary */
         PatientWalletSummary: {
@@ -9582,6 +10018,33 @@ export interface components {
              */
             write_off_shortfall: boolean;
         };
+        /** PlanOut */
+        PlanOut: {
+            /**
+             * Tier
+             * @example gold
+             */
+            tier: string;
+            /**
+             * Display Name
+             * @example Carers Gold
+             */
+            display_name: string;
+            /**
+             * Monthly Price Kobo
+             * @example 22000000
+             */
+            monthly_price_kobo: number;
+            /** Providers */
+            providers: components["schemas"]["ProviderSlotOut"][];
+            /** Monthly Visits */
+            monthly_visits: components["schemas"]["MonthlyVisitOut"][];
+            /**
+             * Summary
+             * @example 2 carers + 1 nutritionist/dietitian or physiotherapist visit a month
+             */
+            summary: string;
+        };
         /** PrescriptionCreate */
         PrescriptionCreate: {
             /** Medication Name */
@@ -9763,15 +10226,6 @@ export interface components {
             /** Doctor Note Path */
             doctor_note_path?: string | null;
         };
-        /** PriceOut */
-        PriceOut: {
-            /** Total Kobo */
-            total_kobo: number;
-            /** Service Fee Kobo */
-            service_fee_kobo: number;
-            /** Platform Fee Kobo */
-            platform_fee_kobo: number;
-        };
         /** Progress */
         Progress: {
             /**
@@ -9838,6 +10292,32 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** ProviderSlotOut */
+        ProviderSlotOut: {
+            /**
+             * Kind
+             * @description 'carer' or 'nurse': who is matched
+             * @example carer
+             */
+            kind: string;
+            /**
+             * Count
+             * @example 2
+             */
+            count: number;
+            /**
+             * Visit Minutes
+             * @description PLACEHOLDER until `schedule_confirmed`: each provider makes one visit of this length each day
+             * @example 240
+             */
+            visit_minutes: number;
+            /**
+             * Visit Days Per Month
+             * @description PLACEHOLDER until `schedule_confirmed`: on this many days a month
+             * @example 30
+             */
+            visit_days_per_month: number;
+        };
         /** PushTokenDelete */
         PushTokenDelete: {
             /** Token */
@@ -9859,6 +10339,95 @@ export interface components {
             token: string;
             /** Platform */
             platform: string;
+        };
+        /** QuoteAddonOut */
+        QuoteAddonOut: {
+            /** Code */
+            code: string;
+            /** Display Name */
+            display_name: string;
+            /** Monthly Price Kobo */
+            monthly_price_kobo: number;
+        };
+        /** QuoteIn */
+        QuoteIn: {
+            /**
+             * Task Codes
+             * @description codes from `tasks` in the catalogue; an empty list is `422 no_tasks_selected`
+             */
+            task_codes: string[];
+            /**
+             * Condition Codes
+             * @description codes from `conditions`; leave empty when the patient skips the step
+             */
+            condition_codes?: string[];
+            /**
+             * Term Months
+             * @description paid upfront; 1 to `max_term_months`
+             * @default 1
+             */
+            term_months: number;
+            /** Addon Codes */
+            addon_codes?: string[];
+            /**
+             * Tier
+             * @description 'basic', 'gold' or 'premium'; leave out to price all three
+             */
+            tier?: string | null;
+        };
+        /** QuoteOptionOut */
+        QuoteOptionOut: {
+            plan: components["schemas"]["PlanOut"];
+            price: components["schemas"]["app__schemas__care_package__PriceOut"];
+        };
+        /** QuoteOut */
+        QuoteOut: {
+            /** Family */
+            family: string;
+            /** Family Display Name */
+            family_display_name: string;
+            /**
+             * Selection Rule
+             * @description why this family; a stable code the app can switch on
+             */
+            selection_rule: string;
+            /**
+             * Selection Message
+             * @description the same reason in plain English
+             */
+            selection_message: string;
+            /** Carer Task Codes */
+            carer_task_codes: string[];
+            /** Nurse Task Codes */
+            nurse_task_codes: string[];
+            /** Trigger Conditions */
+            trigger_conditions: string[];
+            /** Term Months */
+            term_months: number;
+            /** Addons */
+            addons: components["schemas"]["QuoteAddonOut"][];
+            /**
+             * Options
+             * @description every enabled tier of the family, priced for this term and add-ons
+             */
+            options: components["schemas"]["QuoteOptionOut"][];
+            /** @description the option for the requested `tier`, null when no tier was sent */
+            selected: components["schemas"]["QuoteOptionOut"] | null;
+            /**
+             * Choices Required
+             * @description for the SELECTED tier: the either/or visits the patient must choose at checkout (empty when none)
+             */
+            choices_required: components["schemas"]["MonthlyVisitOut"][];
+            /**
+             * Schedule Confirmed
+             * @description false while the daily hours in each plan's `providers` are a placeholder
+             */
+            schedule_confirmed: boolean;
+            /**
+             * Final Price At Checkout
+             * @description true for the Combo: the price is confirmed at checkout
+             */
+            final_price_at_checkout: boolean;
         };
         /** ReadAllResult */
         ReadAllResult: {
@@ -10556,28 +11125,6 @@ export interface components {
              */
             days_of_week: number[];
         };
-        /** TaskOut */
-        TaskOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Title */
-            title: string;
-            /**
-             * Time Slot
-             * @enum {string}
-             */
-            time_slot: "morning" | "afternoon" | "evening" | "night";
-            /**
-             * Time Of Day
-             * @description HH:MM
-             */
-            time_of_day?: string | null;
-            /** Days Of Week */
-            days_of_week: number[];
-        };
         /**
          * TaskPatch
          * @description Only the fields sent change. ``time_of_day`` accepts null to clear it. Editing the days or the slot applies to every
@@ -10604,12 +11151,19 @@ export interface components {
         };
         /** TaskWriteResult */
         TaskWriteResult: {
-            task: components["schemas"]["TaskOut"];
+            task: components["schemas"]["app__schemas__care_plan__TaskOut"];
             /**
              * Plan Version
              * @description The plan's version after this write; use it as the next expected_version.
              */
             plan_version: number;
+        };
+        /** TasksOut */
+        TasksOut: {
+            /** Carer */
+            carer: components["schemas"]["app__schemas__care_package__TaskOut"][];
+            /** Nurse */
+            nurse: components["schemas"]["app__schemas__care_package__TaskOut"][];
         };
         /** TemplateDetail */
         TemplateDetail: {
@@ -10742,6 +11296,16 @@ export interface components {
             time_of_day?: string | null;
             /** Days Of Week */
             days_of_week: number[];
+        };
+        /** TermDiscountOut */
+        TermDiscountOut: {
+            /** Min Months */
+            min_months: number;
+            /**
+             * Discount Kobo
+             * @description taken once off the whole order, for a term of at least `min_months`
+             */
+            discount_kobo: number;
         };
         /** TimelineEntry */
         TimelineEntry: {
@@ -11082,6 +11646,21 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** VipOut */
+        VipOut: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Whatsapp Number
+             * @example +353830266153
+             */
+            whatsapp_number: string;
+            /**
+             * Whatsapp Url
+             * @example https://wa.me/353830266153
+             */
+            whatsapp_url: string;
+        };
         /** VisitCarePlan */
         VisitCarePlan: {
             /**
@@ -11108,6 +11687,20 @@ export interface components {
             author_scope: "full" | "caregiver_templates";
             /** @description The client's active plan; null if there is none yet. */
             plan?: components["schemas"]["CarePlanSummary"] | null;
+        };
+        /** VisitKindOut */
+        VisitKindOut: {
+            /**
+             * Kind
+             * @description also the platform provider type that does the visit
+             * @example nutritionist
+             */
+            kind: string;
+            /**
+             * Label
+             * @example Nutritionist / Dietitian
+             */
+            label: string;
         };
         /**
          * VitalFlagOut
@@ -11332,6 +11925,15 @@ export interface components {
             /** Items */
             items: components["schemas"]["CandidateOut"][];
         };
+        /** PriceOut */
+        app__schemas__admin_booking__PriceOut: {
+            /** Total Kobo */
+            total_kobo: number;
+            /** Service Fee Kobo */
+            service_fee_kobo: number;
+            /** Platform Fee Kobo */
+            platform_fee_kobo: number;
+        };
         /** AttemptOut */
         app__schemas__admin_payout__AttemptOut: {
             /** Attempt */
@@ -11378,10 +11980,56 @@ export interface components {
              */
             created_at: string;
         };
+        /** PriceOut */
+        app__schemas__care_package__PriceOut: {
+            /** Term Months */
+            term_months: number;
+            /** Monthly Package Kobo */
+            monthly_package_kobo: number;
+            /** Monthly Addons Kobo */
+            monthly_addons_kobo: number;
+            /** Monthly Total Kobo */
+            monthly_total_kobo: number;
+            /** Subtotal Kobo */
+            subtotal_kobo: number;
+            /** Discount Kobo */
+            discount_kobo: number;
+            /** Total Kobo */
+            total_kobo: number;
+        };
+        /** TaskOut */
+        app__schemas__care_package__TaskOut: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
         /** CandidateList */
         app__schemas__care_plan__CandidateList: {
             /** Items */
             items: components["schemas"]["Candidate"][];
+        };
+        /** TaskOut */
+        app__schemas__care_plan__TaskOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Time Slot
+             * @enum {string}
+             */
+            time_slot: "morning" | "afternoon" | "evening" | "night";
+            /**
+             * Time Of Day
+             * @description HH:MM
+             */
+            time_of_day?: string | null;
+            /** Days Of Week */
+            days_of_week: number[];
         };
     };
     responses: never;
@@ -13306,7 +13954,9 @@ export interface operations {
     add_observation_api_v1_caregiver_care_plans__plan_id__observations_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 plan_id: string;
             };
@@ -13318,6 +13968,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description This `client_entry_id` was already saved: the stored note, nothing new. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Successful Response */
             201: {
                 headers: {
@@ -13334,21 +13991,19 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `visit_not_in_progress` or `plan_not_editable`. */
+            /** @description `visit_not_in_progress`, `plan_not_editable` or `client_entry_id_reused`. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description `addendum_target_invalid`, or the text limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
@@ -13414,13 +14069,6 @@ export interface operations {
                     "application/json": components["schemas"]["MedicationWriteResult"];
                 };
             };
-            /** @description `not_a_nurse`: the caregiver has no nurse skill. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             /** @description No access of any kind (not your booking, not live, no such plan or client). One answer for all of these. */
             404: {
                 headers: {
@@ -13435,7 +14083,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation, or `invalid_care_plan` (end before start, too many medications). */
+            /** @description Validation, `supervisor_liaison_required` or `invalid_care_plan` (end before start, too many medications). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -13468,13 +14116,6 @@ export interface operations {
                     "application/json": components["schemas"]["MedicationWriteResult"];
                 };
             };
-            /** @description `not_a_nurse`: the caregiver has no nurse skill. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             /** @description No access of any kind (not your booking, not live, no such plan or client). One answer for all of these. */
             404: {
                 headers: {
@@ -13489,7 +14130,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation, or `invalid_care_plan` (end before start). */
+            /** @description Validation, `supervisor_liaison_required` or `invalid_care_plan` (end before start). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -13581,28 +14222,28 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `visit_not_active`: the visit is not in progress and the 2-hour window after it has closed. */
+            /** @description `visit_not_active`: the visit is not in progress and the 2-hour window after it has closed (and the entry was not written inside it); `client_entry_id_reused`; `entry_is_final`. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description `addendum_target_invalid`, or the text limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
     add_documentation_api_v1_caregiver_bookings__booking_id__documentation_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 booking_id: string;
             };
@@ -13614,6 +14255,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description This `client_entry_id` was already saved: the stored entry, nothing new written. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Successful Response */
             201: {
                 headers: {
@@ -13630,21 +14278,19 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `visit_not_active`: the visit is not in progress and the 2-hour window after it has closed. */
+            /** @description `visit_not_active`: the visit is not in progress and the 2-hour window after it has closed (and the entry was not written inside it); `client_entry_id_reused`; `entry_is_final`. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description `addendum_target_invalid`, or the text limits. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };
@@ -13677,7 +14323,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13755,7 +14401,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13840,7 +14486,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13925,7 +14571,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13996,7 +14642,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14059,7 +14705,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14126,7 +14772,7 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceNoteErrorBody"];
                 };
             };
-            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `audio_expired`, `consent_missing`. */
+            /** @description `visit_not_active`, `already_processing`, `invalid_state`, `not_ready`, `already_saved`, `entry_is_final`, `audio_expired`, `consent_missing`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -15100,7 +15746,9 @@ export interface operations {
     create_booking_note_api_v1_booking_notes__booking_id__create_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 booking_id: string;
             };
@@ -15160,6 +15808,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_catalogue_api_v1_packages_catalogue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueOut"];
+                };
+            };
+        };
+    };
+    post_quote_api_v1_packages_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description detail.code: no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -15751,7 +16450,9 @@ export interface operations {
     create_vital_api_v1_vitals__post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -15761,7 +16462,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description This `client_entry_id` was already saved: the stored reading, nothing new. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15769,6 +16470,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PatientVitalResponse"];
                 };
+            };
+            /** @description `client_entry_id_reused`: the id was used for a different reading. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -15824,11 +16532,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PatientVitalUpdate"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -15836,8 +16540,17 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PatientVitalResponse"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
+            };
+            /** @description `entry_is_final`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -15871,6 +16584,13 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+            /** @description `entry_is_final`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -16087,6 +16807,68 @@ export interface operations {
             };
         };
     };
+    get_consents_api_v1_fallguard_consents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    post_consents_api_v1_fallguard_consents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FallGuardConsentRecord"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description detail.code fallguard_consent_text_outdated: the text changed; fetch GET /consents and ask again */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code fallguard_invalid_consent, fallguard_invalid_role or fallguard_proxy_confirmation_required */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     submit_assessment_api_v1_fallguard_submit_post: {
         parameters: {
             query?: never;
@@ -16108,6 +16890,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FallGuardAssessmentResponse"];
                 };
+            };
+            /** @description detail.code fallguard_consent_required (fields.consent_type SERVICE, fields.reason missing, withdrawn or outdated): show the consent screen (S4), then submit again */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description detail = {code, message[, question_id][, fields]}; code is one of fallguard_no_answers, fallguard_duplicate_question, fallguard_unknown_question, fallguard_invalid_option, fallguard_missing_required, fallguard_date_of_birth_required, fallguard_invalid_date_of_birth, fallguard_invalid_assessment_date, fallguard_invalid_payload */
             422: {
@@ -19419,6 +20208,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_medication_record_api_v1_admin_care_plans__plan_id__medication_record_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationRecordOut"];
+                };
+            };
+            /** @description `plan_not_found`. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

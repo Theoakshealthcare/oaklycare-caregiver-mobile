@@ -35,9 +35,11 @@ describe("typing into the booking form keeps every keystroke", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Start Booking" }));
     // The free-text boxes of step 1 are the "Other" answers; the rest are dropdowns.
     await fireEvent.press(await screen.findByRole("button", { name: "What Assistance Do You Need?" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Other" }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Other" }));
+    await fireEvent.press(screen.getByRole("button", { name: /^Done/ }));
     await fireEvent.press(screen.getByRole("button", { name: "Do You Have Any Common Conditions?" }));
-    await fireEvent.press(screen.getByRole("button", { name: "Other" }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Other" }));
+    await fireEvent.press(screen.getByRole("button", { name: /^Done/ }));
     await burst("Describe the help needed", "Wound dressing");
     await burst("Describe the condition", "Asthma");
     expect(useBookingDraft.getState().draft).toMatchObject({ assistanceOther: "Wound dressing", conditionOther: "Asthma" });

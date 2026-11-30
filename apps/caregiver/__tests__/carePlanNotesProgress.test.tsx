@@ -7,6 +7,7 @@ import NotesSection from "../src/components/careplan/NotesSection";
 import CarePlanProgress from "../src/screens/careplan/CarePlanProgress";
 import { carePlansService } from "../src/services/carePlans.service";
 import { renderWithClient, routeProps } from "../test-utils/carePlanHarness";
+import { fakeAccessToken, resetOfflineQueue } from "../test-utils/offlineHarness";
 import {
   NO_ACCESS,
   PLAN_ID,
@@ -31,11 +32,12 @@ jest.mock("@react-navigation/native", () => ({
 }));
 
 beforeEach(async () => {
-  await session.signIn({ accessToken: "access", refreshToken: "refresh" });
+  await session.signIn({ accessToken: fakeAccessToken(), refreshToken: "refresh" });
 });
 afterEach(async () => {
   jest.restoreAllMocks();
   mockGoBack.mockClear();
+  await resetOfflineQueue();
   await session.signOut();
 });
 
@@ -113,7 +115,9 @@ describe("Notes and observations", () => {
 
     await fireEvent.changeText(screen.getByTestId("note-input-observation"), "  Placeholder fresh note  ");
     await fireEvent.press(screen.getByTestId("note-submit-observation"));
-    await waitFor(() => expect(add).toHaveBeenCalledWith(PLAN_ID, "Placeholder fresh note", "observation"));
+    await waitFor(() =>
+      expect(add).toHaveBeenCalledWith(PLAN_ID, "Placeholder fresh note", "observation", expect.objectContaining({ clientEntryId: expect.any(String), clientCreatedAt: expect.any(String) })),
+    );
     expect(await screen.findByText("Placeholder fresh note")).toBeTruthy();
     expect(screen.getByTestId("note-input-observation").props.value).toBe("");
     expect(list).toHaveBeenCalledTimes(2);
@@ -125,7 +129,9 @@ describe("Notes and observations", () => {
     await renderNotes("special_note");
     await fireEvent.changeText(await screen.findByTestId("note-input-special_note"), "Placeholder special note");
     await fireEvent.press(screen.getByText("Add Special Notes"));
-    await waitFor(() => expect(add).toHaveBeenCalledWith(PLAN_ID, "Placeholder special note", "special_note"));
+    await waitFor(() =>
+      expect(add).toHaveBeenCalledWith(PLAN_ID, "Placeholder special note", "special_note", expect.objectContaining({ clientEntryId: expect.any(String) })),
+    );
   });
 
   it("rejects a note over 2000 characters before sending", async () => {
@@ -138,27 +144,39 @@ describe("Notes and observations", () => {
     expect(add).not.toHaveBeenCalled();
   });
 
-  it("keeps the typed text when the visit has ended, says why, and reloads the plan", async () => {
+  it("keeps a note the server refused for good, says why in words, and lets the caregiver copy it", async () => {
     jest.spyOn(carePlansService, "listNotes").mockResolvedValue(notePage([]));
     jest.spyOn(carePlansService, "addNote").mockRejectedValue(VISIT_NOT_IN_PROGRESS);
     await renderNotes();
     await fireEvent.changeText(await screen.findByTestId("note-input-observation"), "Placeholder text to keep");
     await fireEvent.press(screen.getByTestId("note-submit-observation"));
-    expect(await screen.findByTestId("note-error-observation")).toHaveTextContent("Available during an active visit.");
-    expect(screen.getByTestId("note-input-observation").props.value).toBe("Placeholder text to keep");
+    const reason = await screen.findByTestId(/notes-observation-queue-failed-reason-/);
+    expect(reason).toHaveTextContent(/note window had already closed/);
+    expect(screen.getByTestId("notes-observation-queue-list")).toHaveTextContent(/Placeholder text to keep/);
+    expect(screen.getByText("Copy or share text")).toBeTruthy();
+    // dismissing is the caregiver's own choice
+    await fireEvent.press(screen.getByText("Remove from this phone"));
+    await waitFor(() => expect(screen.queryByTestId("notes-observation-queue-list")).toBeNull());
   });
 
-  it.each([
-    ["a completed plan", PLAN_NOT_EDITABLE, /completed or archived/],
-    ["no connection", new ApiError(0, null, NETWORK_MESSAGE), new RegExp(NETWORK_MESSAGE.slice(0, 20))],
-  ])("keeps the typed text on %s", async (_name, error, message) => {
+  it("keeps a note on no connection: 'Saved on this phone, will sync', then sends it with the same key when the phone is back", async () => {
     jest.spyOn(carePlansService, "listNotes").mockResolvedValue(notePage([]));
-    jest.spyOn(carePlansService, "addNote").mockRejectedValue(error);
+    const add = jest
+      .spyOn(carePlansService, "addNote")
+      .mockRejectedValueOnce(new ApiError(0, null, NETWORK_MESSAGE))
+      .mockResolvedValue(note({ body: "Placeholder text to keep" }));
     await renderNotes();
     await fireEvent.changeText(await screen.findByTestId("note-input-observation"), "Placeholder text to keep");
     await fireEvent.press(screen.getByTestId("note-submit-observation"));
-    expect(await screen.findByTestId("note-error-observation")).toHaveTextContent(message);
-    expect(screen.getByTestId("note-input-observation").props.value).toBe("Placeholder text to keep");
+    expect(await screen.findByText("Saved on this phone. Waiting for a connection, will sync by itself.")).toBeTruthy();
+    expect(screen.getByTestId("note-input-observation").props.value).toBe(""); // the text is safe in the queue
+    expect(screen.getByTestId("notes-observation-queue-pending-banner")).toHaveTextContent(/1 entry is saved on this phone/);
+
+    await fireEvent.press(screen.getByTestId("notes-observation-queue-sync-now"));
+    await waitFor(() => expect(add).toHaveBeenCalledTimes(2));
+    const keys = add.mock.calls.map((call) => call[3]?.clientEntryId);
+    expect(keys[0]).toBe(keys[1]); // the retry carries the same idempotency key
+    await waitFor(() => expect(screen.queryByTestId("notes-observation-queue-list")).toBeNull());
   });
 
   it("reloads the plan when a note is refused because the plan was closed, so the box can go away", async () => {
@@ -168,13 +186,25 @@ describe("Notes and observations", () => {
     const invalidate = jest.spyOn(client, "invalidateQueries");
     await fireEvent.changeText(await screen.findByTestId("note-input-observation"), "Placeholder text");
     await fireEvent.press(screen.getByTestId("note-submit-observation"));
-    await screen.findByTestId("note-error-observation");
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["care-plan", PLAN_ID] });
+    await screen.findByTestId(/notes-observation-queue-failed-reason-/);
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["care-plan", PLAN_ID] }));
+  });
+
+  it("offers a follow-up to a saved note and sends it linked to that note", async () => {
+    jest.spyOn(carePlansService, "listNotes").mockResolvedValue(notePage([note({ id: "n-1", body: "Placeholder first note" })]));
+    const add = jest.spyOn(carePlansService, "addNote").mockResolvedValue(note({ id: "n-2" }));
+    await renderNotes();
+    expect(screen.queryByTestId("note-edit-n-1")).toBeNull(); // there is no edit and no delete on a saved note
+    await fireEvent.press(await screen.findByTestId("note-follow-up-n-1"));
+    expect(screen.getByTestId("note-observation-follow-up")).toHaveTextContent(/Follow-up to your note of/);
+    await fireEvent.changeText(screen.getByTestId("note-input-observation"), "Placeholder follow-up");
+    await fireEvent.press(screen.getByTestId("note-submit-observation"));
+    await waitFor(() => expect(add).toHaveBeenCalledWith(PLAN_ID, "Placeholder follow-up", "observation", expect.objectContaining({ addendumToId: "n-1" })));
   });
 
   it("shows no box before the visit has started, with the reason, but still lists the notes", async () => {
     jest.spyOn(carePlansService, "listNotes").mockResolvedValue(notePage([note()]));
-    await renderNotes("observation", plan({ capabilities: { can_edit_plan: false, can_edit_medications: false, can_tick_tasks: false, can_add_observation: false } }));
+    await renderNotes("observation", plan({ capabilities: { can_edit_plan: false, can_edit_medications: false, can_stop_medications: false, medication_supervisor_required: false, can_tick_tasks: false, can_add_observation: false } }));
     expect(await screen.findByText("Placeholder observation: ate well.")).toBeTruthy();
     expect(screen.queryByTestId("note-input-observation")).toBeNull();
     expect(screen.getByTestId("notes-observation-hint")).toHaveTextContent("Available during an active visit.");
@@ -195,12 +225,12 @@ describe("Notes and observations", () => {
     expect(screen.queryByTestId("notes-observation")).toBeNull();
   });
 
-  it("shows an error with a retry when the notes fail to load", async () => {
+  it("tells the caregiver they are offline when the notes cannot load, and keeps the box so they can still write", async () => {
     const list = jest.spyOn(carePlansService, "listNotes").mockRejectedValueOnce(new ApiError(0, null, NETWORK_MESSAGE)).mockResolvedValue(notePage([note()]));
     await renderNotes();
-    await fireEvent.press(await screen.findByText("Try again"));
-    expect(await screen.findByText("Placeholder observation: ate well.")).toBeTruthy();
-    expect(list).toHaveBeenCalledTimes(2);
+    expect(await screen.findByTestId("notes-observation-offline")).toBeTruthy(); // offline: the box stays, writing still works
+    expect(screen.getByTestId("note-input-observation")).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(1);
   });
 });
 

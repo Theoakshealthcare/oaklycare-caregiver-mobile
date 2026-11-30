@@ -41,7 +41,7 @@ import { useClientProfile } from "@/src/hooks/queries";
 import { useCarePlan, useEditGoal } from "@/src/hooks/useCarePlans";
 import useNavigation from "@/src/hooks/use-navigation";
 import type { ScreenParamLists } from "@/src/navigation/Navigations";
-import type { CarePlan, CarePlanGoal } from "@/src/services/carePlans.service";
+import type { CarePlan, CarePlanGoal, CarePlanMedication } from "@/src/services/carePlans.service";
 
 type Props = StackScreenProps<ScreenParamLists, "CarePlanDetails">;
 
@@ -196,7 +196,7 @@ const CarePlanDetails: React.FC<Props> = ({ route }) => {
   const [lostAccess, setLostAccess] = useState(false);
   const query = useCarePlan(planId, !lostAccess);
   const [sheet, setSheet] = useState<
-    null | { kind: "plan" } | { kind: "goal"; goal?: CarePlanGoal } | { kind: "list"; field: ListField } | { kind: "task" } | { kind: "medication" }
+    null | { kind: "plan" } | { kind: "goal"; goal?: CarePlanGoal } | { kind: "list"; field: ListField } | { kind: "task" } | { kind: "medication"; medication?: CarePlanMedication }
   >(null);
   const [goalError, setGoalError] = useState<string | null>(null);
   const onNoAccess = useCallback(() => setLostAccess(true), []);
@@ -235,7 +235,9 @@ const CarePlanDetails: React.FC<Props> = ({ route }) => {
   const subtitle = sexAndAge(plan.client);
   const readOnly = plan.status !== "active";
   // A plan completed or archived elsewhere reloads as read-only: an open sheet is dropped with its controls.
-  const sheetOpen = canEdit ? sheet : null;
+  // Medicines have their own capability: a caregiver who may not edit the plan may still add and edit medicines.
+  const canEditMedications = plan.capabilities.can_edit_medications && !readOnly;
+  const sheetOpen = sheet?.kind === "medication" ? (canEditMedications ? sheet : null) : canEdit ? sheet : null;
 
   const goalFailed = (error: unknown) => {
     if (isNoAccess(error)) return setLostAccess(true);
@@ -337,7 +339,11 @@ const CarePlanDetails: React.FC<Props> = ({ route }) => {
           ) : null}
         </Accordion>
 
-        <MedicationsSection plan={plan} onAdd={plan.capabilities.can_edit_medications && canEdit ? () => setSheet({ kind: "medication" }) : undefined} />
+        <MedicationsSection
+          plan={plan}
+          onAdd={canEditMedications ? () => setSheet({ kind: "medication" }) : undefined}
+          onEdit={canEditMedications ? (medication) => setSheet({ kind: "medication", medication }) : undefined}
+        />
 
         <Accordion testID="section-tasks" title="Daily Care Task" defaultOpen={finishing} keepMounted>
           <DailyTasks plan={plan} onNoAccess={onNoAccess} onAddTask={canEdit ? () => setSheet({ kind: "task" }) : undefined} />
@@ -424,11 +430,12 @@ const CarePlanDetails: React.FC<Props> = ({ route }) => {
       {sheetOpen?.kind === "medication" ? (
         <MedicationModal
           plan={plan}
+          medication={sheetOpen.medication}
           onClose={() => setSheet(null)}
           onNoAccess={onNoAccess}
           onSaved={() => {
             setSheet(null);
-            navigation.navigate("CarePlanSuccess", { kind: "medication_added", planId: plan.id });
+            navigation.navigate("CarePlanSuccess", { kind: sheetOpen.medication ? "medication_updated" : "medication_added", planId: plan.id });
           }}
         />
       ) : null}

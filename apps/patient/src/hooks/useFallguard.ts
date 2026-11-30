@@ -1,7 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useSession } from "@/src/auth";
-import { parseAssessment, parseConfig, usableDraft, type FgAssessment, type FgConfig, type SubmitBody } from "@/src/domain/fallguard";
+import {
+  parseAssessment,
+  parseConfig,
+  parseConsent,
+  usableDraft,
+  type ConsentBody,
+  type FgAssessment,
+  type FgConfig,
+  type FgConsent,
+  type SubmitBody,
+} from "@/src/domain/fallguard";
 import { fallguardService } from "@/src/services/fallguard.service";
 import { fallguardDraftStorage } from "@/src/services/fallguardDraft";
 
@@ -67,5 +77,31 @@ export function useSubmitFallguard() {
       await client.invalidateQueries({ queryKey: [...KEY, "history"] });
       await client.invalidateQueries({ queryKey: [...KEY, "draft"] });
     },
+  });
+}
+
+/**
+ * Where the patient stands on the three consents and the text to show. Always fresh (never served from the cache) because another
+ * device may have withdrawn or the text may have changed; a failure is not retried so the screens can carry on and let the server decide.
+ */
+export function useFallguardConsent() {
+  const signedIn = useSession((s) => s.status === "signedIn");
+  return useQuery<FgConsent>({
+    queryKey: [...KEY, "consent"],
+    enabled: signedIn,
+    queryFn: async () => parseConsent(await fallguardService.consents()),
+    staleTime: 0,
+    retry: false,
+  });
+}
+
+/** Records or withdraws consents. The answer is the same view as the GET, so the cache is updated from it. */
+export function useRecordFallguardConsent() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: ConsentBody): Promise<FgConsent> => parseConsent(await fallguardService.recordConsents(body)),
+    onSuccess: (consent) => client.setQueryData([...KEY, "consent"], consent),
+    // A stale text version means the cached text is old: fetch it again.
+    onError: () => void client.invalidateQueries({ queryKey: [...KEY, "consent"] }),
   });
 }

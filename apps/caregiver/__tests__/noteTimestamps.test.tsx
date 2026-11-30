@@ -72,6 +72,8 @@ describe("backend timestamps", () => {
     expect(await screen.findByText("Note 1")).toBeTruthy();
     spy.mockRestore();
     const utc = Date.UTC(2026, 10, 7, 10, 56, 0);
-    expect(rendered.filter((ms) => ms === utc)).toHaveLength(2);
+    // Every note is drawn at least once (a re-render draws it again), and always at the same UTC instant.
+    expect(rendered.filter((ms) => ms === utc).length).toBeGreaterThanOrEqual(2);
+    expect(new Set(rendered)).toEqual(new Set([utc]));
   });
 });

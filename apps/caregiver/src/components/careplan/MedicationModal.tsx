@@ -1,8 +1,10 @@
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Feather } from "@expo/vector-icons";
 
 import { messageForError } from "@/src/api/errors";
 import { FieldHint, FullPageFrame } from "@/src/components/careplan/parts";
+import Text from "@/src/components/ui/text";
 import Button from "@/src/components/ui/button";
 import DateField from "@/src/components/ui/date-field";
 import Input from "@/src/components/ui/input";
@@ -11,7 +13,11 @@ import { theme } from "@/src/constants/theme";
 import {
   MEDICATION_FREQUENCIES,
   ONLY_NURSES_HINT,
+  SUPERVISOR_CONFIRM_LABEL,
+  SUPERVISOR_REQUIRED_HINT,
   buildMedicationBody,
+  buildMedicationPatch,
+  draftFromMedication,
   emptyMedicationDraft,
   errorCode,
   isNoAccess,
@@ -20,8 +26,8 @@ import {
   type MedicationDraft,
   type MedicationErrors,
 } from "@/src/careplan/carePlanModel";
-import { useAddMedication } from "@/src/hooks/useCarePlanMedications";
-import type { CarePlan } from "@/src/services/carePlans.service";
+import { useAddMedication, useEditMedication } from "@/src/hooks/useCarePlanMedications";
+import type { CarePlan, CarePlanMedication } from "@/src/services/carePlans.service";
 
 // The server names a rejected field in the backend's own words; map it to the form field that shows it.
 const FIELD_OF: Record<string, keyof MedicationErrors> = {
@@ -39,17 +45,24 @@ const FIELD_OF: Record<string, keyof MedicationErrors> = {
 };
 
 /**
- * "Add Medication" (nurses): the medicine as the prescriber ordered it. Every dose field is free text that nothing
- * checks or calculates (a record only). Adding never overwrites anything, so no version is sent.
+ * "Add" or "Edit Medication": the medicine as the prescriber ordered it. Every dose field is free text that nothing checks
+ * or calculates (a record only). Adding never overwrites anything, so no version is sent; editing sends the plan's version.
+ * A caregiver who is not a nurse must tick that they spoke to the Clinical/Nursing Supervisor (the server refuses without it).
  */
 const MedicationModal: React.FC<{
   plan: CarePlan;
+  /** Set to edit this medicine; leave out to add a new one. */
+  medication?: CarePlanMedication;
   onClose: () => void;
   onSaved: () => void;
   onNoAccess: () => void;
-}> = ({ plan, onClose, onSaved, onNoAccess }) => {
+}> = ({ plan, medication, onClose, onSaved, onNoAccess }) => {
   const add = useAddMedication(plan.id);
-  const [draft, setDraft] = useState(emptyMedicationDraft);
+  const edit = useEditMedication(plan.id);
+  const pending = add.isPending || edit.isPending;
+  const needsSupervisor = plan.capabilities.medication_supervisor_required;
+  const [supervisor, setSupervisor] = useState(false);
+  const [draft, setDraft] = useState(() => (medication ? draftFromMedication(medication) : emptyMedicationDraft()));
   const [errors, setErrors] = useState<MedicationErrors>({});
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +75,9 @@ const MedicationModal: React.FC<{
   const fail = (e: unknown) => {
     if (isNoAccess(e)) return onNoAccess();
     if (errorCode(e) === "not_a_nurse") return setError(ONLY_NURSES_HINT);
+    if (errorCode(e) === "supervisor_liaison_required") return setError(SUPERVISOR_REQUIRED_HINT);
+    if (errorCode(e) === "medication_stopped") return setError("This medicine was stopped, so it can't be edited. Record a new one instead.");
+    if (errorCode(e) === "version_conflict") return setError("Someone just changed this plan. We've loaded the latest version; check your changes and save again.");
     if (errorCode(e) === "invalid_care_plan") {
       // An end date before the start date (a blank start date means today) shows on the date; the 40-medicine limit shows as the server words it.
       const message = messageForError(e);
@@ -77,7 +93,18 @@ const MedicationModal: React.FC<{
     setErrors(found);
     setError(null);
     if (Object.keys(found).length > 0) return;
-    add.mutate(buildMedicationBody(draft), { onSuccess: onSaved, onError: fail });
+    if (needsSupervisor && !supervisor) return setError(SUPERVISOR_REQUIRED_HINT);
+    const confirmed = needsSupervisor ? true : undefined;
+    if (medication) {
+      const changes = buildMedicationPatch(medication, draft);
+      // Nothing changed: there is nothing to save, so close instead of writing an empty revision.
+      if (Object.keys(changes).length === 0) return onClose();
+      return edit.mutate(
+        { medicationId: medication.id, expectedVersion: plan.version, changes, supervisorConfirmed: confirmed },
+        { onSuccess: onSaved, onError: fail },
+      );
+    }
+    add.mutate({ ...buildMedicationBody(draft), ...(confirmed ? { supervisor_confirmed: true } : {}) }, { onSuccess: onSaved, onError: fail });
   };
 
   // The pieces the Figma page has no box for (strength, route, who prescribed it, the clock times) stay on the page after
@@ -86,10 +113,10 @@ const MedicationModal: React.FC<{
     // Closing while the save is open would lose its answer (success page or error) and invite a duplicate.
     <FullPageFrame
       testID="medication-modal"
-      title="Add New Medication Schedule"
-      subtitle={`Create new schedule for ${plan.client.full_name}`}
-      onClose={() => (add.isPending ? undefined : onClose())}
-      footer={<Button testID="medication-save" title="Save Medication" onPress={save} loading={add.isPending} />}
+      title={medication ? "Edit Medication Schedule" : "Add New Medication Schedule"}
+      subtitle={medication ? `Update the schedule for ${plan.client.full_name}` : `Create new schedule for ${plan.client.full_name}`}
+      onClose={() => (pending ? undefined : onClose())}
+      footer={<Button testID="medication-save" title="Save Medication" onPress={save} loading={pending} />}
     >
       <View style={{ gap: theme.spacing.xs }}>
         <Input testID="medication-name" label="Enter Medication Name" accessibilityLabel="Medication name" placeholder="As written on the prescription" value={draft.name} onChangeText={set("name")} error={errors.name} />
@@ -146,6 +173,24 @@ const MedicationModal: React.FC<{
           onChangeText={set("note")}
           error={errors.note}
         />
+        {needsSupervisor ? (
+          <Pressable
+            testID="medication-supervisor"
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: supervisor }}
+            accessibilityLabel={SUPERVISOR_CONFIRM_LABEL}
+            onPress={() => {
+              setSupervisor((v) => !v);
+              setError(null);
+            }}
+            style={{ flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, paddingVertical: theme.spacing.sm }}
+          >
+            <Feather name={supervisor ? "check-square" : "square"} size={22} color={theme.colors.primary} />
+            <Text variant="small" style={{ flex: 1 }}>
+              {SUPERVISOR_CONFIRM_LABEL}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
       {error ? <FieldHint text={error} testID="medication-error" /> : null}
     </FullPageFrame>

@@ -217,11 +217,11 @@ export interface BookingDraft {
   /** `service_type` of the chosen service ("nurse"), and its name from the catalogue ("Nurse visit"). */
   serviceType: string;
   serviceLabel: string;
-  /** A choice from the list; "Other" opens `assistanceOther`. The text sent is `helpNeeded(draft)`. */
-  assistance: string;
+  /** The ticked choices (in the list's order); "Other" opens `assistanceOther`. The text sent is `helpNeeded(draft)`. */
+  assistance: string[];
   assistanceOther: string;
-  /** Optional: "" (nothing chosen), "None", a choice, or "Other" with `conditionOther`. */
-  condition: string;
+  /** Optional: no ticks, "None" alone, or the ticked choices (in the list's order), "Other" with `conditionOther`. */
+  condition: string[];
   conditionOther: string;
   date: string;
   time: string;
@@ -259,17 +259,29 @@ export interface BookableService {
   minMinutes: number;
   stepMinutes: number;
   maxMinutes: number;
+  /** The length of the "Live-in" choice (a stay of that many minutes, valid even above `maxMinutes`), or null when the server has it off. */
+  liveInMinutes: number | null;
 }
 
-/** The assistance as one sentence for the backend and the summary ("Other" is replaced by what was typed). */
+/** The backend takes the ticked choices as one free-text value: they are joined with this. */
+export const CHOICE_SEPARATOR = ", ";
+
+/** "Other" is replaced by what was typed (and dropped when nothing was typed); the rest keep their order. */
+function choiceTexts(choices: readonly string[], other: string): string[] {
+  return choices.map((c) => (c === "Other" ? other.trim() : c)).filter(Boolean);
+}
+
+/** The assistance as one text for the backend and the summary: "Walking assistance, Wound dressing" ("Other" is replaced by what was typed). */
 export function helpNeeded(draft: Pick<BookingDraft, "assistance" | "assistanceOther">): string {
-  return draft.assistance === "Other" ? draft.assistanceOther.trim() : draft.assistance;
+  return choiceTexts(draft.assistance, draft.assistanceOther).join(CHOICE_SEPARATOR);
 }
 
-/** The condition as text, or null when none was named ("None" means nothing to send). */
+/** The conditions as one text, or null when none was named ("None" means nothing to send). */
 export function conditionText(draft: Pick<BookingDraft, "condition" | "conditionOther">): string | null {
-  if (!draft.condition || draft.condition === "None") return null;
-  const text = draft.condition === "Other" ? draft.conditionOther.trim() : draft.condition;
+  const text = choiceTexts(
+    draft.condition.filter((c) => c !== "None"),
+    draft.conditionOther,
+  ).join(CHOICE_SEPARATOR);
   return text || null;
 }
 
@@ -283,6 +295,14 @@ export interface BookingQuote {
   discountActive: boolean;
   discountPercent: number | null;
   peakHoursWarning: string | null;
+}
+
+/**
+ * What the family sees as the "Booking fee": the service fee and the platform fee as one amount (the patient is not shown
+ * the split). Presentation only: the backend's `total` is still service + platform, and that is what is charged.
+ */
+export function bookingFee(quote: Pick<BookingQuote, "serviceFee" | "platformFee">): number {
+  return Math.round((quote.serviceFee + quote.platformFee) * 100) / 100;
 }
 
 /** One chat message. `senderId` is the sender's USER id: the patient's own messages carry the `id` of `GET /auth/me`. */

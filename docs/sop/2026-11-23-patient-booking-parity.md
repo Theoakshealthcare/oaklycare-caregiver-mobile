@@ -15,7 +15,7 @@
 | "Who are you Booking for ?", "What Assistance Do You Need?", "Do You Have Any Common Conditions?", "State", "Language", "Gender" | the API takes all of these as free text | Yes, dropdowns with the app's own lists (`domain/bookingChoices.ts`); "Other" opens a typed answer. The lists are **our wording** (owner to confirm) |
 | "Select Preferred Date and Time" | `scheduled_date` | Yes, a calendar field written "March 20th 10:00 am", a JS calendar sheet (no native module, so no rebuild); past days and today's passed hours cannot be chosen |
 | "Phone Number", "Email Address" | **no booking field exists** | Built, prefilled from `/auth/me`, editable, validated; they travel inside `special_instructions` as "Contact phone: ..." / "Contact email: ..." (the same pattern gender and language already used). Owner to decide whether the caregiver should see them |
-| "Estimated Cost" | `POST /booking/preview` | Yes, from the server only; the service and platform fee lines and the surge / discount notices stay under the cost bar |
+| "Booking fee" and "Total" (were "Estimated Cost" and the service / platform fee lines; changed 2026-11-29, [SOP](2026-11-29-patient-booking-form-feedback.md)) | `POST /booking/preview` | Yes, from the server only; the fee is service + platform fee together, the surge / discount notices stay under the cost bar |
 | Payment success rows | the booking (`booking_code`, `total_amount`) and the verify answer | Appointment ID, Amount Paid, PAID. "View Caregiver" only when the booking has a caregiver; otherwise "View Booking" (right after payment there is none) |
 
 ## What was decided (and where it differs from Figma)
