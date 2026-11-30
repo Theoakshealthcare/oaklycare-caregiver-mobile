@@ -11,6 +11,7 @@ import type { HomeView, VisitView } from "@/src/home/homeModel";
 import type { Offer } from "@/src/services/booking.service";
 import { formatDuration, formatVisitTime } from "@/src/utils/dates";
 import { serviceName } from "@/src/utils/labels";
+import { seriesOfferLine } from "@/src/visit/seriesModel";
 
 /** The building blocks of Home, drawn as in the Figma export (screens 8.19.19 and 8.19.29). */
 
@@ -218,7 +219,7 @@ export const AppointmentCard: React.FC<{
               <Feather name="calendar" size={12} /> {visit.when} {"•"} {visit.duration}
             </Text>
             <Text variant="label" weight="medium" color={theme.colors.primary}>
-              {visit.statusLabel}
+              {visit.dayLabel ? `${visit.statusLabel} • ${visit.dayLabel}` : visit.statusLabel}
             </Text>
           </View>
         </Pressable>
@@ -262,6 +263,11 @@ export const JobRequestCard: React.FC<{
           <Text variant="label" color={theme.colors.muted}>
             <Feather name="calendar" size={12} /> {formatVisitTime(offer.scheduledDate)} {"•"} {formatDuration(offer.durationHours)}
           </Text>
+          {offer.series ? (
+            <Text variant="label" weight="medium" color={theme.colors.primary} testID="offer-series">
+              {seriesOfferLine(offer.series)}
+            </Text>
+          ) : null}
         </View>
       </Pressable>
       <View style={styles.pillColumn}>

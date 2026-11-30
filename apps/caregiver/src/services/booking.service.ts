@@ -2,6 +2,7 @@ import type { Schemas } from "@oakly/api-client";
 
 import { api } from "@/src/api/client";
 import { unwrap } from "@/src/api/unwrap";
+import { seriesOfferOf, visitDayOf, type SeriesOffer, type VisitDayInfo } from "@/src/visit/seriesModel";
 
 export type Booking = Schemas["BookingResponse"];
 export type BookingStatus = Schemas["BookingStatus"];
@@ -35,6 +36,14 @@ export interface Offer {
    * the backend refuses an accept after a decline (403 "You declined this offer").
    */
   response?: string | null;
+  /** Set when the offer is a recurring booking (several visit days for one caregiver): what accepting commits to. */
+  series?: SeriesOffer;
+}
+
+/** `{ series }` for a recurring booking and nothing at all for an ordinary one, so an ordinary offer object is exactly what it was. */
+function seriesField(recurrence: unknown): { series?: SeriesOffer } {
+  const series = seriesOfferOf(recurrence);
+  return series ? { series } : {};
 }
 
 export function toOffer(booking: Booking, response?: string | null): Offer {
@@ -47,6 +56,7 @@ export function toOffer(booking: Booking, response?: string | null): Offer {
     scheduledEndDate: booking.scheduled_end_date,
     area: [booking.patient_city, booking.patient_state].filter(Boolean).join(", "),
     ...(response !== undefined ? { response } : {}),
+    ...seriesField(booking.recurrence),
   };
 }
 
@@ -60,6 +70,7 @@ export function homeOfferToOffer(offer: Schemas["HomeOffer"]): Offer {
     scheduledDate: offer.scheduled_date,
     scheduledEndDate: offer.scheduled_end_date,
     area: [offer.area, offer.state].filter(Boolean).join(", "),
+    ...seriesField(offer.recurrence),
   };
 }
 
@@ -95,12 +106,25 @@ export const bookingService = {
     bookingId: string,
     action: BookingAction | VisitAction,
     visitCode?: string,
-  ): Promise<{ status: string | null; arrivedAt: string | null; actualStartTime: string | null; actualEndTime: string | null }> {
+    /** A recurring booking only: the day the app is showing (a staleness guard, see `visitDayParam`). */
+    visitDay?: number,
+  ): Promise<{
+    status: string | null;
+    arrivedAt: string | null;
+    actualStartTime: string | null;
+    actualEndTime: string | null;
+    /** The booking's current visit day after the action (the NEXT day once one was completed); null for an ordinary booking. */
+    visitDay?: VisitDayInfo | null;
+  }> {
     const raw: unknown = await unwrap(
       api.POST("/api/v1/booking/caregiver/action/{booking_id}", {
         params: { path: { booking_id: bookingId } },
         // visit_code only travels with `start`; the caregiver types it, the patient reads it out.
-        body: action === "start" ? { action, visit_code: visitCode } : { action },
+        body: {
+          action,
+          ...(action === "start" ? { visit_code: visitCode } : {}),
+          ...(visitDay !== undefined && action !== "accept" && action !== "decline" ? { visit_day: visitDay } : {}),
+        },
       }),
     );
     const booking = raw && typeof raw === "object" ? (raw as { booking?: unknown }).booking : undefined;
@@ -115,6 +139,7 @@ export const bookingService = {
       // Stamped by `start` and `complete`. Only the action response carries them: the booking GET does not.
       actualStartTime: typeof fields.actual_start_time === "string" ? fields.actual_start_time : null,
       actualEndTime: typeof fields.actual_end_time === "string" ? fields.actual_end_time : null,
+      visitDay: visitDayOf(booking && typeof booking === "object" ? (booking as { visit_day?: unknown }) : null),
     };
   },
 
