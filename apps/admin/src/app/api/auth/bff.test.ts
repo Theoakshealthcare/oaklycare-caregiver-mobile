@@ -264,6 +264,26 @@ describe("/api/v1 proxy", () => {
     expect(res.status).toBe(200);
   });
 
+  it("forwards the pricing routes the Prices page uses, adding the slash the backend's collection route needs", async () => {
+    upstream.mockImplementation(async () => new Response("[]", { status: 200 }));
+    await proxyGet(new Request("http://console.test/api/v1/booking-settings"), ctx(["booking-settings"]));
+    await proxyPost(post("/api/v1/booking-settings", {}), ctx(["booking-settings"]));
+    await proxyGet(new Request("http://console.test/api/v1/booking-settings/latest"), ctx(["booking-settings", "latest"]));
+    expect(upstream.mock.calls.map((c) => String(c[0]))).toEqual([
+      "http://api.test/api/v1/booking-settings/",
+      "http://api.test/api/v1/booking-settings/",
+      "http://api.test/api/v1/booking-settings/latest",
+    ]);
+  });
+
+  it("does not open look-alike names next to the pricing routes", async () => {
+    for (const path of [["booking-settingsx"], ["booking-settings-old", "latest"], ["booking"]]) {
+      const res = await proxyGet(new Request(`http://console.test/api/v1/${path.join("/")}`), ctx(path));
+      expect(res.status).toBe(404);
+    }
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
   it.each([204, 205, 304])("passes a %i through without a body instead of failing", async (status) => {
     upstream.mockResolvedValue(new Response(null, { status }));
     const res = await proxyGet(new Request("http://console.test/api/v1/admin/me"), ctx(["admin", "me"]));

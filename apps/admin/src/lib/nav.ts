@@ -65,12 +65,13 @@ export const NAV: NavGroup[] = [
       { label: "Earnings", href: "/money/earnings", anyOf: ["payments.read"], available: true },
       { label: "Payouts", href: "/money/payouts", anyOf: ["payments.read"], available: true },
       { label: "Reconciliation", href: "/money/reconciliation", anyOf: ["payments.reconcile"], available: false },
+      // Reads need bookings.read (the backend has no pricing.read); changing prices needs pricing.write, checked on the page.
+      { label: "Prices", href: "/money/prices", anyOf: ["bookings.read"], available: true },
     ],
   },
   {
     label: "Content",
     items: [
-      { label: "Pricing", href: "/content/pricing", anyOf: ["pricing.write"], available: false },
       { label: "FallGuard", href: "/content/fallguard", anyOf: ["fallguard.write"], available: false },
       { label: "Service areas", href: "/content/service-areas", anyOf: ["settings.write"], available: false },
     ],

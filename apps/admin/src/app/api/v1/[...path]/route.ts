@@ -8,7 +8,13 @@ import { apiOrigin, sameOrigin } from "@/lib/server/backend";
  */
 const BLOCKED = new Set(["admin/auth/mfa/verify", "admin/auth/refresh", "admin/auth/logout"]);
 /** Only the backend areas the console actually calls are reachable through the proxy. */
-const ALLOWED_PREFIXES = ["admin/", "caregiver/documents/"];
+const ALLOWED_PREFIXES = ["admin/", "caregiver/documents/", "booking-settings/"];
+/**
+ * Collection roots whose backend route ends in a slash (`/api/v1/booking-settings/`). Next strips the trailing slash from
+ * the browser's request, and this proxy never follows redirects, so FastAPI's own 307 to the slash form would reach the
+ * browser pointing at the backend. Allow the bare name and send the slash ourselves.
+ */
+const SLASH_ROOTS = new Set(["booking-settings"]);
 /** Request bodies above this are refused with 413 (the console sends small JSON only). */
 const MAX_BODY_BYTES = 1024 * 1024;
 /** Statuses that must not carry a body; `new Response(body)` throws for them. */
@@ -57,13 +63,15 @@ async function proxy(request: Request, { params }: Ctx): Promise<Response> {
   if (path.length === 0 || !path.every(isSafeSegment)) return notFound();
   const joined = path.join("/");
   const normalised = joined.toLowerCase();
-  if (BLOCKED.has(normalised) || !ALLOWED_PREFIXES.some((p) => normalised.startsWith(p))) return notFound();
+  const allowed = ALLOWED_PREFIXES.some((p) => normalised.startsWith(p)) || SLASH_ROOTS.has(normalised);
+  if (BLOCKED.has(normalised) || !allowed) return notFound();
   if (request.method !== "GET" && request.method !== "HEAD" && !sameOrigin(request)) {
     return Response.json({ detail: "Forbidden" }, { status: 403 });
   }
 
   const base = new URL(apiOrigin());
-  const target = new URL(`${base.origin}/api/v1/${path.map(encodeURIComponent).join("/")}`);
+  const slash = SLASH_ROOTS.has(normalised) ? "/" : "";
+  const target = new URL(`${base.origin}/api/v1/${path.map(encodeURIComponent).join("/")}${slash}`);
   if (target.origin !== base.origin || !target.pathname.startsWith("/api/v1/")) return notFound();
   target.search = new URL(request.url).search;
 

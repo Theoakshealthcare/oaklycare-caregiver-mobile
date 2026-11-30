@@ -3,6 +3,13 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Admin console: Prices page (Money > Prices, 2026-11-30, branch `feature/admin-prices-page`)
+- [x] Reads the latest `booking_settings` version; an admin with `pricing.write` publishes a new one: base fee, platform fee %, discount, surge + multiplier, one multiplier per service, with the price per hour beside each, a required reason, and a confirm dialog with old vs new numbers ([SOP](../sop/2026-11-30-admin-prices-page.md))
+- [x] Shows each service's enabled / priced / bookable status and an enable switch (existing `PUT /admin/service-catalog/{type}`; `service_has_no_price` shown verbatim); read-only version history
+- [x] Validation mirrors the backend; the three real error shapes are mapped; read-only for `bookings.read` (there is no `pricing.read`); no backend change, RBAC matrix test unchanged; Vitest, typecheck and lint clean
+- [ ] **Owner enters the prices after deploy** (suggested placeholder multipliers in the SOP: caregiver 0.6, nutritionist 1.5, physiotherapist 2.0, doctor 3.0, nurse 1.0; services stay switched off until the owner switches them on); nothing was set on any environment
+- [x] Real-app run against a scratch backend (first POST, PUT, enable refused and accepted); it found the console proxy was blocking `booking-settings` and that is fixed in this branch; screenshots in `docs/captures/admin-prices/`; 409, 403 and non-Super-Admin read-only not exercised live
+
 ## Caregiver app: offline queue bound to its author (2026-11-30, branch `fix/care-notes-queue-security`, [SOP](../sop/2026-11-30-care-notes-queue-security.md))
 - [x] A queued entry is sent only under its author's token: the queue checks the signed-in user before every entry, and the sender checks again before the call; an account switch or sign-out during a sync stops the run with nothing lost
 - [x] Entries are listed, retried and dismissed by their author only; another account on the phone sees none of them; a reading must match its patient and the user who recorded it or it is set aside, never sent
