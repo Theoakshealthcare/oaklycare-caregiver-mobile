@@ -19,6 +19,8 @@ const reply = (name: string) => () => capture(`fg2/${name}`);
 const baseRoutes = (extra = {}) => ({
   "GET /api/v1/fallguard/config": CONFIG_REPLY,
   "GET /api/v1/fallguard/history": () => ({ status: 200, body: [] }),
+  // consent is active unless a test says otherwise (the S4 tests below are in "consent (S4)")
+  "GET /api/v1/fallguard/consents": reply("consent-p-consents-grant-service-only"),
   ...extra,
 });
 
@@ -541,6 +543,133 @@ describe("FallGuard v2.0 patient flow (against the captured backend payloads)", 
 
       await session.signOut();
       expect(keychainKeys()).not.toContain(DRAFT_KEY);
+    });
+  });
+  describe("consent (S4, SR-10) and the FallGuard settings", () => {
+    const switchFor = (name: RegExp) => screen.getByRole("switch", { name });
+    const turn = (name: RegExp, on: boolean) => fireEvent(switchFor(name), "valueChange", on);
+    const posted = (calls: { method: string; path: string; body: unknown }[]) => calls.filter((c) => c.method === "POST" && c.path === "/api/v1/fallguard/consents");
+    const noConsent = { "GET /api/v1/fallguard/consents": reply("consent-p-consents-initial") };
+
+    it("with no consent yet the Assessment button opens S4 with the server's text; only the first is required; Continue records all three and opens the assessment", async () => {
+      const { calls, view } = await renderSignedIn(baseRoutes({ ...noConsent, "POST /api/v1/fallguard/consents": reply("consent-p-consents-grant-service-only") }));
+      await tab("Fall");
+      await press("Assessment");
+      const view0 = capture("fg2/consent-p-consents-initial").body;
+      expect(await screen.findByText(view0.intro)).toBeTruthy();
+      for (const i of view0.items) expect(screen.getByText(i.text)).toBeTruthy(); // the server's text, as sent, years included
+      expect(screen.getByText(/keeps it for 7 years/)).toBeTruthy();
+      // nothing is pre-ticked, and Continue waits for the required consent
+      expect(switchFor(/Use FallGuard, required/).props.value).toBe(false);
+      expect(switchFor(/Share my result.*optional/).props.value).toBe(false);
+      expect(switchFor(/Help improve FallGuard, optional/).props.value).toBe(false);
+      expect(screen.getByRole("button", { name: "Continue" }).props.accessibilityState.disabled).toBe(true);
+      await turn(/Use FallGuard, required/, true);
+      expect(screen.getByRole("button", { name: "Continue" }).props.accessibilityState.disabled).toBe(false);
+      await press("Continue");
+      expect(await screen.findByText("1 of 3")).toBeTruthy(); // the welcome screens: the assessment opened
+      expect(posted(calls)).toHaveLength(1);
+      expect(posted(calls)[0].body).toEqual({
+        decisions: [{ consent_type: "SERVICE", granted: true }, { consent_type: "SHARING", granted: false }, { consent_type: "RESEARCH_TRAINING", granted: false }],
+        text_version: "consent-v0.1-draft",
+        given_by_role: "CLIENT",
+        proxy_attested: false,
+      });
+      view.unmount();
+    });
+
+    it("someone answering for the person picks who and must tick the proxy line; the choice is sent with it", async () => {
+      const { calls, view } = await renderSignedIn(baseRoutes({ ...noConsent, "POST /api/v1/fallguard/consents": reply("consent-p-consents-grant-service-only") }));
+      await tab("Fall");
+      await press("Assessment");
+      await screen.findByText("Who is answering?");
+      expect(screen.queryByText(/I am answering for someone else/)).toBeNull();
+      await choose("A family member");
+      await turn(/Use FallGuard, required/, true);
+      expect(screen.getByRole("button", { name: "Continue" }).props.accessibilityState.disabled).toBe(true);
+      await choose(capture("fg2/consent-p-consents-initial").body.proxy_line, "checkbox");
+      await turn(/Share my result.*optional/, true);
+      await press("Continue");
+      expect(await screen.findByText("1 of 3")).toBeTruthy();
+      expect((posted(calls)[0].body as any)).toMatchObject({ given_by_role: "FAMILY", proxy_attested: true });
+      expect((posted(calls)[0].body as any).decisions[1]).toEqual({ consent_type: "SHARING", granted: true });
+      view.unmount();
+    });
+
+    it("with an active consent the Assessment button goes straight to the welcome (S4 is not asked again)", async () => {
+      const { view } = await renderSignedIn(baseRoutes());
+      await tab("Fall");
+      await waitFor(() => expect(screen.getByRole("button", { name: "Assessment" })).toBeTruthy());
+      await press("Assessment");
+      expect(await screen.findByText("1 of 3")).toBeTruthy();
+      expect(screen.queryByText("Before you start")).toBeNull();
+      view.unmount();
+    });
+
+    it("the server refusing a submit for consent sends the person to S4; the answers stay, and after agreeing they are back on Review to press Submit again", async () => {
+      let consentActive = true;
+      let submits = 0;
+      const { view } = await renderSignedIn(
+        baseRoutes({
+          "GET /api/v1/fallguard/consents": () => (consentActive ? capture("fg2/consent-p-consents-grant-service-only") : capture("fg2/consent-p-consents-initial")),
+          "POST /api/v1/fallguard/consents": () => {
+            consentActive = true;
+            return capture("fg2/consent-p-consents-grant-service-only");
+          },
+          "POST /api/v1/fallguard/submit": () => {
+            submits += 1;
+            return submits === 1 ? capture("fg2/consent-p-submit-without-consent") : capture("fg2/007-p-submit-low");
+          },
+        }),
+      );
+      // the home thought consent was active (another device withdrew it, say): the assessment opens and the SERVER refuses
+      await startAssessment();
+      for (const id of ids("A1", "A4", "A5", "A6", "B2-B19")) await answerItem(id, {});
+      for (const id of ids("C1", "C2")) await answerItem(id, {});
+      for (const id of ids("C4-C8")) await answerItem(id, { skip: ids("C4-C8") });
+      expect(await screen.findByText("Review your answers")).toBeTruthy();
+      consentActive = false;
+      await press("Submit");
+      expect(await screen.findByText("Before you start")).toBeTruthy();
+      expect(keychainKeys()).toContain(DRAFT_KEY); // nothing is lost
+      expect(screen.queryByText(/risk$/)).toBeNull(); // and no tier was invented
+      await turn(/Use FallGuard, required/, true);
+      await press("Continue");
+      expect(await screen.findByText("Review your answers")).toBeTruthy();
+      await press("Submit");
+      expect(await screen.findByText("Low risk")).toBeTruthy();
+      view.unmount();
+    });
+
+    it("FallGuard settings shows where each consent stands; turning SERVICE off asks first, then withdraws with a text-free request and says FallGuard can no longer be used", async () => {
+      const { calls, view } = await renderSignedIn(baseRoutes({ "POST /api/v1/fallguard/consents": reply("consent-p-consents-withdraw-service") }));
+      await tab("Fall");
+      await press("FallGuard settings");
+      expect(await screen.findByText("FallGuard settings")).toBeTruthy();
+      expect(await screen.findByText("You agreed")).toBeTruthy();
+      expect(screen.getAllByText("You said no")).toHaveLength(2);
+      await turn(/Use FallGuard, required/, false);
+      await press("Save changes");
+      expect(await screen.findByText("Withdraw your agreement?")).toBeTruthy();
+      expect(posted(calls)).toHaveLength(0); // nothing is sent until the person confirms
+      await press("Withdraw");
+      expect(await screen.findByText(/You can no longer use FallGuard until you agree again/)).toBeTruthy();
+      expect((posted(calls)[0].body as any).decisions[0]).toEqual({ consent_type: "SERVICE", granted: false });
+      view.unmount();
+    });
+
+    it("a consent screen that cannot load says so and can retry (the server still decides what is allowed)", async () => {
+      let up = false;
+      const { view } = await renderSignedIn(
+        baseRoutes({ "GET /api/v1/fallguard/consents": () => (up ? capture("fg2/consent-p-consents-initial") : { status: 503, body: { detail: "down" } }) }),
+      );
+      await tab("Fall");
+      await press("FallGuard settings");
+      expect(await screen.findByText("We couldn't load the FallGuard consent")).toBeTruthy();
+      up = true;
+      await press("Try again");
+      expect(await screen.findByText("Who is answering?")).toBeTruthy();
+      view.unmount();
     });
   });
 });

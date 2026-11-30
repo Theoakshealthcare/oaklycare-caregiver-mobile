@@ -18,6 +18,7 @@ import RescheduleBooking from "@/src/screens/booking/RescheduleBooking";
 import PaymentDetails from "@/src/screens/booking/PaymentDetails";
 import PaymentResult from "@/src/screens/booking/PaymentResult";
 import FallAssessment from "@/src/screens/fall/FallAssessment";
+import FallConsent from "@/src/screens/fall/FallConsent";
 import FallHistory from "@/src/screens/fall/FallHistory";
 import FallResult from "@/src/screens/fall/FallResult";
 import FallUrgent from "@/src/screens/fall/FallUrgent";
@@ -89,6 +90,7 @@ export const APP_SCREENS: ScreenDef[] = [
   { name: "FallAssessment", component: FallAssessment },
   { name: "FallResult", component: FallResult },
   { name: "FallHistory", component: FallHistory },
+  { name: "FallConsent", component: FallConsent },
   { name: "FallUrgent", component: FallUrgent },
 ];
 

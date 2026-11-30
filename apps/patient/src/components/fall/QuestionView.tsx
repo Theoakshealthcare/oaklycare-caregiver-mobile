@@ -32,7 +32,7 @@ interface Props {
   onSkip: () => void;
 }
 
-const Choice: React.FC<{ label: string; checked: boolean; kind: "radio" | "checkbox"; onPress: () => void }> = ({ label, checked, kind, onPress }) => (
+export const Choice: React.FC<{ label: string; checked: boolean; kind: "radio" | "checkbox"; onPress: () => void }> = ({ label, checked, kind, onPress }) => (
   <Pressable
     accessibilityRole={kind}
     accessibilityLabel={label}

@@ -144,6 +144,11 @@ const Runner: React.FC<{ config: FgConfig; initial: RunnerState; navigation: Pro
             dispatch({ type: "reset" });
             void client.invalidateQueries({ queryKey: ["fallguard", "config"] });
             break;
+          case "consent":
+            // SR-10: the server wants an active consent (never given, withdrawn, or the text changed). The answers stay on this screen
+            // and in the draft; after the consent screen the person is back here and presses Submit again.
+            navigation.navigate("FallConsent", { then: "back" });
+            return;
           case "signin":
             setDialog(messageForError(error));
             return;

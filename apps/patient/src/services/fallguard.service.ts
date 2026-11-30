@@ -1,6 +1,6 @@
 import { api } from "@/src/api/client";
 import { unwrap } from "@/src/api/unwrap";
-import type { SubmitBody } from "@/src/domain/fallguard";
+import type { ConsentBody, SubmitBody } from "@/src/domain/fallguard";
 
 export const fallguardService = {
   /**
@@ -24,5 +24,21 @@ export const fallguardService = {
   /** `GET /fallguard/history`: the patient's own assessments, newest first, in the shape of a submit answer. */
   history() {
     return unwrap(api.GET("/api/v1/fallguard/history"));
+  },
+
+  /**
+   * `GET /fallguard/consents`: the consent text (S4) and where the patient stands on SERVICE, SHARING and RESEARCH_TRAINING. The
+   * OpenAPI types the body as a free object, so `parseConsent` reads it.
+   */
+  consents() {
+    return unwrap(api.GET("/api/v1/fallguard/consents"));
+  },
+
+  /**
+   * `POST /fallguard/consents`: record or withdraw (all three decisions together, the text version shown, who answered). 409
+   * `fallguard_consent_text_outdated` (fetch the text again), 422 `fallguard_proxy_confirmation_required`. A withdrawal is never refused.
+   */
+  recordConsents(body: ConsentBody) {
+    return unwrap(api.POST("/api/v1/fallguard/consents", { body }));
   },
 };

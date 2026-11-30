@@ -1314,7 +1314,8 @@ export interface paths {
          * Which services can be booked right now
          * @description The services a person may book now, in display order: enabled in the catalogue AND priced. A service with no
          *     price is simply absent. The response carries no prices (use ``/booking/preview`` for those). ``min_minutes``,
-         *     ``step_minutes`` and ``max_minutes`` describe the allowed visit lengths.
+         *     ``step_minutes`` and ``max_minutes`` describe the allowed visit lengths; ``live_in_minutes`` is one more allowed
+         *     length (the 24-hour "Live-in" choice), valid even above ``max_minutes``.
          */
         get: operations["list_bookable_services_api_v1_booking_services_get"];
         put?: never;
@@ -2155,6 +2156,24 @@ export interface paths {
         get: operations["get_config_api_v1_fallguard_config_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fallguard/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Consents */
+        get: operations["get_consents_api_v1_fallguard_consents_get"];
+        put?: never;
+        /** Post Consents */
+        post: operations["post_consents_api_v1_fallguard_consents_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7798,6 +7817,44 @@ export interface components {
             } | null;
             /** Ai Review Status */
             ai_review_status?: string | null;
+        };
+        /** FallGuardConsentDecision */
+        FallGuardConsentDecision: {
+            /**
+             * Consent Type
+             * @description SERVICE, SHARING or RESEARCH_TRAINING
+             */
+            consent_type: string;
+            /**
+             * Granted
+             * @description true to agree, false to decline or withdraw
+             */
+            granted: boolean;
+        };
+        /**
+         * FallGuardConsentRecord
+         * @description POST /fallguard/consents. One body can carry several decisions (screen S4 sends all three); they are recorded together.
+         */
+        FallGuardConsentRecord: {
+            /** Decisions */
+            decisions: components["schemas"]["FallGuardConsentDecision"][];
+            /**
+             * Text Version
+             * @description The text_version the person saw. Required when any decision is a grant; must be the current one.
+             */
+            text_version?: string | null;
+            /**
+             * Given By Role
+             * @description Who is answering: CLIENT (me), FAMILY, CARER or NURSE
+             * @default CLIENT
+             */
+            given_by_role: string;
+            /**
+             * Proxy Attested
+             * @description true when the person ticked the proxy line; required unless given_by_role is CLIENT
+             * @default false
+             */
+            proxy_attested: boolean;
         };
         /**
          * FallGuardOption
@@ -15933,6 +15990,68 @@ export interface operations {
             };
         };
     };
+    get_consents_api_v1_fallguard_consents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    post_consents_api_v1_fallguard_consents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FallGuardConsentRecord"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description detail.code fallguard_consent_text_outdated: the text changed; fetch GET /consents and ask again */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code fallguard_invalid_consent, fallguard_invalid_role or fallguard_proxy_confirmation_required */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     submit_assessment_api_v1_fallguard_submit_post: {
         parameters: {
             query?: never;
@@ -15954,6 +16073,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FallGuardAssessmentResponse"];
                 };
+            };
+            /** @description detail.code fallguard_consent_required (fields.consent_type SERVICE, fields.reason missing, withdrawn or outdated): show the consent screen (S4), then submit again */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description detail = {code, message[, question_id][, fields]}; code is one of fallguard_no_answers, fallguard_duplicate_question, fallguard_unknown_question, fallguard_invalid_option, fallguard_missing_required, fallguard_date_of_birth_required, fallguard_invalid_date_of_birth, fallguard_invalid_assessment_date, fallguard_invalid_payload */
             422: {
