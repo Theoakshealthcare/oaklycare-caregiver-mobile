@@ -477,7 +477,7 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [x] Refusal codes `visit_day_*` mapped by code
 - [x] Jest on the new model and the screen; existing suites unchanged and green; tsc and ESLint clean
 - [ ] Device pass (nothing creates a series yet, so it needs a seeded series)
-- [ ] Series drop-out wording and button; per-day schedule list; patient app hides Cancel for a series; admin console day list
+- [ ] Series drop-out wording and button; per-day schedule list; ~~patient app hides Cancel for a series~~ (done 2026-12-02, [sim pass SP-01](../sop/2026-12-02-sim-pass-patient.md)); admin console day list
 
 ## Caregiver: held payout account on the wallet (2026-12-01; needs backend `feature/bank-decision-notifications`)
 - [x] Wallet banner for a held payout account (`pending` = being checked, `rejected` = not accepted, add an account in your own name) with the money waiting ([SOP](../sop/2026-12-01-held-payout-wallet.md))
@@ -487,3 +487,9 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [x] Simulator pass: matched, pending, rejected, approved on iPhone 17 Pro; rejected wallet on iPhone 16e and 17 Pro Max (`docs/captures/held-payout/`)
 - [ ] A tap on a real OS notification and a real device push (not possible on the simulator without notification permission)
 - [ ] Android
+
+## Patient app: simulator pass (2026-12-02, branch `fix/patient-sim-pass-1`)
+- [x] Every patient screen walked on iPhone 17 Pro and the main ones on iPhone 16e against a local API with seeded data ([SOP](sop/2026-12-02-sim-pass-patient.md), screenshots `docs/captures/sim-pass-patient/`); no screen broken, no sample data
+- [x] Fixed: no Cancel on a recurring booking (Contact support instead), package visit shows no ₦0 amount, package checkout says when details are missing, Contact Us capital, Urgent / report screens colour the status bar strips, whole-booking reschedule buttons visible
+- [ ] Owner decisions: FallGuard v2 score shown or not (SP-07), Delete Account wording (SP-08), what a paid booking with no caregiver found tells the patient (SP-09), sign-up terms wording (SP-10)
+- [ ] Not verified: real Paystack, real push, Android, VoiceOver, a real phone, a 375 pt phone, FallGuard Part B/C and submit through the app, package payment return screen
