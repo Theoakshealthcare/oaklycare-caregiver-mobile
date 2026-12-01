@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 import { queryKeys } from "@/src/api/keys";
 import { useSession } from "@/src/auth";
-import { isActive, type Booking, type BookingDraft, type CancelResult, type RescheduleResult } from "@/src/domain/booking";
+import { isActive, type Booking, type BookingDraft, type CancelResult, type RescheduleResult, type VisitDayRescheduleResult } from "@/src/domain/booking";
 import type { PaymentChannel } from "@/src/domain/paymentMethods";
 import { bookingService, type CreatedBooking } from "@/src/services/booking.service";
 
@@ -136,6 +136,36 @@ export function useRescheduleBooking(id: string) {
   return useMutation({
     mutationFn: (input: { newTime: string; requestId: string; acceptedTotalKobo: number }): Promise<RescheduleResult> => bookingService.reschedule(id, input),
     onSuccess: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.booking(id) });
+      void client.invalidateQueries({ queryKey: queryKeys.bookings });
+    },
+  });
+}
+
+/** The days of a recurring booking and which can be moved. Read again every time the sheet opens: the numbers move. */
+export function useVisitDays(id: string) {
+  return useQuery({ queryKey: queryKeys.visitDays(id), queryFn: () => bookingService.visitDays(id), staleTime: 0, gcTime: 0, retry: false });
+}
+
+/** One day's terms, and (with `newTime`) whether that time works. Same behaviour as `useRescheduleTerms`. */
+export function useVisitDayTerms(id: string, dayId: string, newTime: string | null) {
+  return useQuery({
+    queryKey: queryKeys.visitDayTerms(id, dayId, newTime),
+    queryFn: () => bookingService.visitDayTerms(id, dayId, newTime ?? undefined),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Moves one visit day. The days, the booking and the list are read again afterwards (the days are renumbered when one jumps over another). */
+export function useRescheduleVisitDay(id: string, dayId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { newTime: string; requestId: string; acceptedTotalKobo: number }): Promise<VisitDayRescheduleResult> => bookingService.rescheduleVisitDay(id, dayId, input),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.visitDays(id) });
       void client.invalidateQueries({ queryKey: queryKeys.booking(id) });
       void client.invalidateQueries({ queryKey: queryKeys.bookings });
     },

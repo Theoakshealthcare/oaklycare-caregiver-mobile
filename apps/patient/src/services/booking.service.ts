@@ -4,9 +4,9 @@ import { api } from "@/src/api/client";
 import { ApiError } from "@/src/api/errors";
 import { unwrap } from "@/src/api/unwrap";
 import type { PaymentChannel } from "@/src/domain/paymentMethods";
-import type { BookableService, Booking, BookingDraft, BookingQuote, CancelResult, CancelTerms, ReschedulePrice, RescheduleResult, RescheduleTerms } from "@/src/domain/booking";
+import type { BookableService, Booking, BookingDraft, BookingQuote, CancelResult, CancelTerms, ReschedulePrice, RescheduleResult, RescheduleTerms, VisitDayRescheduleResult, VisitDays, VisitDayTerms } from "@/src/domain/booking";
 
-import { toBookableServices, toBooking, toCancelResult, toCancelTerms, toCreateBody, toQuote, toReschedulePrice, toRescheduleResult, toRescheduleTerms } from "./bookingMapper";
+import { toBookableServices, toBooking, toCancelResult, toCancelTerms, toCreateBody, toQuote, toReschedulePrice, toRescheduleResult, toRescheduleTerms, toVisitDayRescheduleResult, toVisitDays, toVisitDayTerms } from "./bookingMapper";
 
 /** What `POST /booking/create` gives back: the booking, and where to pay for it. */
 export interface CreatedBooking {
@@ -156,5 +156,31 @@ export const bookingService = {
       }),
     );
     return toRescheduleResult(body);
+  },
+
+  /** `GET /booking/{id}/visit-days`: the days of a recurring booking, each with whether it can be moved now. */
+  async visitDays(id: string): Promise<VisitDays> {
+    return toVisitDays(await unwrap(api.GET("/api/v1/booking/{booking_id}/visit-days", { params: { path: { booking_id: id } } })));
+  },
+
+  /** One day's terms; with `newTime` (explicit-UTC ISO) it also checks that time. The caregiver's own visits are only checked at confirm. */
+  async visitDayTerms(id: string, dayId: string, newTime?: string): Promise<VisitDayTerms> {
+    const body = await unwrap(
+      api.GET("/api/v1/booking/{booking_id}/visit-days/{day_id}/reschedule-terms", {
+        params: { path: { booking_id: id, day_id: dayId }, query: newTime ? { new_scheduled_date: newTime } : {} },
+      }),
+    );
+    return toVisitDayTerms(body);
+  },
+
+  /** Moves ONE visit day. `requestId` makes a retry a no-op (`alreadyRescheduled`); the series price never changes, `acceptedTotalKobo` only guards a stale screen. */
+  async rescheduleVisitDay(id: string, dayId: string, input: { newTime: string; requestId: string; acceptedTotalKobo: number }): Promise<VisitDayRescheduleResult> {
+    const body = await unwrap(
+      api.POST("/api/v1/booking/{booking_id}/visit-days/{day_id}/reschedule", {
+        params: { path: { booking_id: id, day_id: dayId } },
+        body: { new_scheduled_date: input.newTime, request_id: input.requestId, accepted_total_kobo: input.acceptedTotalKobo },
+      }),
+    );
+    return toVisitDayRescheduleResult(body);
   },
 };

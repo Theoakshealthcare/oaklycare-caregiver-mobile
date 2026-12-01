@@ -50,6 +50,8 @@ describe("nothing outside v1 is reachable", () => {
       "BookingDetails",
       "CancelBooking",
       "RescheduleBooking",
+      "VisitDays",
+      "RescheduleVisitDay",
       "CaregiverDetail",
       "Chat",
       "VitalDetail",

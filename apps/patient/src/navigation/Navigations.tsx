@@ -42,6 +42,9 @@ export type ScreenParamLists = {
   BookingDetails: { id: string };
   CancelBooking: { id: string };
   RescheduleBooking: { id: string };
+  /** The visits of a recurring booking, and moving ONE of them (`dayId` is the visit's id, never its number). */
+  VisitDays: { id: string };
+  RescheduleVisitDay: { id: string; dayId: string };
   CaregiverDetail: { id: string };
   Chat: { id: string };
   VitalDetail: { kind: VitalKind };

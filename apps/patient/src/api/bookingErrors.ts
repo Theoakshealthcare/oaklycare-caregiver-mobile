@@ -68,6 +68,10 @@ export function paymentLinkOutcome(error: unknown): PaymentLinkOutcome {
     case "payment_under_review":
     case "not_your_booking":
     case "booking_not_found":
+    case "visit_day_not_found":
+    case "visit_day_not_reschedulable":
+    case "series_not_staffed":
+    case "visit_under_way":
       return "closed";
     default:
       return "retry";
@@ -120,6 +124,14 @@ const RESCHEDULE_FALLBACKS: Record<string, string> = {
   new_time_too_soon: "Please choose a later time.",
   new_time_too_far: "Please choose an earlier time, or contact support to book further ahead.",
   booking_settings_not_configured: "Rescheduling isn't available right now. Please try again later.",
+  // One visit day of a recurring booking
+  new_time_outside_series: "Please choose a day inside the dates of this booking, or contact support to change the dates.",
+  another_visit_that_day: "This booking already has a visit on that day. Please choose a day without a visit.",
+  caregiver_unavailable: "Your caregiver cannot make that time. Please choose another time, or contact support.",
+  series_not_staffed: "A caregiver has not been confirmed for this booking yet. You can move a visit once someone is on it.",
+  visit_day_not_reschedulable: "This visit can't be rescheduled any more.",
+  visit_under_way: "A visit of this booking is under way. Please try again when it has finished, or contact support.",
+  visit_day_not_found: "We couldn't find that visit.",
 };
 
 /** Codes where the message is about the app, not the person: never show the server's sentence for these. */
@@ -154,6 +166,9 @@ export function rescheduleCodeOutcome(code: string | null): RescheduleOutcome {
     case "same_time":
     case "new_time_too_soon":
     case "new_time_too_far":
+    case "new_time_outside_series":
+    case "another_visit_that_day":
+    case "caregiver_unavailable":
       return "pick_again";
     case "price_changed":
       return "price_changed";
