@@ -25,7 +25,7 @@
 | `src/account/notificationModel.ts` | A `booking_update` + `info` notice whose booking still has a caregiver opens the **job** (before, only an empty caregiver was handled and anything else fell through to "offer"). |
 
 ## Verification
-- Jest (touched files only): `visitDayReschedule.test.tsx` (patient, 11 tests, answers with the backend captures), `dimBands.test.tsx` (2), `visitDayNotice.test.tsx` (caregiver, 6), the existing `rescheduleScreen`, `rescheduleUnits`, `bookingUnits`, `bookingsList`, `chatWindows`, `v1Routes`, `rescheduleNotice`, `vitals`, `vitalsModel` all green. `tsc --noEmit` (patient, caregiver) and `expo lint` clean (caregiver has 34 pre-existing warnings, 0 errors). Two caregiver vitals test fixtures gained `correction_not_applied: false` because the regenerated schema made that field required (it moved on `develop`, unrelated to this change).
+- Jest (touched files only): `visitDayReschedule.test.tsx` (patient, 9 tests, answers with the backend captures), `dimBands.test.tsx` (2), `visitDayNotice.test.tsx` (caregiver, 6), the existing `rescheduleScreen`, `rescheduleUnits`, `bookingUnits`, `bookingsList`, `chatWindows`, `v1Routes`, `rescheduleNotice`, `vitals`, `vitalsModel` all green. `tsc --noEmit` (patient, caregiver) and `expo lint` clean (caregiver has 34 pre-existing warnings, 0 errors). Two caregiver vitals test fixtures gained `correction_not_applied: false` because the regenerated schema made that field required (it moved on `develop`, unrelated to this change).
 - Simulator: see "Simulator pass" below.
 
 ## Simulator pass (2026-12-01)
