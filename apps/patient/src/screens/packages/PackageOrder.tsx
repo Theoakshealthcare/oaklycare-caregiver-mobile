@@ -1,0 +1,134 @@
+import type { StackScreenProps } from "@react-navigation/stack";
+import type React from "react";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+
+import CareTeamSection from "@/src/components/packages/CareTeamSection";
+import Button from "@/src/components/ui/button";
+import { Card, Chip, DetailRow } from "@/src/components/ui/card";
+import QueryError from "@/src/components/ui/query-error";
+import Screen from "@/src/components/ui/screen";
+import Text from "@/src/components/ui/text";
+import { theme } from "@/src/constants/theme";
+import { formatDateTime } from "@/src/domain/format";
+import { formatDay, kindSentence, KIND_LABEL, KIND_TONE, labelsFor, orderKind, orderTermText, orderTotalText, payWithinText, providersText, visitLines } from "@/src/domain/packageOrders";
+import { utcIso } from "@/src/domain/dates";
+import { formatKobo } from "@/src/domain/packages";
+import { usePackageDraft } from "@/src/hooks/packageDraft";
+import { usePackageOrder } from "@/src/hooks/usePackageOrders";
+import { usePackageCatalogue } from "@/src/hooks/usePackages";
+import type { ScreenParamLists } from "@/src/navigation/Navigations";
+import { useNav } from "@/src/navigation/Navigations";
+
+type Props = StackScreenProps<ScreenParamLists, "PackageOrder">;
+
+const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+  <Card>
+    <Text weight="bold" accessibilityRole="header">
+      {title}
+    </Text>
+    {children}
+  </Card>
+);
+
+/**
+ * One care package: its status and what the patient can do about it, what was bought (from the order's own snapshot, so a later
+ * price or catalogue change never rewrites it), what was paid, and the place where the care team and visits will appear.
+ */
+const PackageOrder: React.FC<Props> = ({ route }) => {
+  const navigation = useNav();
+  const order = usePackageOrder(route.params.id);
+  const catalogue = usePackageCatalogue();
+
+  if (order.isLoading) {
+    return (
+      <Screen title="My package">
+        <View accessibilityRole="progressbar" accessibilityLabel="Loading your package" style={styles.loading}>
+          <ActivityIndicator color={theme.colors.primary} />
+        </View>
+      </Screen>
+    );
+  }
+  if (!order.data) {
+    return (
+      <Screen title="My package" scroll>
+        <QueryError what="your package" error={order.error} onRetry={() => void order.refetch()} />
+      </Screen>
+    );
+  }
+
+  const o = order.data;
+  const kind = orderKind(o);
+  const within = kind === "payable" ? payWithinText(o.payment_expires_at) : null;
+  const cat = catalogue.data;
+  const visits = visitLines(o, cat);
+  const tasks = labelsFor(o.task_codes, cat ? [...cat.tasks.carer, ...cat.tasks.nurse] : undefined);
+  const conditions = labelsFor(o.condition_codes, cat?.conditions);
+  const startNew = () => {
+    usePackageDraft.getState().reset();
+    navigation.navigate("PackageStart");
+  };
+
+  return (
+    <Screen title="My package" scroll>
+      <Card tone={kind === "paid" ? "tint" : "plain"}>
+        <View style={styles.head}>
+          <Text variant="h3" weight="bold" style={styles.name}>
+            {o.plan.display_name}
+          </Text>
+          <Chip label={KIND_LABEL[kind]} tone={KIND_TONE[kind]} />
+        </View>
+        <Text variant="small" color={theme.colors.textLight}>
+          {kindSentence(kind)}
+        </Text>
+        {within ? (
+          <Text variant="small" weight="medium" color={theme.colors.primary}>
+            {within}
+          </Text>
+        ) : null}
+        {kind === "payable" ? <Button title="Pay now" onPress={() => navigation.navigate("PackagePayment", { orderId: o.id, open: true })} /> : null}
+        {kind === "expired" || kind === "cancelled" ? <Button title="Start a new package" onPress={startNew} /> : null}
+      </Card>
+
+      <Section title="What you bought">
+        <DetailRow label="Package" value={o.plan.display_name} />
+        <DetailRow label="Care team" value={providersText(o.plan)} />
+        {visits.map((line) => (
+          <DetailRow key={line} label="Specialist" value={line} />
+        ))}
+        {o.addons.map((addon) => (
+          <DetailRow key={addon.code} label="Extra" value={`${addon.display_name}, ${formatKobo(addon.monthly_price_kobo)} a month`} />
+        ))}
+        <DetailRow label="Length" value={orderTermText(o)} />
+        <DetailRow label="Starts" value={formatDay(o.starts_on)} />
+        <DetailRow label="Ends" value={formatDay(o.ends_on)} />
+        <DetailRow label="For" value={o.booking_for} />
+      </Section>
+
+      <Section title="Payment">
+        <DetailRow label={`${o.plan.display_name} a month`} value={formatKobo(o.price.monthly_package_kobo)} />
+        {o.price.monthly_addons_kobo > 0 ? <DetailRow label="Extras a month" value={formatKobo(o.price.monthly_addons_kobo)} /> : null}
+        {o.term_months > 1 ? <DetailRow label="Before discount" value={formatKobo(o.price.subtotal_kobo)} /> : null}
+        {o.price.discount_kobo > 0 ? <DetailRow label="Upfront payment discount" value={`-${formatKobo(o.price.discount_kobo)}`} /> : null}
+        <DetailRow label="Total" value={orderTotalText(o)} />
+        {o.paid_at && o.paid_kobo !== null ? <DetailRow label="Paid" value={`${formatKobo(o.paid_kobo)}, ${formatDateTime(utcIso(o.paid_at))}`} /> : null}
+        <DetailRow label="Order code" value={o.order_code} />
+      </Section>
+
+      <CareTeamSection order={o} />
+
+      <Section title="Care details">
+        <DetailRow label="Tasks" value={tasks.join(", ")} />
+        {conditions.length > 0 ? <DetailRow label="Conditions" value={conditions.join(", ")} /> : null}
+        <DetailRow label="Address" value={[o.patient_address, o.patient_city, o.patient_state].filter(Boolean).join(", ")} />
+      </Section>
+    </Screen>
+  );
+};
+
+const styles = StyleSheet.create({
+  loading: { alignItems: "center", paddingVertical: theme.spacing.xl },
+  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.sm },
+  name: { flex: 1 },
+});
+
+export default PackageOrder;
