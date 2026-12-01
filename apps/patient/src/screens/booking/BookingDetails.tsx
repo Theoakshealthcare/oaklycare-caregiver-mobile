@@ -125,7 +125,7 @@ const BookingDetails: React.FC<Props> = ({ navigation, route }) => {
           <Row label="Time" value={formatTime(booking.scheduledAt)} />
           <Row label="Duration" value={durationLabel(booking.durationMinutes)} />
           <Row label="Address" value={booking.address} />
-          <Row label="Amount" value={formatNaira(booking.amount)} />
+          <Row label="Amount" value={booking.inPackage ? "Included in your package" : formatNaira(booking.amount)} />
           <Row label="Payment Status" value={chip.label} color={TONE[chip.tone]} />
         </View>
         {booking.series && booking.status !== "cancelled" && booking.status !== "declined" ? (
@@ -133,9 +133,10 @@ const BookingDetails: React.FC<Props> = ({ navigation, route }) => {
             <Text weight="bold">Recurring booking</Text>
             <Text variant="small">{`${seriesProgressText(booking.series)}. ${booking.series.daysCompleted} completed.`}</Text>
             <Text variant="small" color={theme.colors.textLight}>
-              You can move one visit at a time. To change the whole booking, please contact support.
+              You can move one visit at a time. To change or cancel the whole booking, please contact support.
             </Text>
             <Button small variant="outline" title="View visit days" onPress={() => navigation.replace("VisitDays", { id })} />
+            <Button small variant="outline" title="Contact support" onPress={() => navigation.replace("Contact")} />
           </Card>
         ) : null}
         {showsVisitCode(booking) && booking.visitCode ? <VisitCodeCard code={booking.visitCode} /> : null}

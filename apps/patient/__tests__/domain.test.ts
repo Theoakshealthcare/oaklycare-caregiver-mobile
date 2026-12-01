@@ -33,6 +33,9 @@ describe("domain helpers", () => {
     expect(showsVisitCode({ status: "accepted", visitCode: null })).toBe(false);
     // Cancel is offered while looking, accepted or on the way; the visit under way is a handover to support.
     expect(all.filter((status) => canCancel({ status }))).toEqual(["pending", "accepted", "en_route"]);
+    // A recurring booking is never cancelled in the app (the server refuses with 409 and sends the person to support).
+    const series = { dayIndex: 1, daysTotal: 5, daysCompleted: 0 };
+    expect(all.filter((status) => canCancel({ status, series }))).toEqual([]);
     expect(all.filter((status) => canTrack({ status }))).toEqual(["accepted", "en_route", "in_progress"]);
     expect(all.filter((status) => isActive({ status }))).toEqual(["pending", "accepted", "en_route", "in_progress"]);
   });

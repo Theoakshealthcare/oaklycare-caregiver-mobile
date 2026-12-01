@@ -1,6 +1,7 @@
 import type React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { useBottomBand, useTopBand } from "@/src/components/StatusBar/screenChrome";
 import Icon from "@/src/components/ui/icon";
 import SuccessIllustration from "@/src/components/ui/success-illustration";
 import Text from "@/src/components/ui/text";
@@ -10,6 +11,9 @@ import { useNav } from "@/src/navigation/Navigations";
 /** "Vital Report Downloaded Successfully" (Figma): the full-screen frame after the report was handed to the share sheet. */
 const VitalReport: React.FC = () => {
   const navigation = useNav();
+  // The page tint runs edge to edge, over the status bar and under the home indicator too (as on the payment result frames).
+  useTopBand(theme.colors.pageTint);
+  useBottomBand(theme.colors.pageTint);
   return (
     <View style={styles.screen}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={() => navigation.goBack()} style={styles.close}>

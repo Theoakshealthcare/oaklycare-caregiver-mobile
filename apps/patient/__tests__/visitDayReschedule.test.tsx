@@ -93,10 +93,20 @@ describe("moving one visit of a recurring booking", () => {
       const { view } = await open();
       expect(await screen.findByText("Recurring booking")).toBeTruthy();
       expect(screen.getByText("Visit 1 of 5. 0 completed.")).toBeTruthy();
-      expect(screen.getByText("You can move one visit at a time. To change the whole booking, please contact support.")).toBeTruthy();
+      expect(screen.getByText("You can move one visit at a time. To change or cancel the whole booking, please contact support.")).toBeTruthy();
       expect(screen.getByRole("button", { name: "View visit days" })).toBeTruthy();
+      // The server refuses to cancel a series (409): the app sends the person to support instead of offering a dead-end button.
+      expect(screen.getByRole("button", { name: "Contact support" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Reschedule" })).toBeNull();
       expect(screen.queryByText("Need a different time?")).toBeNull();
+      view.unmount();
+    });
+
+    it("a care-package visit shows no amount of its own (its money is on the package order)", async () => {
+      const { view } = await open({ detailBody: detail({ total_amount: 0, package: { kind: "carer", month_index: 1, months_total: 1 } }) });
+      expect(await screen.findByText("Included in your package")).toBeTruthy();
+      expect(screen.queryByText("₦0")).toBeNull();
       view.unmount();
     });
 

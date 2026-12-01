@@ -57,6 +57,8 @@ export interface Booking {
    * one visit day can be moved at a time (`VisitDays`).
    */
   series: { dayIndex: number; daysTotal: number; daysCompleted: number } | null;
+  /** True for a visit that belongs to a paid care package: its money sits on the package order, so the visit itself shows no amount. */
+  inPackage: boolean;
 }
 
 export function tabForStatus(status: BookingStatus): BookingTab {
@@ -107,8 +109,12 @@ export function showsVisitCode(booking: Pick<Booking, "status" | "visitCode">): 
   return booking.visitCode !== null && (booking.status === "accepted" || booking.status === "en_route");
 }
 
-/** The app offers cancel while the booking is looking for a caregiver, accepted or on the way (`cancel-terms` has the last word). */
-export function canCancel(booking: Pick<Booking, "status">): boolean {
+/**
+ * The app offers cancel while the booking is looking for a caregiver, accepted or on the way (`cancel-terms` has the last word).
+ * Never for a recurring booking: the server refuses it (409) and sends the person to support, so the button would only lead to a dead end.
+ */
+export function canCancel(booking: Pick<Booking, "status"> & { series?: Booking["series"] }): boolean {
+  if (booking.series) return false;
   return booking.status === "pending" || booking.status === "accepted" || booking.status === "en_route";
 }
 
