@@ -105,6 +105,16 @@ export function isLocationStale(data: unknown): boolean {
   return !!data && typeof data === "object" && (data as { type?: unknown }).type === "location_stale";
 }
 
+/**
+ * The push a caregiver gets when Finance decides a payout account held for a name review (backend guide 10.3):
+ * `{ type: "bank_account_approved" | "bank_account_rejected" }`, no booking. A tap opens the Bank account screen.
+ */
+export function parseBankDecision(data: unknown): "approved" | "rejected" | null {
+  if (!data || typeof data !== "object") return null;
+  const type = (data as { type?: unknown }).type;
+  return type === "bank_account_approved" ? "approved" : type === "bank_account_rejected" ? "rejected" : null;
+}
+
 /** The data payload of a new-chat-message push: `{ type: "chat_message", booking_id }`. */
 export function parseChatMessage(data: unknown): JobOfferNotification | null {
   if (!data || typeof data !== "object") return null;

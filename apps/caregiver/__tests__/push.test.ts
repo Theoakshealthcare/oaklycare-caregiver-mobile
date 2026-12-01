@@ -1,4 +1,4 @@
-import { isLocationStale, parseChatMessage, parseJobOffer, registerForPush, type PushRegistrationDeps } from "../src/push/registration";
+import { isLocationStale, parseBankDecision, parseChatMessage, parseJobOffer, registerForPush, type PushRegistrationDeps } from "../src/push/registration";
 import { resolveOffer } from "../src/push/openOffer";
 import type { CaregiverHome } from "../src/supply/locationService";
 
@@ -270,5 +270,15 @@ describe("isLocationStale (the nudge for an Available caregiver whose position i
   it("is never mistaken for an offer or a chat message", () => {
     expect(parseJobOffer({ type: "location_stale" })).toBeNull();
     expect(parseChatMessage({ type: "location_stale" })).toBeNull();
+  });
+});
+
+describe("parseBankDecision (the payout-account decision push: data.type bank_account_approved / bank_account_rejected)", () => {
+  it("reads the two decisions", () => {
+    expect(parseBankDecision({ type: "bank_account_approved" })).toBe("approved");
+    expect(parseBankDecision({ type: "bank_account_rejected" })).toBe("rejected");
+  });
+  it.each([[null], [undefined], ["x"], [{}], [{ type: "chat_message" }], [{ type: "bank_account" }]])("ignores %j", (data) => {
+    expect(parseBankDecision(data)).toBeNull();
   });
 });

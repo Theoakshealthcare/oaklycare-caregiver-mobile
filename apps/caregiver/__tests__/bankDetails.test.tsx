@@ -292,6 +292,7 @@ describe("bank account holder name that is not the profile name", () => {
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     await renderScreen();
     expect(await screen.findByTestId("bank-name-rejected")).toHaveTextContent(/cannot pay into it/);
+    expect(screen.getByText("Add an account in your own name")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("bank-contact-support"));
     expect(open).toHaveBeenCalledWith(supportUrl());
   });

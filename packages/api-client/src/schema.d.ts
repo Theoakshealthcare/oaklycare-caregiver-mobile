@@ -3018,6 +3018,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/packages/staffing-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Care package slots that still need a caregiver, most urgent first */
+        get: operations["staffing_queue_api_v1_admin_packages_staffing_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/bookings": {
         parameters: {
             query?: never;
@@ -4738,8 +4755,16 @@ export interface components {
             order_code: string;
             /** Patient Id */
             patient_id: string;
-            /** Patient Name */
+            /**
+             * Patient Name
+             * @description shortened ("Ada O.") unless the admin has `people.pii`, like the patient on an admin booking
+             */
             patient_name: string | null;
+            /**
+             * Patient Masked
+             * @description true when `patient_name` was shortened
+             */
+            patient_masked: boolean;
             /** Family */
             family: string;
             /** Tier */
@@ -4761,6 +4786,16 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Staffed Months
+             * @description months in which a caregiver took a position; a refund touching them needs Finance review
+             */
+            staffed_months: number[];
+            /**
+             * Refund Needs Finance Review
+             * @description true when any month is staffed: do not refund this order without Finance looking at it
+             */
+            refund_needs_finance_review: boolean;
             /**
              * Staffing
              * @description null until paid; unstaffed | partial | full for the current month
@@ -4791,6 +4826,11 @@ export interface components {
             specialist_choices: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Address Visible
+             * @description false: the admin lacks `bookings.address`, so `patient_address` is null (the city and state are always shown)
+             */
+            address_visible: boolean;
             /** Patient Address */
             patient_address: string | null;
             /** Patient City */
@@ -4843,8 +4883,16 @@ export interface components {
             order_code: string;
             /** Patient Id */
             patient_id: string;
-            /** Patient Name */
+            /**
+             * Patient Name
+             * @description shortened ("Ada O.") unless the admin has `people.pii`, like the patient on an admin booking
+             */
             patient_name: string | null;
+            /**
+             * Patient Masked
+             * @description true when `patient_name` was shortened
+             */
+            patient_masked: boolean;
             /** Family */
             family: string;
             /** Tier */
@@ -5843,6 +5891,8 @@ export interface components {
              * @default []
              */
             reschedules: components["schemas"]["RescheduleOut"][];
+            /** @description set when this booking is a slot of a care package order */
+            package?: components["schemas"]["PackageLabelOut"] | null;
             /**
              * Recurrence
              * @description A recurring booking's recipe (pattern, start_date, end_date, start_local, minutes_per_day, tz, visit_days); null for an ordinary booking, whose scheduled_date is its one visit.
@@ -5929,6 +5979,8 @@ export interface components {
             no_show_flagged_at?: string | null;
             /** No Show Suspected */
             no_show_suspected: boolean;
+            /** @description set when this booking is a slot of a care package order: the order code and the slot, so the queue says what it is */
+            package?: components["schemas"]["PackageLabelOut"] | null;
         };
         /** BookingNoteCreate */
         BookingNoteCreate: {
@@ -7860,6 +7912,13 @@ export interface components {
             payout_in_progress_kobo: number;
             /** Payouts Blocked Until */
             payouts_blocked_until?: string | null;
+            /** Payout Account Hold */
+            payout_account_hold?: ("pending" | "rejected") | null;
+            /**
+             * Payout Held Kobo
+             * @default 0
+             */
+            payout_held_kobo: number;
         };
         /** CatalogueOut */
         CatalogueOut: {
@@ -9992,6 +10051,36 @@ export interface components {
             outcome: string;
             order: components["schemas"]["OrderOut"];
         };
+        /**
+         * PackageLabelOut
+         * @description The care package slot a child booking staffs (null for every ordinary booking).
+         */
+        PackageLabelOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Code */
+            order_code: string;
+            /**
+             * Slot Id
+             * Format: uuid
+             */
+            slot_id: string;
+            /** Month Index */
+            month_index: number;
+            /** Months Total */
+            months_total: number;
+            /** Provider Kind */
+            provider_kind: string;
+            /** Ordinal */
+            ordinal: number;
+            /** Slot Status */
+            slot_status: string;
+            /** Label */
+            label: string;
+        };
         /** PartyOut */
         PartyOut: {
             /**
@@ -11999,6 +12088,75 @@ export interface components {
              */
             applications: number;
         };
+        /** StaffingQueueItem */
+        StaffingQueueItem: {
+            /** Slot Id */
+            slot_id: string;
+            /**
+             * Status
+             * @description unfilled | replacing | open, most urgent first
+             */
+            status: string;
+            /** Month Index */
+            month_index: number;
+            /** Months Total */
+            months_total: number;
+            /** Provider Kind */
+            provider_kind: string;
+            /** Ordinal */
+            ordinal: number;
+            /**
+             * Required Skill
+             * @description the caregiver skill the slot needs: `caregiver` for a carer slot, `nurse` for a nurse slot
+             */
+            required_skill: string;
+            /** Provider Pay Kobo */
+            provider_pay_kobo: number;
+            /** Order Id */
+            order_id: string;
+            /** Order Code */
+            order_code: string;
+            /**
+             * Patient
+             * @description {id, full_name, phone, masked}: shortened unless the admin has people.pii
+             */
+            patient: {
+                [key: string]: unknown;
+            };
+            /** City */
+            city: string;
+            /** State */
+            state: string;
+            /**
+             * Booking Id
+             * @description assign with the existing `POST /admin/bookings/{booking_id}/assign`
+             */
+            booking_id: string;
+            /** Booking Code */
+            booking_code: string;
+            /** Dispatch State */
+            dispatch_state: string | null;
+            /**
+             * First Visit At
+             * Format: date-time
+             */
+            first_visit_at: string;
+            /** Waiting Minutes */
+            waiting_minutes: number;
+            /** Label */
+            label: string;
+        };
+        /** StaffingQueueOut */
+        StaffingQueueOut: {
+            /** Items */
+            items: components["schemas"]["StaffingQueueItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** SubjectOut */
         SubjectOut: {
             /**
@@ -12391,6 +12549,8 @@ export interface components {
             no_show_flagged_at?: string | null;
             /** No Show Suspected */
             no_show_suspected: boolean;
+            /** @description set when this booking is a slot of a care package order: the order code and the slot, so the queue says what it is */
+            package?: components["schemas"]["PackageLabelOut"] | null;
             /**
              * Queue Reason
              * @enum {string}
@@ -19437,6 +19597,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOrderDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    staffing_queue_api_v1_admin_packages_staffing_queue_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffingQueueOut"];
                 };
             };
             /** @description Validation Error */

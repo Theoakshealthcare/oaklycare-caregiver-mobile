@@ -14,6 +14,7 @@ import {
   bankAccountState,
   MIN_PAYOUT_NAIRA_TEXT,
   PAUSE_REASON,
+  payoutHold,
   payoutsPausedUntil,
   walletBalances,
 } from "@/src/wallet/walletModel";
@@ -75,6 +76,7 @@ const Wallet: React.FC = () => {
     const summary = wallet.data;
     const balances = walletBalances(summary);
     const pausedUntil = payoutsPausedUntil(summary.payouts_blocked_until);
+    const hold = payoutHold(summary);
     const openEarnings = () => navigation.navigate("EarningPayment");
     return (
       <>
@@ -126,7 +128,24 @@ const Wallet: React.FC = () => {
           </View>
         ) : null}
 
-        {pausedUntil ? (
+        {hold ? (
+          // A held account is the reason money is waiting, so it replaces the generic payout line (the pause, if any, ends by itself).
+          <View style={{ marginVertical: 8 }}>
+            <InfoRow tone="warning" icon="shield" testID="wallet-hold" textTestID="wallet-hold-text">
+              {`${hold.title}. ${hold.detail}`}
+            </InfoRow>
+            <Pressable
+              accessibilityRole="button"
+              testID="wallet-hold-action"
+              onPress={() => navigation.navigate("BankDetails")}
+              style={{ alignSelf: "flex-start", paddingVertical: 10 }}
+            >
+              <Text variant="small" weight="medium" color={theme.colors.primary}>
+                {hold.state === "rejected" ? "Add an account in your own name" : "View payout account"}
+              </Text>
+            </Pressable>
+          </View>
+        ) : pausedUntil ? (
           // One banner, not two: the pause and the weekly rule say one thing together.
           <InfoRow tone="warning" icon="pause-circle" textTestID="wallet-paused" style={{ marginVertical: 8 }}>
             {`Payouts are paused until ${pausedUntil} ${PAUSE_REASON}. After that they are sent weekly once your available balance is at least ${MIN_PAYOUT_NAIRA_TEXT}.`}

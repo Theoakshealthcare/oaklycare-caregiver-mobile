@@ -115,6 +115,8 @@ const walletSummary = (over: Partial<WalletSummary>): WalletSummary => ({
   payout_min_kobo: 500_000,
   next_payout_on: null,
   payout_in_progress_kobo: 0,
+  payout_account_hold: null,
+  payout_held_kobo: 0,
   payouts_blocked_until: null,
   ...over,
 });

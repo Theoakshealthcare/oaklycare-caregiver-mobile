@@ -9032,6 +9032,84 @@
         }
       }
     },
+    "/api/v1/admin/packages/staffing-queue": {
+      "get": {
+        "tags": [
+          "admin-care-packages"
+        ],
+        "summary": "Care package slots that still need a caregiver, most urgent first",
+        "operationId": "staffing_queue_api_v1_admin_packages_staffing_queue_get",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(unfilled|replacing|open)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffingQueueOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/bookings": {
       "get": {
         "tags": [
@@ -15024,7 +15102,13 @@
                 "type": "null"
               }
             ],
-            "title": "Patient Name"
+            "title": "Patient Name",
+            "description": "shortened (\"Ada O.\") unless the admin has `people.pii`, like the patient on an admin booking"
+          },
+          "patient_masked": {
+            "type": "boolean",
+            "title": "Patient Masked",
+            "description": "true when `patient_name` was shortened"
           },
           "family": {
             "type": "string",
@@ -15070,6 +15154,19 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "staffed_months": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Staffed Months",
+            "description": "months in which a caregiver took a position; a refund touching them needs Finance review"
+          },
+          "refund_needs_finance_review": {
+            "type": "boolean",
+            "title": "Refund Needs Finance Review",
+            "description": "true when any month is staffed: do not refund this order without Finance looking at it"
           },
           "staffing": {
             "anyOf": [
@@ -15128,6 +15225,11 @@
             },
             "type": "array",
             "title": "Specialist Choices"
+          },
+          "address_visible": {
+            "type": "boolean",
+            "title": "Address Visible",
+            "description": "false: the admin lacks `bookings.address`, so `patient_address` is null (the city and state are always shown)"
           },
           "patient_address": {
             "anyOf": [
@@ -15222,6 +15324,7 @@
           "order_code",
           "patient_id",
           "patient_name",
+          "patient_masked",
           "family",
           "tier",
           "term_months",
@@ -15231,6 +15334,8 @@
           "paid_at",
           "refund_required",
           "created_at",
+          "staffed_months",
+          "refund_needs_finance_review",
           "staffing",
           "slots",
           "plan",
@@ -15240,6 +15345,7 @@
           "addons",
           "task_codes",
           "specialist_choices",
+          "address_visible",
           "patient_address",
           "patient_city",
           "patient_state",
@@ -15309,7 +15415,13 @@
                 "type": "null"
               }
             ],
-            "title": "Patient Name"
+            "title": "Patient Name",
+            "description": "shortened (\"Ada O.\") unless the admin has `people.pii`, like the patient on an admin booking"
+          },
+          "patient_masked": {
+            "type": "boolean",
+            "title": "Patient Masked",
+            "description": "true when `patient_name` was shortened"
           },
           "family": {
             "type": "string",
@@ -15363,6 +15475,7 @@
           "order_code",
           "patient_id",
           "patient_name",
+          "patient_masked",
           "family",
           "tier",
           "term_months",
@@ -17997,6 +18110,17 @@
             "title": "Reschedules",
             "default": []
           },
+          "package": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackageLabelOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "set when this booking is a slot of a care package order"
+          },
           "recurrence": {
             "anyOf": [
               {
@@ -18213,6 +18337,17 @@
           "no_show_suspected": {
             "type": "boolean",
             "title": "No Show Suspected"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackageLabelOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "set when this booking is a slot of a care package order: the order code and the slot, so the queue says what it is"
           }
         },
         "type": "object",
@@ -23043,6 +23178,26 @@
               }
             ],
             "title": "Payouts Blocked Until"
+          },
+          "payout_account_hold": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout Account Hold"
+          },
+          "payout_held_kobo": {
+            "type": "integer",
+            "title": "Payout Held Kobo",
+            "default": 0
           }
         },
         "type": "object",
@@ -28674,6 +28829,62 @@
         ],
         "title": "OrderVerifyOut"
       },
+      "PackageLabelOut": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "order_code": {
+            "type": "string",
+            "title": "Order Code"
+          },
+          "slot_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Slot Id"
+          },
+          "month_index": {
+            "type": "integer",
+            "title": "Month Index"
+          },
+          "months_total": {
+            "type": "integer",
+            "title": "Months Total"
+          },
+          "provider_kind": {
+            "type": "string",
+            "title": "Provider Kind"
+          },
+          "ordinal": {
+            "type": "integer",
+            "title": "Ordinal"
+          },
+          "slot_status": {
+            "type": "string",
+            "title": "Slot Status"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "order_code",
+          "slot_id",
+          "month_index",
+          "months_total",
+          "provider_kind",
+          "ordinal",
+          "slot_status",
+          "label"
+        ],
+        "title": "PackageLabelOut",
+        "description": "The care package slot a child booking staffs (null for every ordinary booking)."
+      },
       "PartyOut": {
         "properties": {
           "id": {
@@ -33796,6 +34007,153 @@
         ],
         "title": "SpecialtyCount"
       },
+      "StaffingQueueItem": {
+        "properties": {
+          "slot_id": {
+            "type": "string",
+            "title": "Slot Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "unfilled | replacing | open, most urgent first"
+          },
+          "month_index": {
+            "type": "integer",
+            "title": "Month Index"
+          },
+          "months_total": {
+            "type": "integer",
+            "title": "Months Total"
+          },
+          "provider_kind": {
+            "type": "string",
+            "title": "Provider Kind"
+          },
+          "ordinal": {
+            "type": "integer",
+            "title": "Ordinal"
+          },
+          "required_skill": {
+            "type": "string",
+            "title": "Required Skill",
+            "description": "the caregiver skill the slot needs: `caregiver` for a carer slot, `nurse` for a nurse slot"
+          },
+          "provider_pay_kobo": {
+            "type": "integer",
+            "title": "Provider Pay Kobo"
+          },
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "order_code": {
+            "type": "string",
+            "title": "Order Code"
+          },
+          "patient": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Patient",
+            "description": "{id, full_name, phone, masked}: shortened unless the admin has people.pii"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "booking_id": {
+            "type": "string",
+            "title": "Booking Id",
+            "description": "assign with the existing `POST /admin/bookings/{booking_id}/assign`"
+          },
+          "booking_code": {
+            "type": "string",
+            "title": "Booking Code"
+          },
+          "dispatch_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch State"
+          },
+          "first_visit_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Visit At"
+          },
+          "waiting_minutes": {
+            "type": "integer",
+            "title": "Waiting Minutes"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot_id",
+          "status",
+          "month_index",
+          "months_total",
+          "provider_kind",
+          "ordinal",
+          "required_skill",
+          "provider_pay_kobo",
+          "order_id",
+          "order_code",
+          "patient",
+          "city",
+          "state",
+          "booking_id",
+          "booking_code",
+          "dispatch_state",
+          "first_visit_at",
+          "waiting_minutes",
+          "label"
+        ],
+        "title": "StaffingQueueItem"
+      },
+      "StaffingQueueOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffingQueueItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "StaffingQueueOut"
+      },
       "SubjectOut": {
         "properties": {
           "kind": {
@@ -34709,6 +35067,17 @@
           "no_show_suspected": {
             "type": "boolean",
             "title": "No Show Suspected"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackageLabelOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "set when this booking is a slot of a care package order: the order code and the slot, so the queue says what it is"
           },
           "queue_reason": {
             "type": "string",

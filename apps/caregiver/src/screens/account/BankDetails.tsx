@@ -210,7 +210,7 @@ const BankDetails: React.FC = () => {
         {account.name_review_status === "rejected" ? (
           <>
             <Banner tone="warning" testID="bank-name-rejected">
-              We could not confirm that this account is yours, so we cannot pay into it. Save a different account, or contact support.
+              We could not confirm that this account is yours, so we cannot pay into it. Add an account in your own name, or contact support if you think this is a mistake.
             </Banner>
             <Button
               testID="bank-contact-support"
@@ -230,7 +230,13 @@ const BankDetails: React.FC = () => {
           <Detail label="Bank" value={account.bank_name} />
         </View>
         <Button
-          title={bankAccountState(account) === "needs_resave" ? "Verify bank account" : "Change bank account"}
+          title={
+            account.name_review_status === "rejected"
+              ? "Add an account in your own name"
+              : bankAccountState(account) === "needs_resave"
+                ? "Verify bank account"
+                : "Change bank account"
+          }
           onPress={() => {
             setNotice(null);
             setEditing(true);

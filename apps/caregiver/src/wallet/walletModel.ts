@@ -178,6 +178,35 @@ export function payoutsPausedUntil(iso: string | null | undefined, now: number =
   return availableFromText(iso);
 }
 
+export interface PayoutHold {
+  state: "pending" | "rejected";
+  /** The one-sentence state, in plain words. */
+  title: string;
+  /** What to do next (or what to expect), and the money that is waiting. */
+  detail: string;
+}
+
+/**
+ * The payout account is held for a name review (backend guide 10.3 "Held payout on the wallet"): `pending` = Finance is checking
+ * it, `rejected` = not accepted. In both no payout is made. `null` when the account is not held (or there is none).
+ */
+export function payoutHold(summary: Pick<WalletSummary, "payout_account_hold" | "payout_held_kobo">): PayoutHold | null {
+  const state = summary.payout_account_hold;
+  if (state !== "pending" && state !== "rejected") return null;
+  const waiting = summary.payout_held_kobo > 0 ? ` ${formatKobo(summary.payout_held_kobo)} is waiting to be paid out.` : "";
+  return state === "pending"
+    ? {
+        state,
+        title: "Your payout account is being checked",
+        detail: `We will pay into it as soon as our team confirms it is yours.${waiting}`,
+      }
+    : {
+        state,
+        title: "Your payout account was not accepted",
+        detail: `We could not confirm it is yours. Add an account in your own name so we can pay you.${waiting}`,
+      };
+}
+
 export const PAUSE_REASON = "because your bank account was added or changed";
 
 export const ACCOUNT_NUMBER_LENGTH = 10;
