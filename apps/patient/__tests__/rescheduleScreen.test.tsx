@@ -129,7 +129,7 @@ describe("patient reschedule screens", () => {
       expect(screen.getByText("Moving a paid visit to another time costs nothing.")).toBeTruthy();
       expect(screen.getByText("2 free reschedules left")).toBeTruthy();
       expect(screen.getByText(/The new time must be more than 12 hours from now and no later than/)).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Confirm new time" }).props.accessibilityState.disabled).toBe(true);
+      expect(screen.getByRole("button", { name: "Confirm move" }).props.accessibilityState.disabled).toBe(true);
       expect(screen.queryByText("Your price stays the same")).toBeNull(); // no quote before a time is chosen
 
       const target = await chooseNewTime();
@@ -138,9 +138,9 @@ describe("patient reschedule screens", () => {
       expect(screen.getAllByText("₦44,000").length).toBe(2);
       expect(calls.some((c) => c.path === TERMS && c.search.includes("new_scheduled_date"))).toBe(true);
       expect(countOf(calls, `POST ${RESCHEDULE}`)).toBe(0); // nothing moves before the confirm
-      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm new time" }).props.accessibilityState.disabled).toBe(false));
+      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm move" }).props.accessibilityState.disabled).toBe(false));
 
-      await press("Confirm new time");
+      await press("Confirm move");
       expect(await screen.findByText("Visit rescheduled")).toBeTruthy();
       expect(screen.getByText("We are finding a caregiver for the new time")).toBeTruthy();
       expect(screen.getByText("1 free reschedule left")).toBeTruthy();
@@ -162,8 +162,8 @@ describe("patient reschedule screens", () => {
       expect(await screen.findByText("Your price for the new time is lower")).toBeTruthy();
       expect(screen.getByText("You paid ₦50,000; the price now is ₦44,000. We will refund the ₦6,000 difference after your visit.")).toBeTruthy();
       expect(countOf(calls, `POST ${RESCHEDULE}`)).toBe(0);
-      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm new time" }).props.accessibilityState.disabled).toBe(false));
-      await press("Confirm new time");
+      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm move" }).props.accessibilityState.disabled).toBe(false));
+      await press("Confirm move");
       expect(await screen.findByText("Visit rescheduled")).toBeTruthy();
       expect(screen.getByText("You paid ₦50,000; the price now is ₦44,000. We will refund the ₦6,000 difference after your visit.")).toBeTruthy();
       expect(postBody(calls)[0].accepted_total_kobo).toBe(4400000);
@@ -178,8 +178,8 @@ describe("patient reschedule screens", () => {
       });
       expect(screen.getByText(/Your caregiver will be released and told/)).toBeTruthy();
       await chooseNewTime();
-      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm new time" }).props.accessibilityState.disabled).toBe(false));
-      await press("Confirm new time");
+      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm move" }).props.accessibilityState.disabled).toBe(false));
+      await press("Confirm move");
       expect(await screen.findByText("Your previous caregiver has been released and told.")).toBeTruthy();
       view.unmount();
     });
@@ -187,8 +187,8 @@ describe("patient reschedule screens", () => {
     it("a replayed request (already_rescheduled) is a success, not an error", async () => {
       const { view } = await openScreen({ post: () => cap("005-p-reschedule-replay") });
       await chooseNewTime();
-      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm new time" }).props.accessibilityState.disabled).toBe(false));
-      await press("Confirm new time");
+      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm move" }).props.accessibilityState.disabled).toBe(false));
+      await press("Confirm move");
       expect(await screen.findByText("Visit rescheduled")).toBeTruthy();
       expect(screen.queryByText("Could not reschedule")).toBeNull();
       view.unmount();
@@ -198,7 +198,7 @@ describe("patient reschedule screens", () => {
       const { view } = await openScreen({ target: () => ({ status: 200, body: withWindow(cap("003-p-terms-target-too-far").body) }) });
       await chooseNewTime();
       expect(await screen.findByText("The new time can be at most 28 days from now. Please contact support to book further ahead.")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Confirm new time" }).props.accessibilityState.disabled).toBe(true);
+      expect(screen.getByRole("button", { name: "Confirm move" }).props.accessibilityState.disabled).toBe(true);
       expect(screen.queryByText("Your price stays the same")).toBeNull();
       view.unmount();
     });
@@ -230,7 +230,7 @@ describe("patient reschedule screens", () => {
       expect(screen.getByText(terms.message)).toBeTruthy();
       expect(!!screen.queryByRole("button", { name: "Contact support" })).toBe(support);
       expect(screen.queryByRole("button", { name: "Choose a new date and time" })).toBeNull();
-      expect(screen.queryByRole("button", { name: "Confirm new time" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Confirm move" })).toBeNull();
       view.unmount();
     });
 
@@ -265,8 +265,8 @@ describe("patient reschedule screens", () => {
     const confirmWith = async (post: Setup["post"], setup: Setup = {}) => {
       const rendered = await openScreen({ ...setup, post });
       await chooseNewTime();
-      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm new time" }).props.accessibilityState.disabled).toBe(false));
-      await press("Confirm new time");
+      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm move" }).props.accessibilityState.disabled).toBe(false));
+      await press("Confirm move");
       return rendered;
     };
 
@@ -309,8 +309,8 @@ describe("patient reschedule screens", () => {
       expect(screen.queryByText("Could not reschedule")).toBeNull();
       expect(await screen.findByText("Your price for the new time is lower")).toBeTruthy();
       expect(screen.queryByText("Visit rescheduled")).toBeNull();
-      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm new time" }).props.accessibilityState.disabled).toBe(false));
-      await press("Confirm new time");
+      await waitFor(() => expect(screen.getByRole("button", { name: "Confirm move" }).props.accessibilityState.disabled).toBe(false));
+      await press("Confirm move");
       expect(await screen.findByText("Visit rescheduled")).toBeTruthy();
       const bodies = postBody(calls);
       expect(bodies).toHaveLength(2);
@@ -329,9 +329,9 @@ describe("patient reschedule screens", () => {
       expect(await screen.findByText("Could not reschedule")).toBeTruthy();
       expect(screen.getByText("Can't reach Oakly. Check your internet connection and try again.")).toBeTruthy();
       await press("OK");
-      await press("Confirm new time");
+      await press("Confirm move");
       expect(await screen.findByText(cap("014-p-reschedule-same-time").body.detail.message)).toBeTruthy();
-      await press("Confirm new time");
+      await press("Confirm move");
       expect(await screen.findByText("Visit rescheduled")).toBeTruthy();
       const ids = postBody(calls).map((b) => b.request_id);
       expect(ids).toHaveLength(3);
