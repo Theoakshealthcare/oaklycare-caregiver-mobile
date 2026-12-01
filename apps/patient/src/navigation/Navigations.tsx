@@ -59,7 +59,8 @@ export type ScreenParamLists = {
   VitalAccess: undefined;
   /** `resume`: restore the draft saved on this phone instead of starting again. */
   FallAssessment: { resume?: boolean } | undefined;
-  FallResult: { assessment: FgAssessment };
+  /** `assessment` is the row already loaded (shown at once, then checked against the server); `assessmentId` alone loads it first. */
+  FallResult: { assessment?: FgAssessment; assessmentId?: string; fresh?: boolean };
   FallHistory: undefined;
   /**
    * S4 consent, and the FallGuard settings. `mode` "ask" (default) is the screen before using FallGuard, "manage" is the settings

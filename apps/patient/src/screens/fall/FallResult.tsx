@@ -6,7 +6,8 @@ import { StyleSheet, View } from "react-native";
 import FallHeader from "@/src/components/fall/FallHeader";
 import ReferralView from "@/src/components/fall/ReferralView";
 import TierIcon from "@/src/components/fall/TierIcon";
-import UrgentView from "@/src/components/fall/UrgentView";
+import UrgentFlow from "@/src/components/fall/UrgentFlow";
+import QueryError from "@/src/components/ui/query-error";
 import Button from "@/src/components/ui/button";
 import { Card } from "@/src/components/ui/card";
 import KeyboardScrollView from "@/src/components/ui/keyboard-scroll-view";
@@ -23,7 +24,7 @@ import {
   type FgAssessment,
   type FgConfig,
 } from "@/src/domain/fallguard";
-import { useFallguardConfig } from "@/src/hooks/useFallguard";
+import { useFallguardConfig, useFallguardResult } from "@/src/hooks/useFallguard";
 import { useMe } from "@/src/hooks/queries";
 import type { ScreenParamLists } from "@/src/navigation/Navigations";
 
@@ -53,7 +54,12 @@ export function whyLines(assessment: FgAssessment, config: FgConfig | undefined)
  * Urgent screen comes first. Download PDF, Share and Set reminders are not built (no endpoints, `todo.ts`).
  */
 const FallResult: React.FC<Props> = ({ navigation, route }) => {
-  const { assessment } = route.params;
+  const { assessment: given, assessmentId, fresh } = route.params;
+  const id = assessmentId ?? given?.id ?? "";
+  // The row the list already has shows at once and is checked against the server (`GET /assessments/{id}/result`); a result opened by
+  // id alone (no row to show yet) loads first. A result that was just submitted is not asked for again.
+  const result = useFallguardResult(id, given, fresh === true);
+  const assessment = result.data;
   const config = useFallguardConfig().data;
   const patient = useMe().data?.patient;
   const [ackUrgent, setAckUrgent] = useState(false);
@@ -63,9 +69,25 @@ const FallResult: React.FC<Props> = ({ navigation, route }) => {
   const number = config?.emergencyNumber ?? DEFAULT_EMERGENCY_NUMBER;
   const leave = () => navigation.navigate("Tabs", { tab: "fall", at: Date.now() });
 
+  if (!assessment) {
+    return (
+      <View style={styles.screen}>
+        <FallHeader onBack={leave} onHelp={() => setHelp(true)} />
+        <KeyboardScrollView contentContainerStyle={styles.content}>
+          {result.isError ? (
+            <QueryError what="this result" error={result.error} onRetry={() => void result.refetch()} />
+          ) : (
+            <Text color={theme.colors.textLight}>Loading your result…</Text>
+          )}
+        </KeyboardScrollView>
+      </View>
+    );
+  }
+
   if ((assessment.urgent && !ackUrgent) || help) {
     return (
-      <UrgentView
+      <UrgentFlow
+        triggered={help ? [] : assessment.redFlagsTriggered}
         message={messages["urgent.message"]}
         emergencyNumber={number}
         contact={patient?.emergency_contact_phone ? { name: patient.emergency_contact_name ?? "my emergency contact", phone: patient.emergency_contact_phone } : null}

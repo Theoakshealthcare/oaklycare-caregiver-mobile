@@ -11,7 +11,14 @@ import { theme } from "@/src/constants/theme";
 import { utcIso } from "@/src/domain/dates";
 import { formatDate } from "@/src/domain/format";
 import { TIER_STYLES } from "@/src/domain/fallguard";
-import { useFallguardConfig, useFallguardConsent, useFallguardDraft, useFallguardHistory } from "@/src/hooks/useFallguard";
+import {
+  useDiscardFallguardDraft,
+  useFallguardConfig,
+  useFallguardConsent,
+  useFallguardDraft,
+  useFallguardHistory,
+  useFlushFallguardEvents,
+} from "@/src/hooks/useFallguard";
 import { useNav } from "@/src/navigation/Navigations";
 
 /**
@@ -28,12 +35,16 @@ const Fall: React.FC = () => {
   const draft = useFallguardDraft(config.data?.questionnaireVersion);
   const consent = useFallguardConsent();
   const last = useFallguardHistory().data?.[0];
+  const discardDraft = useDiscardFallguardDraft();
+  useFlushFallguardEvents(); // anything the Urgent screen recorded while offline goes to the server now
   const start = async (resume: boolean) => {
     // A tap while the consent state is still loading waits for it (the person should not fill in a questionnaire that will be refused).
     let state = consent.data;
     if (!state && consent.isFetching) state = (await consent.refetch({ cancelRefetch: false })).data;
     if (state && !state.canUseFallguard) return navigation.navigate("FallConsent", { then: resume ? "resume" : "assessment" });
     if (resume) return navigation.navigate("FallAssessment", { resume: true });
+    // "Start a new assessment" with an unfinished one: that draft is thrown away here and on the server, so it cannot come back later.
+    if (draft.data) await discardDraft();
     navigation.navigate("FallAssessment");
   };
   return (

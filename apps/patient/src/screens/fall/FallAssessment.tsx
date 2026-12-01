@@ -12,7 +12,7 @@ import ReferralView from "@/src/components/fall/ReferralView";
 import RedFlagsView from "@/src/components/fall/RedFlagsView";
 import ReviewView from "@/src/components/fall/ReviewView";
 import SafetyView from "@/src/components/fall/SafetyView";
-import UrgentView from "@/src/components/fall/UrgentView";
+import UrgentFlow from "@/src/components/fall/UrgentFlow";
 import WelcomeView from "@/src/components/fall/WelcomeView";
 import ErrorDialog from "@/src/components/ui/ErrorDialog";
 import KeyboardScrollView from "@/src/components/ui/keyboard-scroll-view";
@@ -39,7 +39,14 @@ import {
   type RunnerState,
   type SubmitBody,
 } from "@/src/domain/fallguard";
-import { useFallguardConfig, useFallguardDraft, useSubmitFallguard } from "@/src/hooks/useFallguard";
+import {
+  useDiscardFallguardDraft,
+  useFallguardConfig,
+  useFallguardDraft,
+  useServerDraftAutosave,
+  useSubmitFallguard,
+  useSubmitKey,
+} from "@/src/hooks/useFallguard";
 import { useMe } from "@/src/hooks/queries";
 import type { ScreenParamLists } from "@/src/navigation/Navigations";
 import { fallguardDraftStorage } from "@/src/services/fallguardDraft";
@@ -91,6 +98,10 @@ const Runner: React.FC<{ config: FgConfig; initial: RunnerState; navigation: Pro
     void fallguardDraftStorage.save(toDraft(state, userId, config.questionnaireVersion));
   }, [state, userId, config.questionnaireVersion]);
 
+  // The same state, to the server a moment after the last change, so the draft follows the person to another phone. Not for an under-60 run.
+  useServerDraftAutosave(state, config.questionnaireVersion, Boolean(userId));
+  const discardDraft = useDiscardFallguardDraft();
+
   // The red-flag check, on every change, with no network (SR-1). Red flags only count once A7 asked them.
   const outcome = useMemo(
     () => evaluateRedFlags(redFlagsDue(state.answers) ? state.redFlags : {}, state.answers.C5),
@@ -99,13 +110,20 @@ const Runner: React.FC<{ config: FgConfig; initial: RunnerState; navigation: Pro
   const signature = outcome.triggered.join(",");
   const showUrgent = help || (outcome.urgent && dismissed !== signature);
 
+  // One Idempotency-Key per set of answers: pressing Submit again (a retry, a double tap, the safety screen's "Try again") reuses it, so
+  // the server returns the first result instead of storing a second one. Changing an answer makes a new key.
+  const submitBody = buildSubmitBody(config, state.dob, state.answers, state.redFlags);
+  const submitKey = useSubmitKey(JSON.stringify(submitBody));
+
   const contact = me?.patient?.emergency_contact_phone
     ? { name: me.patient.emergency_contact_name ?? "my emergency contact", phone: me.patient.emergency_contact_phone }
     : null;
 
   if (showUrgent) {
     return (
-      <UrgentView
+      <UrgentFlow
+        triggered={outcome.triggered}
+        c5={state.answers.C5}
         message={config.messages["urgent.message"]}
         emergencyNumber={config.emergencyNumber}
         contact={contact}
@@ -119,13 +137,13 @@ const Runner: React.FC<{ config: FgConfig; initial: RunnerState; navigation: Pro
   }
 
   const items = new Map(config.items.map((i) => [i.id, i]));
-  const body: SubmitBody = buildSubmitBody(config, state.dob, state.answers, state.redFlags);
+  const body: SubmitBody = submitBody;
 
   const send = () => {
     if (submit.isPending) return;
     setSafety(false);
-    submit.mutate(body, {
-      onSuccess: (assessment) => navigation.replace("FallResult", { assessment }),
+    submit.mutate({ body, key: submitKey() }, {
+      onSuccess: (assessment) => navigation.replace("FallResult", { assessment, fresh: true }),
       onError: (error) => {
         const failure = classifySubmitError(error);
         switch (failure.kind) {
@@ -140,7 +158,7 @@ const Runner: React.FC<{ config: FgConfig; initial: RunnerState; navigation: Pro
             break;
           case "reload":
             // The questionnaire changed under the person: the saved answers cannot match, so they go and the questions load again.
-            void fallguardDraftStorage.clear();
+            void discardDraft();
             dispatch({ type: "reset" });
             void client.invalidateQueries({ queryKey: ["fallguard", "config"] });
             break;
@@ -193,7 +211,7 @@ const Runner: React.FC<{ config: FgConfig; initial: RunnerState; navigation: Pro
             message={config.messages["referral.under60"]}
             onHelp={() => navigation.navigate("Contact")}
             onDone={() => {
-              void fallguardDraftStorage.clear();
+              void discardDraft();
               navigation.navigate("Tabs", { tab: "fall", at: Date.now() });
             }}
           />

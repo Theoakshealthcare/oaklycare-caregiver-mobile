@@ -140,7 +140,8 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [ ] Owner: phone check of the new flow (list in the SOP), then rebuild the patient APK
 - [x] FallGuard v2.0 signed off by the owner (Appendix E), 2026-11-29: may launch; no sign-off gate in the app
 - [ ] Real TODOs: a sentence for each gate-reason code; per-state emergency numbers (only 112)
-- [ ] Backend gaps the app waits on: consent (S4), red-flag events, alert my carer, server drafts, PDF, reminders, tier override
+- [x] Backend gaps built (backend #108) and wired in the app 2026-12-01, branch `feature/fallguard-app-wiring` ([SOP](../sop/2026-12-01-fallguard-app-wiring.md)): Alert my carer with the sharing-consent prompt on every Urgent screen, red-flag event record with an offline queue, the draft saved on the server (resume on another phone), a result reopened by id, an Idempotency-Key on submit; api-client regenerated. **Sim-verified on an iPhone 17 Pro** (screenshots in `docs/captures/fallguard-wiring/`); **not seen:** small and large iPhones, a submit from the phone with the key, a real push on a carer's phone, Android
+- [ ] Still waiting on the backend: PDF download and share, reminders, tier override (backend PR 3); caregiver app handler for the "check in" push
 - [ ] Onboarding slide still says "Fall Predictor – Predict. Prevent. Protect." (SR-6 bans "predicts"; owner's Figma copy)
 
 ## Patient app parity with Figma, slice 4: profile, vitals and FallGuard (2026-11-24)

@@ -2412,9 +2412,98 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit Assessment */
+        /**
+         * Submit Assessment
+         * @description Score and store an assessment. `Idempotency-Key` (8 to 128 characters) makes a retry return the first result (200, header
+         *     `Idempotent-Replay: true`) instead of storing a second one; the same key with different answers is 409 `idempotency_key_reused`.
+         */
         post: operations["submit_assessment_api_v1_fallguard_submit_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fallguard/assessments/{assessment_id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Assessment Result */
+        get: operations["get_assessment_result_api_v1_fallguard_assessments__assessment_id__result_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fallguard/red-flag-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Red Flag Event
+         * @description 201 for a new event, 200 with `replayed: true` for a retry of one already stored. Urgent and prompt-attention are worked out
+         *     by the server from `triggered` (and `c5`); the phone's own evaluation decides what the person sees.
+         */
+        post: operations["post_red_flag_event_api_v1_fallguard_red_flag_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fallguard/alert-carer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Alert Carer
+         * @description Sends one generic push ("Please check on <first name> now.") to the carer(s) on the patient's current booking, else the next
+         *     one. `Idempotency-Key` makes a retry return the first alert (`replayed: true`) without sending again.
+         */
+        post: operations["alert_carer_api_v1_fallguard_alert_carer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fallguard/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Draft */
+        get: operations["get_draft_api_v1_fallguard_draft_get"];
+        /**
+         * Put Draft
+         * @description Create or replace the draft (needs the SERVICE consent). It expires 30 days after the last save and is deleted when an
+         *     assessment is submitted.
+         */
+        put: operations["put_draft_api_v1_fallguard_draft_put"];
+        post?: never;
+        /**
+         * Delete Draft
+         * @description Discard the draft. Always 204, whether or not there was one (and never needs a consent).
+         */
+        delete: operations["delete_draft_api_v1_fallguard_draft_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8572,6 +8661,14 @@ export interface components {
             /** Ai Review Status */
             ai_review_status?: string | null;
         };
+        /** FallGuardCarerAlertRequest */
+        FallGuardCarerAlertRequest: {
+            /**
+             * Red Flag Event Id
+             * @description The id of the red-flag event this alert belongs to, when there is one (audit link only).
+             */
+            red_flag_event_id?: string | null;
+        };
         /** FallGuardConsentDecision */
         FallGuardConsentDecision: {
             /**
@@ -8609,6 +8706,34 @@ export interface components {
              * @default false
              */
             proxy_attested: boolean;
+        };
+        /**
+         * FallGuardDraftSave
+         * @description PUT /fallguard/draft: the whole draft; each save replaces the last.
+         */
+        FallGuardDraftSave: {
+            /**
+             * Questionnaire Version
+             * @description The questionnaire_version from /config the answers were given under.
+             */
+            questionnaire_version: string;
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /**
+             * Answers
+             * @description Every answer so far, red-flag items R1 to R7 included (true or false).
+             */
+            answers?: components["schemas"]["FallGuardAnswerInput"][];
+            /**
+             * Step
+             * @description Where the person is, as the app names it: a screen (dob, redflags, review) or item:<id> such as item:A3. Up to 24 characters of A-Z a-z 0-9 _ . : -.
+             */
+            step?: string | null;
+            /**
+             * Trail
+             * @description The steps already passed, in order, so Back works.
+             */
+            trail?: string[];
         };
         /**
          * FallGuardOption
@@ -8674,6 +8799,43 @@ export interface components {
             } | null;
             /** Wording Status */
             wording_status?: string | null;
+        };
+        /**
+         * FallGuardRedFlagEventCreate
+         * @description POST /fallguard/red-flag-events. Item ids only: no answer text, no free text, no date of birth.
+         */
+        FallGuardRedFlagEventCreate: {
+            /**
+             * Triggered
+             * @description The red-flag items answered yes, from R1 to R7. Empty only for the 'I need help now' button.
+             */
+            triggered?: string[];
+            /**
+             * C5
+             * @description The answer to C5 (blood thinners: 0 no, 1 yes, 9 not sure), only so the server can work out whether R1 alone is Urgent. It is not stored.
+             */
+            c5?: number | null;
+            /**
+             * Action
+             * @description What the person did: CALL_TAPPED, CARER_ALERTED or DISMISSED.
+             */
+            action?: string | null;
+            /**
+             * Occurred At
+             * @description When the screen was shown, by the phone's clock (an offline event is sent later). Believed only when plausible; otherwise the server's time is used.
+             */
+            occurred_at?: string | null;
+            /**
+             * On Demand
+             * @description true when the person opened the Urgent screen with 'I need help now'.
+             * @default false
+             */
+            on_demand: boolean;
+            /**
+             * Client Event Id
+             * @description Minted once on the phone; a retry with the same id returns the stored event. The Idempotency-Key header (a UUID) is accepted as a synonym; the body wins.
+             */
+            client_event_id?: string | null;
         };
         /** FamilyOut */
         FamilyOut: {
@@ -18539,7 +18701,9 @@ export interface operations {
     submit_assessment_api_v1_fallguard_submit_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -18581,6 +18745,243 @@ export interface operations {
             };
             /** @description detail.code SCORING_UNAVAILABLE: no tier was stored or returned; show the safety screen */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_assessment_result_api_v1_fallguard_assessments__assessment_id__result_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FallGuardAssessmentResponse"];
+                };
+            };
+            /** @description detail.code fallguard_assessment_not_found: no assessment of yours has this id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_red_flag_event_api_v1_fallguard_red_flag_events_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FallGuardRedFlagEventCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description detail.code idempotency_key_reused: the client_event_id was used for a different event */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code INVALID_RED_FLAG, INVALID_ANSWER, fallguard_invalid_action, fallguard_red_flag_event_empty or fallguard_invalid_idempotency_key */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    alert_carer_api_v1_fallguard_alert_carer_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FallGuardCarerAlertRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description detail.code fallguard_consent_required with fields.consent_type SHARING (reason missing, withdrawn or outdated): show the sharing consent, then send again */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code fallguard_red_flag_event_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code fallguard_no_carer_booking: no carer on a current booking or one starting within 48 hours */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code fallguard_invalid_idempotency_key */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code fallguard_alert_rate_limited (fields.retry_after_seconds, Retry-After header): one alert per 5 minutes */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code fallguard_alert_not_delivered: carers were found but no device accepted the message; tell the person to call their carer or the emergency number */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_draft_api_v1_fallguard_draft_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description detail.code fallguard_no_draft: nothing saved, or it expired */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_draft_api_v1_fallguard_draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FallGuardDraftSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description detail.code fallguard_consent_required (SERVICE): a draft holds health answers, so saving needs consent */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code fallguard_invalid_draft */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_draft_api_v1_fallguard_draft_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
