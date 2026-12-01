@@ -7331,6 +7331,56 @@
         }
       }
     },
+    "/api/v1/fallguard/assessments/{assessment_id}/pdf": {
+      "get": {
+        "tags": [
+          "fallguard"
+        ],
+        "summary": "Get Assessment Pdf",
+        "operationId": "get_assessment_pdf_api_v1_fallguard_assessments__assessment_id__pdf_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assessment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The PDF itself (Content-Disposition: attachment).",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/pdf": {}
+            }
+          },
+          "404": {
+            "description": "detail.code fallguard_assessment_not_found (not yours, or no such id) or fallguard_no_summary (a check from before FallGuard 2.0 has no summary)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/fallguard/red-flag-events": {
       "post": {
         "tags": [

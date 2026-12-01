@@ -2441,6 +2441,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fallguard/assessments/{assessment_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Assessment Pdf */
+        get: operations["get_assessment_pdf_api_v1_fallguard_assessments__assessment_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fallguard/red-flag-events": {
         parameters: {
             query?: never;
@@ -18823,6 +18840,45 @@ export interface operations {
                 };
             };
             /** @description detail.code fallguard_assessment_not_found: no assessment of yours has this id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_assessment_pdf_api_v1_fallguard_assessments__assessment_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PDF itself (Content-Disposition: attachment). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description detail.code fallguard_assessment_not_found (not yours, or no such id) or fallguard_no_summary (a check from before FallGuard 2.0 has no summary) */
             404: {
                 headers: {
                     [name: string]: unknown;

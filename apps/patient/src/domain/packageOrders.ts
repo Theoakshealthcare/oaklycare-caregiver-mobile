@@ -121,13 +121,13 @@ export const KIND_TONE: Record<OrderKind, "primary" | "success" | "warning" | "e
   cancelled: "neutral",
 };
 
-/** The sentence under the status. Never promises a refund (a person decides) or staffing (it is not built). */
+/** The sentence under the status. Never promises a refund (a person decides) or a start time (the first visit time is not confirmed). */
 export function kindSentence(kind: OrderKind): string {
   switch (kind) {
     case "payable":
       return "Your package starts once you have paid.";
     case "paid":
-      return "Your package is confirmed and paid. Oakly will contact you to arrange your care.";
+      return "Your package is confirmed and paid. Your care team is shown below.";
     case "expired":
       return "The time to pay for this package ran out. You can start a new one.";
     case "unmatched":
