@@ -2441,6 +2441,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fallguard/assessments/{assessment_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Assessment Pdf */
+        get: operations["get_assessment_pdf_api_v1_fallguard_assessments__assessment_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fallguard/red-flag-events": {
         parameters: {
             query?: never;
@@ -6757,6 +6774,8 @@ export interface components {
             visit_day?: {
                 [key: string]: unknown;
             } | null;
+            /** @description Set when this booking is one slot of a paid care package (what kind of slot, which month of how many); null for an ordinary booking. Never carries money or any identity. */
+            package?: components["schemas"]["PackageMarker"] | null;
             /**
              * Cancel Fee Tier
              * @description Which cancellation fee applied when the booker cancelled (none = free). Null while the booking is not cancelled by its booker, and always null for caregivers.
@@ -7726,6 +7745,7 @@ export interface components {
             visit_day?: {
                 [key: string]: unknown;
             } | null;
+            package?: components["schemas"]["PackageMarker"] | null;
             /**
              * Created At
              * Format: date-time
@@ -9316,6 +9336,8 @@ export interface components {
             recurrence?: {
                 [key: string]: unknown;
             } | null;
+            /** @description Set when the offer is one slot of a paid care package (kind, month of the term, how many are needed); null for an ordinary offer. Never carries money or any identity. */
+            package?: components["schemas"]["PackageMarker"] | null;
         };
         /** HomeRole */
         HomeRole: {
@@ -9377,6 +9399,8 @@ export interface components {
             visit_day?: {
                 [key: string]: unknown;
             } | null;
+            /** @description Set when the visit is one slot of a paid care package (kind, month of the term, how many are needed); null for an ordinary visit. Never carries money or any identity. */
+            package?: components["schemas"]["PackageMarker"] | null;
         };
         /**
          * IdentityAttemptOut
@@ -10562,6 +10586,47 @@ export interface components {
             /** Label */
             label: string;
         };
+        /**
+         * PackageMarker
+         * @description Marks a booking as one slot of a paid care package (a "child booking"). Safe for a caregiver who has not accepted yet: no money, no
+         *     order id or code, no caregiver, no patient. ``slot_label`` is the offer text without its "Care package: " prefix and its visit-length
+         *     and date tail.
+         */
+        PackageMarker: {
+            /**
+             * Kind
+             * @description Which provider the slot is for.
+             * @enum {string}
+             */
+            kind: "carer" | "nurse";
+            /**
+             * Slot Label
+             * @description For example "Carer slot, month 1 of 6 (2 carers needed)".
+             * @example Carer slot, month 1 of 6 (2 carers needed)
+             */
+            slot_label: string;
+            /**
+             * Month Index
+             * @description 1-based month of the term this slot covers.
+             */
+            month_index: number;
+            /**
+             * Term Months
+             * @description Months the whole package runs.
+             */
+            term_months: number;
+            /**
+             * Term Label
+             * @description For example "6 months" or "1 month".
+             * @example 6 months
+             */
+            term_label: string;
+            /**
+             * Slots Needed
+             * @description How many providers of this kind the plan needs in a month.
+             */
+            slots_needed: number;
+        };
         /** PartyOut */
         PartyOut: {
             /**
@@ -10988,7 +11053,10 @@ export interface components {
             /** Updated By Name */
             updated_by_name?: string | null;
         };
-        /** PayWeightsPreviewIn */
+        /**
+         * PayWeightsPreviewIn
+         * @description Proposed weights to preview: held to the same limits as a save, so a preview can never be what a save would refuse.
+         */
         PayWeightsPreviewIn: {
             /** Weights */
             weights: {
@@ -11185,6 +11253,8 @@ export interface components {
             visit_day?: {
                 [key: string]: unknown;
             } | null;
+            /** @description Set when this booking is one slot of a paid care package (what kind of slot, which month of how many); null for an ordinary booking. Never carries money or any identity. */
+            package?: components["schemas"]["PackageMarker"] | null;
             /**
              * Cancel Fee Tier
              * @description Which cancellation fee applied when the booker cancelled (none = free). Null while the booking is not cancelled by its booker, and always null for caregivers.
@@ -19307,6 +19377,45 @@ export interface operations {
                 };
             };
             /** @description detail.code fallguard_assessment_not_found: no assessment of yours has this id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_assessment_pdf_api_v1_fallguard_assessments__assessment_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PDF itself (Content-Disposition: attachment). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description detail.code fallguard_assessment_not_found (not yours, or no such id) or fallguard_no_summary (a check from before FallGuard 2.0 has no summary) */
             404: {
                 headers: {
                     [name: string]: unknown;

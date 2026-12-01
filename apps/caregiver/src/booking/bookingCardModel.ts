@@ -1,4 +1,5 @@
 import { formatNaira } from "@/src/home/homeModel";
+import { packageOf } from "@/src/booking/packageModel";
 import type { Booking } from "@/src/services/booking.service";
 
 /** The grey chip at the top right of a Bookings card. Figma calls an accepted visit "Confirmed". */
@@ -19,8 +20,10 @@ export function statusChip(status: string): string {
  * the session length. Null when the booking carries no earning, which is every offer before it is accepted: the booking's
  * total is what the family pays and is never shown here.
  */
-export function sessionLine(booking: Pick<Booking, "caregiver_earning" | "duration_minutes">): string | null {
+export function sessionLine(booking: Pick<Booking, "caregiver_earning" | "duration_minutes"> & { package?: unknown }): string | null {
   if (booking.caregiver_earning == null) return null;
+  // A care-package slot's figure is the pay for the whole package month, never one session: do not call it a session.
+  if (packageOf(booking)) return `${formatNaira(booking.caregiver_earning)} for this month's visits`;
   return `${formatNaira(booking.caregiver_earning)} (${booking.duration_minutes} min session)`;
 }
 

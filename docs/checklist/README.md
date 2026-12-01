@@ -11,6 +11,20 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [ ] Two states (money to give back, unpaid) were database edits on the scratch backend, the caregiver's accept after an assign was not walked, no phone, Safari or screen-reader pass (see the SOP)
 - [ ] Visits queue and order cancel/refund screens (backend slices 5 and 8 first)
 
+## Patient app: "Your care team" on My package (2026-12-01, branch `feature/patient-care-team`, [SOP](../sop/2026-12-01-patient-care-team.md))
+- [x] Per carer/nurse position of the current month: the caregiver's first name and role, or "Finding your carer...", "Arranging your carer" (an Oakly person is sorting it out), "Replacing your carer..."; chip "Partly staffed" / "Fully staffed"; "Month 1 of 6" on a multi-month term; specialist visits shown nowhere
+- [x] Refreshes itself every 45 s while a position is open; paid sentence updated ("Your care team is shown below")
+- [x] Jest on the backend's real captures (`ps-*`); walked on the iPhone 17 Pro simulator (screenshots `docs/captures/package-team/`), two live transitions watched
+- [ ] **Not verified:** small and large iPhone, VoiceOver, Android; `replacing` was an SQL edit of a slot, not a real drop-out
+- [ ] Hide or relabel the package's child bookings in Home and My bookings (they show as "Caregiver visit, Looking for a caregiver")
+- [ ] A team member opens the visit (chat, tracking, visit code); specialist visits (backend slice 5)
+
+## Caregiver app: a care-package slot reads as one (2026-12-01, branch `feature/caregiver-package-offer`, [SOP](../sop/2026-12-01-caregiver-package-offer.md))
+- [x] "Care package" badge, term and the backend's slot sentence on the offer card (Bookings, Home), the offer detail (with the commitment line), the notification list, and the same badge on the accepted job (Bookings, Home, detail); package pay line reads "for this month's visits"
+- [x] Jest on the backend's real captures; walked on the iPhone 17 Pro simulator against a local API (offer seen, accepted, accepted job seen), screenshots `docs/captures/package-team/`
+- [ ] **Depends on backend #110** (the `package` marker); merge it first. Api-client regenerated from its spec
+- [ ] **Not verified:** small/large iPhone, VoiceOver, Android, push text on a device, visit start/complete on the simulator (code untouched)
+
 ## Patient app: care packages, checkout, payment and My packages (2026-12-01, branch `feature/patient-care-packages-checkout`, stacked on browse #90, [SOP](../sop/2026-12-01-patient-care-packages-checkout.md))
 - [x] Checkout: either/or specialist pick, start date, address with a saved position, card or bank transfer; the order is made with an idempotency key and the expected total (never a price); a changed price is shown first and re-keyed
 - [x] Paystack in the system browser, a capped verify poll (10 x 3 s), the return link; paid, waiting, expired, "payment under review" (unmatched charge, money after expiry: no pay button, no refund promise)
@@ -18,7 +32,7 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [x] Jest on the backend's real captures; walked on the iPhone 17 simulator (screenshots `P2-*` in `docs/captures/patient-packages/`)
 - [ ] **A real Paystack payment, webhook and worker settlement were not exercised** (the paid, expired and under-review states were SQL on the local database; the checkout page reached was Paystack's test mode, closed unpaid)
 - [ ] Device pass: iPhone 16e and Pro Max checkout, Android, the return link, VoiceOver
-- [ ] Care team and visits when the backend has staffing; renewal, cancel and refund screens
+- [x] Care team: see "Your care team" below. [ ] Specialist visits, renewal, cancel and refund screens
 
 ## Patient app: care packages, browse and quote (2026-12-01, branch `feature/patient-care-packages-browse`, [SOP](../sop/2026-12-01-patient-care-packages-browse.md))
 - [x] Two-step questionnaire (who the care is for + 24 tasks in two bottom sheets, then optional conditions); no provider-category question; the backend picks the family

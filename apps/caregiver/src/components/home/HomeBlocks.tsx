@@ -11,6 +11,7 @@ import type { HomeView, VisitView } from "@/src/home/homeModel";
 import type { Offer } from "@/src/services/booking.service";
 import { formatDuration, formatVisitTime } from "@/src/utils/dates";
 import { serviceName } from "@/src/utils/labels";
+import { PackageBadges } from "@/src/components/booking/BookingBlocks";
 import { seriesOfferLine } from "@/src/visit/seriesModel";
 
 /** The building blocks of Home, drawn as in the Figma export (screens 8.19.19 and 8.19.29). */
@@ -210,6 +211,7 @@ export const AppointmentCard: React.FC<{
             <Text variant="label" color={theme.colors.muted} style={{ textTransform: "capitalize" }}>
               {visit.title}
             </Text>
+            {visit.package ? <PackageBadges term={visit.package.termLabel} /> : null}
             {visit.address ? (
               <Text variant="label" color={theme.colors.muted} testID="visit-address">
                 {visit.address}
@@ -255,6 +257,12 @@ export const JobRequestCard: React.FC<{
           {offer.assistanceType ? (
             <Text variant="label" color={theme.colors.muted}>
               {offer.assistanceType}
+            </Text>
+          ) : null}
+          {offer.package ? <PackageBadges term={offer.package.termLabel} /> : null}
+          {offer.package ? (
+            <Text variant="label" weight="medium" color={theme.colors.primary} testID="offer-package">
+              {offer.package.slotLabel}
             </Text>
           ) : null}
           <Text variant="label" color={theme.colors.muted}>

@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 
+import { PACKAGE_BADGE } from "@/src/booking/packageModel";
 import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
 
@@ -28,6 +29,24 @@ export const BookingChip: React.FC<{ label: string; tone?: "service" | "status";
     <Text variant="micro" weight="medium" color={theme.colors.primary} numberOfLines={1}>
       {label}
     </Text>
+  </View>
+);
+
+/** The package badge ("Care package") and the term ("6 months") of a care-package slot, as two small chips side by side. */
+export const PackageBadges: React.FC<{ term: string; testID?: string }> = ({ term, testID }) => (
+  <View style={styles.badges} testID={testID}>
+    <View style={[styles.chip, styles.chipPackage]} testID="package-badge">
+      <Text variant="micro" weight="bold" color={theme.colors.white} numberOfLines={1}>
+        {PACKAGE_BADGE}
+      </Text>
+    </View>
+    {term ? (
+      <View style={[styles.chip, styles.chipService]} testID="package-term">
+        <Text variant="micro" weight="medium" color={theme.colors.primary} numberOfLines={1}>
+          {term}
+        </Text>
+      </View>
+    ) : null}
   </View>
 );
 
@@ -78,13 +97,15 @@ export const BookingCardFrame: React.FC<{
   status?: string;
   /** The mint service chip under the name. */
   service?: string | null;
+  /** A row of badges (the care-package badge) under the service chip. */
+  badges?: React.ReactNode;
   lines: React.ReactNode;
   /** "N250,000 (90 min session)": only when the booking carries the caregiver's own figure. */
   price?: string | null;
   actions: React.ReactNode;
   onOpen?: () => void;
   testID?: string;
-}> = ({ avatar, name, status, service, lines, price, actions, onOpen, testID }) => (
+}> = ({ avatar, name, status, service, badges, lines, price, actions, onOpen, testID }) => (
   <View style={styles.card} testID={testID}>
     <Pressable accessibilityRole="button" accessibilityLabel={`Open ${name}`} onPress={onOpen} disabled={!onOpen} style={styles.top}>
       {avatar}
@@ -102,6 +123,7 @@ export const BookingCardFrame: React.FC<{
             <BookingChip label={service} />
           </View>
         ) : null}
+        {badges}
         {lines}
         {price ? (
           <Text variant="label" color={theme.colors.muted} testID="booking-price">
@@ -136,6 +158,8 @@ const styles = StyleSheet.create({
   chip: { paddingVertical: 2, paddingHorizontal: theme.spacing.sm, borderRadius: theme.borderRadius.round },
   chipService: { backgroundColor: `${theme.colors.primary}26` },
   chipStatus: { backgroundColor: theme.colors.soft },
+  chipPackage: { backgroundColor: theme.colors.primary },
+  badges: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.xs, alignSelf: "flex-start" },
   line: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: theme.spacing.sm, paddingLeft: 72 + theme.spacing.md },
   action: {
