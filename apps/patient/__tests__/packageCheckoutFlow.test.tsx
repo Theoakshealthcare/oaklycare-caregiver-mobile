@@ -133,7 +133,7 @@ describe("care packages: checkout and payment", () => {
     await press("Pay ₦170,000");
 
     expect(await screen.findByText(/Payment Successful\./, {}, SLOW)).toBeTruthy();
-    expect(screen.getByText("Your package is confirmed and paid. Oakly will contact you to arrange your care.")).toBeTruthy();
+    expect(screen.getByText("Your package is confirmed and paid. Your care team is shown below.")).toBeTruthy();
     const body = callsTo(calls, "POST", "/api/v1/packages/orders")[0].body as Record<string, unknown>;
     expect(body).toMatchObject({
       task_codes: ["laundry"],

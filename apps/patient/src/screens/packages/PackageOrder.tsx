@@ -32,7 +32,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
 
 /**
  * One care package: its status and what the patient can do about it, what was bought (from the order's own snapshot, so a later
- * price or catalogue change never rewrites it), what was paid, and the place where the care team and visits will appear.
+ * price or catalogue change never rewrites it), what was paid, and who is on the care team.
  */
 const PackageOrder: React.FC<Props> = ({ route }) => {
   const navigation = useNav();

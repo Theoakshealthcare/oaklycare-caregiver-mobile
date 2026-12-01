@@ -92,19 +92,19 @@ describe("My packages", () => {
       expect(screen.getByText("-₦10,000")).toBeTruthy();
       expect(screen.getByText("₦1,610,000")).toBeTruthy();
       expect(screen.getByText("PKG-HFV9BIT9")).toBeTruthy();
-      // Staffing does not exist yet: a clean place, no invented team or visits.
-      expect(screen.getByText("Care team and visits")).toBeTruthy();
-      expect(screen.getByText("Your care team and visit dates will show here once the package is paid and arranged.")).toBeTruthy();
+      // Nothing is invented before payment: the card says when the team is chosen, with no people on it.
+      expect(screen.getByText("Your care team")).toBeTruthy();
+      expect(screen.getByText("Your care team will be chosen once the package is paid.")).toBeTruthy();
       expect(screen.queryByText(/Visit \d|Caregiver:|assigned to/i)).toBeNull();
       view.unmount();
     });
 
-    it("paid: Paid, no Pay now, and the honest next step", async () => {
-      const { view } = await open(order("po-021-get-order-paid"));
+    it("paid: Paid, no Pay now, and the care team is shown below", async () => {
+      const { view } = await open(order("ps-003-get-order-paid"));
       expect(screen.getAllByText("Paid").length).toBeGreaterThan(0);
-      expect(screen.getByText("Your package is confirmed and paid. Oakly will contact you to arrange your care.")).toBeTruthy();
+      expect(screen.getByText("Your package is confirmed and paid. Your care team is shown below.")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Pay now" })).toBeNull();
-      expect(screen.getByText("Oakly will contact you to arrange your care. Your care team and visit dates will show here when they are ready.")).toBeTruthy();
+      expect(screen.getByText("Your care team")).toBeTruthy();
       view.unmount();
     });
 
