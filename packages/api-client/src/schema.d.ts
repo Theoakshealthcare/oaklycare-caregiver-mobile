@@ -6550,6 +6550,8 @@ export interface components {
             visit_day?: {
                 [key: string]: unknown;
             } | null;
+            /** @description Set when this booking is one slot of a paid care package (what kind of slot, which month of how many); null for an ordinary booking. Never carries money or any identity. */
+            package?: components["schemas"]["PackageMarker"] | null;
             /**
              * Cancel Fee Tier
              * @description Which cancellation fee applied when the booker cancelled (none = free). Null while the booking is not cancelled by its booker, and always null for caregivers.
@@ -7519,6 +7521,7 @@ export interface components {
             visit_day?: {
                 [key: string]: unknown;
             } | null;
+            package?: components["schemas"]["PackageMarker"] | null;
             /**
              * Created At
              * Format: date-time
@@ -8997,6 +9000,8 @@ export interface components {
             recurrence?: {
                 [key: string]: unknown;
             } | null;
+            /** @description Set when the offer is one slot of a paid care package (kind, month of the term, how many are needed); null for an ordinary offer. Never carries money or any identity. */
+            package?: components["schemas"]["PackageMarker"] | null;
         };
         /** HomeRole */
         HomeRole: {
@@ -9058,6 +9063,8 @@ export interface components {
             visit_day?: {
                 [key: string]: unknown;
             } | null;
+            /** @description Set when the visit is one slot of a paid care package (kind, month of the term, how many are needed); null for an ordinary visit. Never carries money or any identity. */
+            package?: components["schemas"]["PackageMarker"] | null;
         };
         /**
          * IdentityAttemptOut
@@ -10243,6 +10250,47 @@ export interface components {
             /** Label */
             label: string;
         };
+        /**
+         * PackageMarker
+         * @description Marks a booking as one slot of a paid care package (a "child booking"). Safe for a caregiver who has not accepted yet: no money, no
+         *     order id or code, no caregiver, no patient. ``slot_label`` is the offer text without its "Care package: " prefix and its visit-length
+         *     and date tail.
+         */
+        PackageMarker: {
+            /**
+             * Kind
+             * @description Which provider the slot is for.
+             * @enum {string}
+             */
+            kind: "carer" | "nurse";
+            /**
+             * Slot Label
+             * @description For example "Carer slot, month 1 of 6 (2 carers needed)".
+             * @example Carer slot, month 1 of 6 (2 carers needed)
+             */
+            slot_label: string;
+            /**
+             * Month Index
+             * @description 1-based month of the term this slot covers.
+             */
+            month_index: number;
+            /**
+             * Term Months
+             * @description Months the whole package runs.
+             */
+            term_months: number;
+            /**
+             * Term Label
+             * @description For example "6 months" or "1 month".
+             * @example 6 months
+             */
+            term_label: string;
+            /**
+             * Slots Needed
+             * @description How many providers of this kind the plan needs in a month.
+             */
+            slots_needed: number;
+        };
         /** PartyOut */
         PartyOut: {
             /**
@@ -10797,6 +10845,8 @@ export interface components {
             visit_day?: {
                 [key: string]: unknown;
             } | null;
+            /** @description Set when this booking is one slot of a paid care package (what kind of slot, which month of how many); null for an ordinary booking. Never carries money or any identity. */
+            package?: components["schemas"]["PackageMarker"] | null;
             /**
              * Cancel Fee Tier
              * @description Which cancellation fee applied when the booker cancelled (none = free). Null while the booking is not cancelled by its booker, and always null for caregivers.

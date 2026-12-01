@@ -3,6 +3,7 @@ import type { Schemas } from "@oakly/api-client";
 import { api } from "@/src/api/client";
 import { unwrap } from "@/src/api/unwrap";
 import { entryFields, entryHeaders, type EntryMeta } from "@/src/services/carePlans.service";
+import { packageOf, type PackageInfo } from "@/src/booking/packageModel";
 import { seriesOfferOf, visitDayOf, type SeriesOffer, type VisitDayInfo } from "@/src/visit/seriesModel";
 
 export type Booking = Schemas["BookingResponse"];
@@ -39,6 +40,14 @@ export interface Offer {
   response?: string | null;
   /** Set when the offer is a recurring booking (several visit days for one caregiver): what accepting commits to. */
   series?: SeriesOffer;
+  /** Set when the offer is one slot of a paid care package: the badge, the term and the slot sentence (from the backend). */
+  package?: PackageInfo;
+}
+
+/** `{ package }` for a care-package slot and nothing at all otherwise, so an ordinary offer object is exactly what it was. */
+function packageField(source: { package?: unknown }): { package?: PackageInfo } {
+  const info = packageOf(source);
+  return info ? { package: info } : {};
 }
 
 /** `{ series }` for a recurring booking and nothing at all for an ordinary one, so an ordinary offer object is exactly what it was. */
@@ -58,6 +67,7 @@ export function toOffer(booking: Booking, response?: string | null): Offer {
     area: [booking.patient_city, booking.patient_state].filter(Boolean).join(", "),
     ...(response !== undefined ? { response } : {}),
     ...seriesField(booking.recurrence),
+    ...packageField(booking),
   };
 }
 
@@ -72,6 +82,7 @@ export function homeOfferToOffer(offer: Schemas["HomeOffer"]): Offer {
     scheduledEndDate: offer.scheduled_end_date,
     area: [offer.area, offer.state].filter(Boolean).join(", "),
     ...seriesField(offer.recurrence),
+    ...packageField(offer),
   };
 }
 
