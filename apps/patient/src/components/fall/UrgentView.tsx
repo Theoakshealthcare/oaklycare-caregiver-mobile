@@ -1,6 +1,8 @@
+import { StatusBar } from "expo-status-bar";
 import type React from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { useBottomBand, useTopBand } from "@/src/components/StatusBar/screenChrome";
 import Button from "@/src/components/ui/button";
 import Icon from "@/src/components/ui/icon";
 import Text from "@/src/components/ui/text";
@@ -38,6 +40,13 @@ interface Props {
   carer?: CarerAlertView;
 }
 
+/** The red runs under the status bar and the home indicator too, so the screen has no white bands; the clock and battery turn white to stay readable on it. */
+const UrgentBands: React.FC = () => {
+  useTopBand(TIER_STYLES.URGENT.color);
+  useBottomBand(TIER_STYLES.URGENT.color);
+  return <StatusBar style="light" />;
+};
+
 /**
  * The Urgent screen (S12, handover section 6): full screen, high contrast, large text, the fixed wording, then in this order
  * Call the emergency number, Call my emergency contact (only if there is one), Alert my carer (the server alone decides whether anyone
@@ -46,6 +55,7 @@ interface Props {
  */
 const UrgentView: React.FC<Props> = ({ message, emergencyNumber, contact, continueLabel, onContinue, onCall, carer }) => (
   <View style={styles.screen} accessibilityViewIsModal>
+    <UrgentBands />
     <ScrollView contentContainerStyle={styles.content}>
       <TierIcon tier="URGENT" size={72} color={WHITE} />
       <Text variant="h1" weight="bold" color={WHITE} center maxFontSizeMultiplier={FONT_CAP} accessibilityRole="header">
