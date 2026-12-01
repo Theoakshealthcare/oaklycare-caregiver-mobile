@@ -11,7 +11,7 @@ import type { AppNotification } from "@/src/domain/notifications";
 import { useMarkAllRead, useMarkRead, useNotifications } from "@/src/hooks/useNotifications";
 import { useNav } from "@/src/navigation/Navigations";
 
-/** The feed: newest first, unread in teal. A tap marks the row read and, when it points at a booking, opens it. */
+/** The feed: newest first, unread in teal. A tap marks the row read and, when it points at a booking (or a FallGuard result), opens it. */
 const Notifications: React.FC = () => {
   const navigation = useNav();
   const feed = useNotifications();
@@ -23,6 +23,7 @@ const Notifications: React.FC = () => {
   const open = (n: AppNotification) => {
     if (!n.read) markRead.mutate(n.id);
     if (n.bookingId) navigation.navigate("BookingDetails", { id: n.bookingId });
+    else if (n.fallguardAssessmentId) navigation.navigate("FallResult", { assessmentId: n.fallguardAssessmentId });
   };
 
   return (
