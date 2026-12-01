@@ -34,6 +34,8 @@ export interface RecordedCall {
   /** The query string, with its leading `?` (empty when there is none). */
   search: string;
   authorization: string | null;
+  /** The `Idempotency-Key` request header, when one was sent. */
+  idempotencyKey: string | null;
   body: unknown;
 }
 
@@ -51,6 +53,7 @@ export function routeFetch(routes: Record<string, Handler>): RecordedCall[] {
       path: url.pathname,
       search: url.search,
       authorization: input.headers.get("Authorization"),
+      idempotencyKey: input.headers.get("Idempotency-Key"),
       body: text ? JSON.parse(text) : null,
     };
     calls.push(call);

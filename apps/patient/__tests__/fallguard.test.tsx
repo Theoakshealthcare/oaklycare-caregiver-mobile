@@ -264,7 +264,7 @@ describe("FallGuard v2.0 patient flow (against the captured backend payloads)", 
       expect(screen.queryByRole("button", { name: /book/i })).toBeNull();
       expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
       expect(screen.queryByRole("button", { name: "I need help now" })).toBeNull();
-      expect(screen.queryByRole("button", { name: /alert my carer/i })).toBeNull();
+      expect(screen.getByRole("button", { name: "Alert my carer" })).toBeTruthy(); // wired: see fallguardAlerts.test.tsx
       await press(/Call the emergency number 112/);
       expect(openURL).toHaveBeenCalledWith("tel:112");
       await press("I have read this");
@@ -445,7 +445,7 @@ describe("FallGuard v2.0 patient flow (against the captured backend payloads)", 
 
     it("503 SCORING_UNAVAILABLE shows the safety screen with no tier, the emergency number and Try again; the answers stay as a draft; a retry works", async () => {
       let fail = true;
-      const { view } = await renderSignedIn(
+      const { calls, view } = await renderSignedIn(
         baseRoutes({
           "POST /api/v1/fallguard/submit": () => (fail ? { status: 503, body: { detail: { code: "SCORING_UNAVAILABLE", message: config.messages["error.safety"] } } } : capture("fg2/007-p-submit-low")),
         }),
@@ -463,6 +463,11 @@ describe("FallGuard v2.0 patient flow (against the captured backend payloads)", 
       expect(await screen.findByText("Low risk")).toBeTruthy();
       // a scored submission clears the draft
       await waitFor(() => expect(keychainKeys()).not.toContain(DRAFT_KEY));
+      // the retry is the SAME submit: one Idempotency-Key, so the server can return the first result instead of storing a second
+      const submits = calls.filter((c) => c.method === "POST" && c.path === "/api/v1/fallguard/submit");
+      expect(submits).toHaveLength(2);
+      expect(submits[0].idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
+      expect(submits[1].idempotencyKey).toBe(submits[0].idempotencyKey);
       view.unmount();
     });
 
@@ -561,6 +566,92 @@ describe("FallGuard v2.0 patient flow (against the captured backend payloads)", 
 
       await session.signOut();
       expect(keychainKeys()).not.toContain(DRAFT_KEY);
+    });
+  });
+
+  describe("the draft on the server, and reopening a result by id", () => {
+    // The captured draft has R1 = yes (which is Urgent while C5 is unanswered, so resuming it opens the Urgent screen); these tests want the
+    // plain case, so the red flag is taken out of the captured body.
+    const draftBody = () => {
+      const body = capture("fg-alerts/026-p-draft-get").body;
+      return { ...body, answers: body.answers.filter((a: { question_id: string }) => a.question_id !== "R1") };
+    };
+    const putDrafts = (calls: { method: string; path: string; body: unknown }[]) => calls.filter((c) => c.method === "PUT" && c.path === "/api/v1/fallguard/draft");
+
+    it("each answer is sent to the server a moment later (one request for a quick run), with the red flags kept out until A7 asks them", async () => {
+      const { calls, view } = await renderSignedIn(baseRoutes({ "PUT /api/v1/fallguard/draft": reply("fg-alerts/025-p-draft-put") }));
+      await startAssessment({ d: "20", m: "5", y: "1946" });
+      await answerItem("A1", {});
+      await answerItem("A4", { single: { A4: 1 } });
+      await waitFor(() => expect(putDrafts(calls).length).toBeGreaterThan(0), { timeout: 5000 });
+      const last = putDrafts(calls).at(-1)?.body as { questionnaire_version: string; date_of_birth: string; answers: { question_id: string; answer: unknown }[]; step: string };
+      expect(last.questionnaire_version).toBe(config.questionnaireVersion);
+      expect(last.date_of_birth).toBe("1946-05-20");
+      expect(last.answers).toEqual([{ question_id: "A1", answer: 0 }, { question_id: "A4", answer: 1 }]);
+      expect(last.step).toBe("item:A5");
+      view.unmount();
+    }, 15_000);
+
+    it("a phone with no draft of its own resumes the server's: 'Continue my assessment' appears and opens where it stopped", async () => {
+      const { view } = await renderSignedIn(baseRoutes({ "GET /api/v1/fallguard/draft": () => ({ status: 200, body: draftBody() }) }));
+      await tab("Fall");
+      const resume = await screen.findByRole("button", { name: "Continue my assessment" }, { timeout: 3000 });
+      await fireEvent.press(resume);
+      expect(await screen.findByText(item("A5").prompt)).toBeTruthy();
+      await waitFor(() => expect(keychainKeys()).toContain(DRAFT_KEY)); // and it is kept on this phone too
+      view.unmount();
+    });
+
+    it("a server draft for another questionnaire version is not offered", async () => {
+      const { view } = await renderSignedIn(baseRoutes({ "GET /api/v1/fallguard/draft": () => ({ status: 200, body: { ...draftBody(), questionnaire_version: "1.9.0", compatible: false } }) }));
+      await tab("Fall");
+      expect(await screen.findByRole("button", { name: "Assessment" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Continue my assessment" })).toBeNull();
+      view.unmount();
+    });
+
+    it("'Start a new assessment' throws the draft away on the server too", async () => {
+      let deleted = false; // the server forgets the draft once it has been deleted, as the real one does
+      const { calls, view } = await renderSignedIn(
+        baseRoutes({
+          "GET /api/v1/fallguard/draft": () => (deleted ? capture("fg-alerts/018-p-draft-get-empty") : { status: 200, body: draftBody() }),
+          "DELETE /api/v1/fallguard/draft": () => {
+            deleted = true;
+            return { status: 204 };
+          },
+        }),
+      );
+      await tab("Fall");
+      await fireEvent.press(await screen.findByRole("button", { name: "Start a new assessment" }, { timeout: 3000 }));
+      expect(await screen.findByText("1 of 3")).toBeTruthy();
+      expect(calls.some((c) => c.method === "DELETE" && c.path === "/api/v1/fallguard/draft")).toBe(true);
+      expect(keychainKeys()).not.toContain(DRAFT_KEY);
+      view.unmount();
+    });
+
+    describe("reopening a result", () => {
+      const row = () => capture("fg2/006-p-submit-appendix-a").body;
+      const byId = (id: string) => `GET /api/v1/fallguard/assessments/${id}/result`;
+      const historyOf = () => ({ "GET /api/v1/fallguard/history": () => ({ status: 200, body: [row()] }) });
+
+      it("opens at once from the list's row and is checked against the server by id", async () => {
+        const { calls, view } = await renderSignedIn(baseRoutes({ ...historyOf(), [byId(row().id)]: () => ({ status: 200, body: row() }) }));
+        await tab("Fall");
+        await fireEvent.press(await screen.findByRole("button", { name: "Open my last result" }));
+        expect(await screen.findByText("Why this result")).toBeTruthy();
+        await waitFor(() => expect(calls.some((c) => c.method === "GET" && c.path === `/api/v1/fallguard/assessments/${row().id}/result`)).toBe(true));
+        view.unmount();
+      });
+
+      it("offline: the row the list already has still shows (the person is not locked out of their own result)", async () => {
+        const { view } = await renderSignedIn(
+          baseRoutes({ ...historyOf(), [byId(row().id)]: () => { throw new TypeError("Network request failed"); } }),
+        );
+        await tab("Fall");
+        await fireEvent.press(await screen.findByRole("button", { name: "Open my last result" }));
+        expect(await screen.findByText("Why this result")).toBeTruthy();
+        view.unmount();
+      });
     });
   });
   describe("consent (S4, SR-10) and the FallGuard settings", () => {

@@ -1,6 +1,6 @@
 import type React from "react";
 
-import UrgentView from "@/src/components/fall/UrgentView";
+import UrgentFlow from "@/src/components/fall/UrgentFlow";
 import { BUNDLED_MESSAGES, DEFAULT_EMERGENCY_NUMBER } from "@/src/domain/fallguard";
 import { useFallguardConfig } from "@/src/hooks/useFallguard";
 import { useMe } from "@/src/hooks/queries";
@@ -15,7 +15,8 @@ const FallUrgent: React.FC = () => {
   const config = useFallguardConfig().data;
   const patient = useMe().data?.patient;
   return (
-    <UrgentView
+    <UrgentFlow
+      triggered={[]}
       message={config?.messages["urgent.message"] ?? BUNDLED_MESSAGES["urgent.message"]}
       emergencyNumber={config?.emergencyNumber ?? DEFAULT_EMERGENCY_NUMBER}
       contact={patient?.emergency_contact_phone ? { name: patient.emergency_contact_name ?? "my emergency contact", phone: patient.emergency_contact_phone } : null}
