@@ -19,6 +19,7 @@ import { canTrack, statusLabel, tabForStatus } from "@/src/domain/booking";
 import { formatDateTime } from "@/src/domain/format";
 import { shortAgoText } from "@/src/domain/tracking";
 import { readingText } from "@/src/domain/vitals";
+import { usePackageDraft } from "@/src/hooks/packageDraft";
 import { useBookings } from "@/src/hooks/useBookings";
 import { useMe } from "@/src/hooks/queries";
 import { useVitalReadings } from "@/src/hooks/useVitals";
@@ -59,6 +60,12 @@ const Home: React.FC = () => {
     const timer = setTimeout(() => navigation.navigate("BookingStep1"), 0);
     return () => clearTimeout(timer);
   }, [navigation]);
+
+  // A new look at the packages starts the questionnaire empty.
+  const openPackages = () => {
+    usePackageDraft.getState().reset();
+    navigation.navigate("PackageStart");
+  };
 
   const upcoming = (bookings.data ?? []).filter((b) => tabForStatus(b.status) === "upcoming");
   const latest = (kind: "heart_rate" | "blood_pressure") => readings.data?.find((r) => r.kind === kind);
@@ -103,12 +110,21 @@ const Home: React.FC = () => {
         <Text weight="bold" style={styles.heading}>
           Quick Service
         </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Book a Nurse" onPress={() => navigation.navigate("BookingStep1")} style={styles.quick}>
-          <View style={styles.quickCircle}>
-            <Image source={QUICK_NURSE} style={styles.quickIcon} resizeMode="contain" />
-          </View>
-          <Text variant="small" weight="medium">Book a Nurse</Text>
-        </Pressable>
+        <View style={styles.quickRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Book a Nurse" onPress={() => navigation.navigate("BookingStep1")} style={styles.quick}>
+            <View style={styles.quickCircle}>
+              <Image source={QUICK_NURSE} style={styles.quickIcon} resizeMode="contain" />
+            </View>
+            <Text variant="small" weight="medium">Book a Nurse</Text>
+          </Pressable>
+          {/* Not in Figma: the packages entry reuses the Quick Service tile (same circle and tint) with an icon. */}
+          <Pressable accessibilityRole="button" accessibilityLabel="Care Packages" onPress={openPackages} style={styles.quick}>
+            <View style={styles.quickCircle}>
+              <Icon name="medkit-outline" size={30} color={theme.colors.secondary} />
+            </View>
+            <Text variant="small" weight="medium">Care Packages</Text>
+          </Pressable>
+        </View>
 
         <Text weight="bold" style={styles.heading}>
           Remote Monitoring
@@ -231,6 +247,7 @@ const styles = StyleSheet.create({
   bannerText: { flex: 1, gap: theme.spacing.xs, paddingRight: theme.spacing.sm },
   startBooking: { paddingHorizontal: theme.spacing.md, minHeight: 40 },
   heading: { fontSize: theme.sizes.subtitle, marginTop: theme.spacing.xs },
+  quickRow: { flexDirection: "row", gap: theme.spacing.lg },
   quick: { alignItems: "center", alignSelf: "flex-start", gap: theme.spacing.xs, paddingLeft: theme.spacing.xs },
   quickCircle: { width: 62, height: 62, borderRadius: 31, backgroundColor: QUICK_TILE_TINT, borderWidth: 1, borderColor: "#D9E4E6", alignItems: "center", justifyContent: "center" },
   quickIcon: { width: 46, height: 37 },

@@ -35,6 +35,10 @@ export type ScreenParamLists = {
   PaymentDetails: undefined;
   /** `open`: open the Paystack checkout as soon as the screen shows (from "Proceed to Payment" and "Pay now"). */
   PaymentResult: { bookingId: string; open?: boolean };
+  /** Care packages: who and which tasks, then conditions, then the matched plans with a live price. */
+  PackageStart: undefined;
+  PackageConditions: undefined;
+  PackagePlans: undefined;
   BookingDetails: { id: string };
   CancelBooking: { id: string };
   RescheduleBooking: { id: string };
