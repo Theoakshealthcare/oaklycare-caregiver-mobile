@@ -25,6 +25,9 @@ export const queryKeys = {
   voiceNotes: (bookingId: string) => ["voice-notes", bookingId] as const,
   voiceNote: (noteId: string) => ["voice-note", noteId] as const,
   clientProfile: (bookingId: string) => ["client-profile", bookingId] as const,
+  /** May this caregiver review FallGuard results, and a client's newest result with its reviews. Health data: memory only. */
+  fallguardClinician: ["fallguard-clinician"] as const,
+  fallguardResult: (patientId: string) => ["fallguard-result", patientId] as const,
   vitals: (patientId: string) => ["vitals", patientId] as const,
   /** Every reading on record, not just the last 30 days; under the `vitals` prefix so a new reading refreshes it too. */
   vitalsAll: (patientId: string) => ["vitals", patientId, "all"] as const,

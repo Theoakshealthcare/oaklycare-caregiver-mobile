@@ -9,6 +9,7 @@ import { ApplicationActions } from "@/components/application-actions";
 import { useAuth } from "@/components/auth-provider";
 import { DecisionControl } from "@/components/decision-control";
 import { DocumentCard } from "@/components/document-card";
+import { FallguardTrainingControl } from "@/components/fallguard-training";
 import { IdentityCard } from "@/components/identity-card";
 import { LicenceChecklist } from "@/components/licence-checklist";
 import { SkillsEditor } from "@/components/skills-editor";
@@ -24,6 +25,7 @@ import {
   resetIdentity,
   roleLabel,
   saveSkills,
+  setFallguardTraining,
   unmetFromError,
 } from "@/lib/caregivers";
 import { asIdentityStatus } from "@/lib/identity";
@@ -249,6 +251,20 @@ export function ApplicationDetailView({ id }: { id: string }) {
           }}
         />
       </Section>
+
+      {detail.fallguard ? (
+        <Section title="FallGuard training">
+          <FallguardTrainingControl
+            training={detail.fallguard}
+            editable={canDecide}
+            onSet={async (trained, reason) => {
+              await setFallguardTraining(id, trained, reason);
+              setNotice(trained ? "FallGuard training marked done." : "FallGuard training removed.");
+              refresh();
+            }}
+          />
+        </Section>
+      ) : null}
 
       <Section title="History">
         {detail.audit_history.length === 0 ? (

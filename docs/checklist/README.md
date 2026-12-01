@@ -166,6 +166,7 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [ ] Still waiting on the backend: PDF download and share, reminders, tier override (backend PR 3); caregiver app handler for the "check in" push
 - [ ] Onboarding slide still says "Fall Predictor – Predict. Prevent. Protect." (SR-6 bans "predicts"; owner's Figma copy)
 
+- [x] FallGuard tier override, carer side (2026-12-01, branch `feature/fallguard-override-carer`, [SOP](../sop/2026-12-01-fallguard-override-carer.md); needs backend `feature/fallguard-override`, migration `0050`): a FallGuard button on Client profile for a trained clinician, the review screen (level, reason, note, plain confirmation, refusals), and the training switch on the console caregiver page; api-client regenerated. **Sim-verified on an iPhone 17 Pro** (`docs/captures/fallguard-override/`) and the console in the browser; **not seen:** small and large iPhones, Android, the under-60 state on a phone
 - [x] FallGuard tier override, patient side (2026-12-01, branch `feature/fallguard-override-patient`, [SOP](../sop/2026-12-01-fallguard-override-patient.md); needs backend `feature/fallguard-override`, migration `0050`): "Reviewed by your clinician" label and the reviewed tier on the result, history and FallGuard home, the notice and push open the result; api-client regenerated. **Sim-verified on an iPhone 17 Pro** (`docs/captures/fallguard-override/`); **not seen:** small and large iPhones, Android, a real push
 
 ## Patient app parity with Figma, slice 4: profile, vitals and FallGuard (2026-11-24)

@@ -46,6 +46,7 @@ export type ScreenParamLists = {
   Contact: undefined;
   /** Who the visit is for (age, emergency contact, history, latest vitals) while the visit is live. */
   ClientProfile: { bookingId: string; bookingCode?: string };
+  FallGuardReview: { patientId: string; patientName?: string };
   /** One vital of the patient on the current visit: chart and history. */
   VitalDetail: { patientId: string; patientName?: string; kind: VitalKind };
   /** The vitals overview of one patient on a live visit, pushed from the client profile ("View all"). */
