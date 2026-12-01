@@ -1,6 +1,6 @@
 import React from "react";
 
-import { ActionChip, BookingAvatar, BookingCardFrame, BookingLine } from "@/src/components/booking/BookingBlocks";
+import { ActionChip, BookingAvatar, BookingCardFrame, BookingLine, PackageBadges } from "@/src/components/booking/BookingBlocks";
 import type { Offer } from "@/src/services/booking.service";
 import { formatDuration, formatVisitTime } from "@/src/utils/dates";
 import { seriesOfferLine } from "@/src/visit/seriesModel";
@@ -28,9 +28,11 @@ const OfferCard: React.FC<Props> = ({ offer, busy = false, onView, onAccept, onD
     avatar={<BookingAvatar />}
     name={serviceName(offer.serviceType)}
     service={offer.assistanceType}
+    badges={offer.package ? <PackageBadges term={offer.package.termLabel} /> : null}
     onOpen={onView}
     lines={
       <>
+        {offer.package ? <BookingLine icon="package" text={offer.package.slotLabel} testID="offer-package" /> : null}
         <BookingLine icon="calendar" text={offer.area} testID="offer-area" />
         <BookingLine icon="clock" text={`${formatVisitTime(offer.scheduledDate)} • ${formatDuration(offer.durationHours)}`} />
         {offer.series ? <BookingLine icon="calendar" text={seriesOfferLine(offer.series)} testID="offer-series" /> : null}

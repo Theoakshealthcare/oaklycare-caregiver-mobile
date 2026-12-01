@@ -12,6 +12,8 @@ import Text from "@/src/components/ui/text";
 import { globalStyles } from "@/src/constants/styles";
 import { theme } from "@/src/constants/theme";
 import { useBooking, useBookingEarningRow } from "@/src/hooks/queries";
+import { packageOf, PACKAGE_COMMITMENT } from "@/src/booking/packageModel";
+import { seriesOfferLine } from "@/src/visit/seriesModel";
 import { useOfferActions } from "@/src/hooks/useOfferActions";
 import type { ScreenParamLists } from "@/src/navigation/Navigations";
 import type { Booking, Offer } from "@/src/services/booking.service";
@@ -68,15 +70,23 @@ const OfferDetails: React.FC<{ offer: Offer }> = ({ offer }) => (
     <Heading>Service Information</Heading>
     <InfoCard>
       <Row label="Service Type" value={serviceName(offer.serviceType)} />
+      {offer.package ? <Row label="Care Package" value={offer.package.slotLabel} /> : null}
+      {offer.package?.termLabel ? <Row label="Package Term" value={offer.package.termLabel} /> : null}
       {offer.assistanceType ? <Row label="Care Needed" value={offer.assistanceType} /> : null}
       <Row label="Date & Time" value={formatVisitTime(offer.scheduledDate)} />
       <Row label="Duration" value={formatDuration(offer.durationHours)} />
+      {offer.series ? <Row label="Visit Days" value={seriesOfferLine(offer.series)} /> : null}
     </InfoCard>
 
     <Heading>Location</Heading>
     <InfoCard>
       <Row label="City" value={offer.area} />
     </InfoCard>
+    {offer.package ? (
+      <Text variant="small" weight="medium" color={theme.colors.primary} style={{ marginTop: theme.spacing.md }} testID="package-commitment">
+        {PACKAGE_COMMITMENT}
+      </Text>
+    ) : null}
     <Text variant="small" color={theme.colors.textLight} style={{ marginTop: theme.spacing.md }}>
       The patient&apos;s name, address and condition are shared with you once you accept this job.
     </Text>
@@ -124,11 +134,14 @@ const AssignedDetails: React.FC<{
   // Only for an active assignment whose booking really carries coordinates.
   const destination = directionsTarget(booking);
   const earning = bookingEarningView(booking, earningRow);
+  const pkg = packageOf(booking);
   return (
   <>
     <Heading>Service Information</Heading>
     <InfoCard>
       <Row label="Service Type" value={serviceName(booking.service_type)} />
+      {pkg ? <Row label="Care Package" value={pkg.slotLabel} /> : null}
+      {pkg?.termLabel ? <Row label="Package Term" value={pkg.termLabel} /> : null}
       {booking.assistance_type ? <Row label="Care Needed" value={booking.assistance_type} /> : null}
       <Row label="Client" value={booking.patient_details?.full_name ?? "N/A"} />
       {booking.patient_details?.phone_number ? <Row label="Phone" value={booking.patient_details.phone_number} /> : null}

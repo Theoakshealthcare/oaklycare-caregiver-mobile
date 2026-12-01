@@ -4,6 +4,7 @@
  */
 import type { Schemas } from "@oakly/api-client";
 
+import { packageOf, type PackageInfo } from "@/src/booking/packageModel";
 import { homeOfferToOffer, type Offer } from "@/src/services/booking.service";
 import { formatDuration, formatVisitTime, parseBackendDate } from "@/src/utils/dates";
 import { dayLabel, visitDayOf } from "@/src/visit/seriesModel";
@@ -71,6 +72,8 @@ export interface VisitView {
   inFlight: boolean;
   /** "Day 3 of 30" for a visit that belongs to a recurring booking (`when` is then that day's start); null otherwise. */
   dayLabel: string | null;
+  /** Set for one slot of a paid care package (the badge and the term); null for an ordinary visit. */
+  package: PackageInfo | null;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -94,6 +97,7 @@ export function toVisitView(visit: HomeVisit): VisitView {
       const day = visitDayOf(visit);
       return day ? dayLabel(day) : null;
     })(),
+    package: packageOf(visit),
   };
 }
 

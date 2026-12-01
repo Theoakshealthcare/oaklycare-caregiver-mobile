@@ -3,6 +3,12 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Caregiver app: a care-package slot reads as one (2026-12-01, branch `feature/caregiver-package-offer`, [SOP](../sop/2026-12-01-caregiver-package-offer.md))
+- [x] "Care package" badge, term and the backend's slot sentence on the offer card (Bookings, Home), the offer detail (with the commitment line), the notification list, and the same badge on the accepted job (Bookings, Home, detail); package pay line reads "for this month's visits"
+- [x] Jest on the backend's real captures; walked on the iPhone 17 Pro simulator against a local API (offer seen, accepted, accepted job seen), screenshots `docs/captures/package-team/`
+- [ ] **Depends on backend #110** (the `package` marker); merge it first. Api-client regenerated from its spec
+- [ ] **Not verified:** small/large iPhone, VoiceOver, Android, push text on a device, visit start/complete on the simulator (code untouched)
+
 ## Patient app: care packages, checkout, payment and My packages (2026-12-01, branch `feature/patient-care-packages-checkout`, stacked on browse #90, [SOP](../sop/2026-12-01-patient-care-packages-checkout.md))
 - [x] Checkout: either/or specialist pick, start date, address with a saved position, card or bank transfer; the order is made with an idempotency key and the expected total (never a price); a changed price is shown first and re-keyed
 - [x] Paystack in the system browser, a capped verify poll (10 x 3 s), the return link; paid, waiting, expired, "payment under review" (unmatched charge, money after expiry: no pay button, no refund promise)
