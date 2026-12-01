@@ -170,7 +170,7 @@ function RedispatchDialog({ booking, close, act }: DialogProps) {
 }
 
 /** Candidate list for assign and reassign: fetched on open, optional radius, nothing preselected. */
-function CandidatePicker({
+export function CandidatePicker({
   bookingId,
   excludeId,
   selected,

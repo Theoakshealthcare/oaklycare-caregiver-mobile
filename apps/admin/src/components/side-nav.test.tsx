@@ -45,7 +45,7 @@ describe("permission-gated navigation", () => {
 
   it("keeps the PRD group order", () => {
     const groups = visibleNav([...SUPER, "payments.read", "support.inbox"], true).map((g) => g.label);
-    expect(groups).toEqual(["Overview", "Queues", "Bookings", "Money", "Admin"]);
+    expect(groups).toEqual(["Overview", "Queues", "Bookings", "Packages", "Money", "Admin"]);
   });
 
   it("shows Payouts to a reader (payments.read), not by payouts.execute", () => {

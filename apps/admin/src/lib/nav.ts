@@ -48,6 +48,16 @@ export const NAV: NavGroup[] = [
     items: [{ label: "Bookings", href: "/bookings", anyOf: ["bookings.read"], available: true }],
   },
   {
+    label: "Packages",
+    items: [
+      { label: "Package orders", href: "/packages/orders", anyOf: ["bookings.read"], available: true },
+      { label: "Package staffing", href: "/packages/staffing", anyOf: ["bookings.read"], available: true },
+      // Reads need bookings.read; changing the catalogue or the weights needs pricing.write, checked on the page.
+      { label: "Package catalogue", href: "/packages/catalogue", anyOf: ["bookings.read"], available: true },
+      { label: "Provider pay weights", href: "/packages/pay-weights", anyOf: ["bookings.read"], available: true },
+    ],
+  },
+  {
     label: "Clinical",
     items: [
       { label: "Care plans", href: "/clinical/care-plans", anyOf: ["careplans.read"], available: true },

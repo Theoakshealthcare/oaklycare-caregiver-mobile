@@ -1,0 +1,163 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import * as React from "react";
+
+import { useAuth } from "@/components/auth-provider";
+import { PatientCell } from "@/components/booking-cells";
+import { Pager } from "@/components/pager";
+import { SlotAssignDialog } from "@/components/slot-assign-dialog";
+import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/input";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { errorMessage } from "@/lib/api";
+import { formatMinutes, formatNaira, formatWat, humanize } from "@/lib/format";
+import {
+  ASSIGNABLE_SLOT_STATUSES,
+  ORDERS_PAGE_SIZE,
+  SLOT_ASSIGN,
+  SLOT_STATUS_HINT,
+  STAFFING_KEY,
+  STAFFING_STATUSES,
+  type StaffingItem,
+  fetchStaffingQueue,
+} from "@/lib/packages";
+
+export function StaffingQueue() {
+  const { can } = useAuth();
+  const mayAssign = can(SLOT_ASSIGN);
+  const [status, setStatus] = React.useState("");
+  const [offset, setOffset] = React.useState(0);
+  const [assigning, setAssigning] = React.useState<StaffingItem | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
+  const list = useQuery({
+    queryKey: [...STAFFING_KEY, status, offset],
+    queryFn: () => fetchStaffingQueue({ status: status || undefined, offset }),
+  });
+
+  return (
+    <div className="grid gap-4">
+      <div>
+        <h1 className="text-2xl font-semibold">Package staffing</h1>
+        <p className="text-sm text-muted-foreground">
+          Care package positions that still need a caregiver, most urgent first: slots nobody accepted come before slots being
+          replaced, then slots still being offered. Assigning offers the whole month to one caregiver, who must accept.
+        </p>
+      </div>
+      {notice ? (
+        <p role="status" className="rounded-md border border-success/40 p-3 text-sm">
+          {notice}
+        </p>
+      ) : null}
+      <div className="flex items-center gap-2 text-sm">
+        <label htmlFor="staffing-status">Status</label>
+        <Select
+          id="staffing-status"
+          className="w-52"
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setOffset(0);
+          }}
+        >
+          <option value="">All</option>
+          {STAFFING_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {humanize(s)}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      {list.isPending ? (
+        <div className="grid gap-2" aria-busy="true" aria-label="Loading the staffing queue">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
+      ) : list.isError ? (
+        <ErrorState
+          message={`We couldn't load the staffing queue. ${errorMessage({ detail: list.error.message }, "")}`.trim()}
+          onRetry={() => void list.refetch()}
+        />
+      ) : list.data.items.length === 0 ? (
+        status ? (
+          <EmptyState title={`No positions are ${status}`} hint="Try another status, or choose All." />
+        ) : (
+          <EmptyState title="Every package position has a caregiver" hint="Nothing needs staffing right now. New paid orders appear here until someone accepts." />
+        )
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-lg border bg-card">
+            <table className="w-full min-w-[64rem] text-left text-sm">
+              <caption className="sr-only">Package positions that need a caregiver</caption>
+              <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-3 py-2">Status</th>
+                  <th scope="col" className="px-3 py-2">Position</th>
+                  <th scope="col" className="px-3 py-2">First visit</th>
+                  <th scope="col" className="px-3 py-2">Waiting</th>
+                  <th scope="col" className="px-3 py-2">Patient</th>
+                  <th scope="col" className="px-3 py-2">Place</th>
+                  <th scope="col" className="px-3 py-2 text-right">Pay for the month</th>
+                  <th scope="col" className="px-3 py-2">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.data.items.map((s) => (
+                  <tr key={s.slot_id} className="border-b align-top last:border-0">
+                    <td className="px-3 py-2">
+                      <StatusBadge value={s.status} />
+                      <p className="mt-1 max-w-[14rem] text-xs text-muted-foreground">{SLOT_STATUS_HINT[s.status]}</p>
+                    </td>
+                    <td className="px-3 py-2">
+                      <Link href={`/packages/orders/${s.order_id}`} className="font-mono text-primary whitespace-nowrap underline-offset-4 hover:underline">
+                        {s.order_code}
+                      </Link>
+                      <div className="text-xs text-muted-foreground">{s.label.split(": ")[1] ?? s.label}</div>
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">{formatWat(s.first_visit_at)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">{formatMinutes(s.waiting_minutes)}</td>
+                    <td className="px-3 py-2">
+                      <PatientCell patient={s.patient as { full_name?: string | null; phone?: string | null; masked: boolean }} />
+                    </td>
+                    <td className="px-3 py-2">
+                      {s.city}, {s.state}
+                    </td>
+                    <td className="px-3 py-2 text-right whitespace-nowrap">{formatNaira(s.provider_pay_kobo)}</td>
+                    <td className="px-3 py-2">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {mayAssign && ASSIGNABLE_SLOT_STATUSES.includes(s.status) ? (
+                          <Button size="sm" variant="outline" onClick={() => setAssigning(s)}>
+                            Assign caregiver
+                          </Button>
+                        ) : null}
+                        <Link href={`/bookings/${s.booking_id}`} className="self-center text-primary underline-offset-4 hover:underline">
+                          Open booking
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pager offset={offset} pageSize={ORDERS_PAGE_SIZE} total={list.data.total} onChange={setOffset} />
+        </>
+      )}
+
+      {assigning ? (
+        <SlotAssignDialog
+          bookingId={assigning.booking_id}
+          slotLabel={assigning.label}
+          onClose={() => setAssigning(null)}
+          onDone={setNotice}
+        />
+      ) : null}
+    </div>
+  );
+}
