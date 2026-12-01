@@ -24,11 +24,12 @@ const FallHistory: React.FC = () => {
       {history.isError ? <QueryError what="your assessments" error={history.error} onRetry={() => void history.refetch()} /> : null}
       {history.data?.length === 0 ? <EmptyState title="No assessments yet" message="Your results will be listed here after you complete one." /> : null}
       {(history.data ?? []).map((a) => (
-        <Card key={a.id} onPress={() => navigation.navigate("FallResult", { assessment: a })} accessibilityLabel={`${historyLabel(a)}, ${a.createdAt ? formatDateTime(utcIso(a.createdAt)) : ""}`}>
+        <Card key={a.id} onPress={() => navigation.navigate("FallResult", { assessment: a })} accessibilityLabel={`${historyLabel(a)}${a.review ? `, ${a.review.label}` : ""}, ${a.createdAt ? formatDateTime(utcIso(a.createdAt)) : ""}`}>
           <Text weight="bold" color={a.tier ? TIER_STYLES[a.tier].color : undefined}>
             {historyLabel(a)}
           </Text>
           {a.tier ? <TierIcon tier={a.tier} size={22} /> : null}
+          {a.review ? <Text variant="small" weight="bold" color={theme.colors.primary}>{a.review.label}</Text> : null}
           <Text variant="small" color={theme.colors.textLight}>
             {a.createdAt ? formatDateTime(utcIso(a.createdAt)) : ""}
           </Text>

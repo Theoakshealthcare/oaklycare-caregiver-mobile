@@ -79,6 +79,13 @@ export interface FgRecommendation {
   text: string;
 }
 
+export interface FgReview {
+  /** The server's wording ("Reviewed by your clinician"). */
+  label: string;
+  /** ISO without a zone (UTC), like `createdAt`. */
+  reviewedAt: string;
+}
+
 /** A submitted assessment as the app shows it. `legacy` is a row of the retired 24-question screener (no tier). */
 export interface FgAssessment {
   id: string;
@@ -87,7 +94,12 @@ export interface FgAssessment {
   questionnaireVersion: string | null;
   algorithmVersion: string | null;
   contentVersion: string | null;
+  /** The tier to SHOW: a clinician's reviewed tier when there is one, else the stored one. */
   tier: Tier | null;
+  /** The stored (original) tier; only differs from `tier` for a reviewed result. Null on a legacy or under-60 row. */
+  originalTier: Tier | null;
+  /** "Reviewed by your clinician": set when a clinician has reviewed the tier (`result.overridden`). Never the reason, note or who. */
+  review: FgReview | null;
   urgent: boolean;
   promptAttention: boolean;
   provisional: boolean;
