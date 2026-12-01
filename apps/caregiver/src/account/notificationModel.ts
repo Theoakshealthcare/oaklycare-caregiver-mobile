@@ -1,4 +1,5 @@
 import type { CaregiverNotification } from "@/src/services/notification.service";
+import { packageOf } from "@/src/booking/packageModel";
 import { formatDayHeading, formatDuration, formatVisitTime, parseBackendDate } from "@/src/utils/dates";
 import { serviceName } from "@/src/utils/labels";
 
@@ -49,13 +50,15 @@ export function notificationView(n: CaregiverNotification): NotificationView {
     };
   }
   const area = [n.booking.patient_city, n.booking.patient_state].filter(Boolean).join(", ");
-  const detail = [formatVisitTime(n.booking.scheduled_date), formatDuration(n.booking.duration_hours), area]
+  // A care-package slot says so, with the backend's own sentence (accepting commits to the whole term).
+  const pkg = packageOf(n.booking);
+  const detail = [pkg?.slotLabel, formatVisitTime(n.booking.scheduled_date), formatDuration(n.booking.duration_hours), area]
     .filter(Boolean)
     .join(" • ");
   const state = assignedToMe ? "accepted" : response === null ? "open" : "unavailable";
   return {
     id: n.id,
-    title: `${serviceName(n.booking.service_type)} request`,
+    title: pkg ? "Care package slot request" : `${serviceName(n.booking.service_type)} request`,
     detail,
     distance: distanceFromMessage(n.message),
     state,
