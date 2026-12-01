@@ -171,7 +171,8 @@ const PackagePlans: React.FC = () => {
 const styles = StyleSheet.create({
   loading: { alignItems: "center", gap: theme.spacing.sm, paddingVertical: theme.spacing.xl },
   updating: { opacity: 0.5 },
-  totalBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.md },
+  // Runs edge to edge over the bar's side padding, with a line above it, so scrolled content is clearly behind it.
+  totalBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.md, marginHorizontal: -20, paddingHorizontal: 20, paddingTop: theme.spacing.sm, borderTopWidth: 1, borderTopColor: theme.colors.border, backgroundColor: theme.colors.white },
 });
 
 export default PackagePlans;

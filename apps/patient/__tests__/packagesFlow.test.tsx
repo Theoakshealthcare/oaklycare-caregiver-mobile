@@ -20,6 +20,14 @@ const SLOW = { timeout: 5000 };
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole("button", { name }));
 const tick = (name: string) => fireEvent.press(screen.getByRole("checkbox", { name }));
+/** A task sheet: open it, tick each task, press Done. */
+const tickTasks = async (sheet: string, names: string[]) => {
+  await press(sheet);
+  for (const name of names) await tick(name);
+  await press(/^Done/);
+};
+const CARER = "Everyday care (done by a carer)";
+const NURSE = "Nursing care (done by a nurse)";
 const pickRadio = (name: string | RegExp) => fireEvent.press(screen.getByRole("radio", { name }));
 
 const catalogueReply = () => ({ status: 200, body: capture("pk-001-catalogue").body });
@@ -56,7 +64,10 @@ async function toPlans(tasks: string[], conditions: string[] = []) {
   await screen.findByRole("button", { name: "Who is the care for?" });
   await press("Who is the care for?");
   await press("Myself");
-  for (const task of tasks) await tick(task);
+  const nurse = tasks.filter((t) => ["Administer injections and IV fluids", "Wound dressing"].includes(t));
+  const carer = tasks.filter((t) => !nurse.includes(t));
+  if (carer.length) await tickTasks(CARER, carer);
+  if (nurse.length) await tickTasks(NURSE, nurse);
   await press(/^Continue/);
   for (const condition of conditions) await tick(condition);
   await press("See my packages");
@@ -74,9 +85,13 @@ describe("care packages: browse and quote", () => {
     const { calls, view } = await renderSignedIn(routes());
     await press("Care Packages");
     await screen.findByRole("button", { name: "Who is the care for?" });
-    // 12 carer + 12 nurse tasks, with the PDF's wording (the plan's typos are normalised by the backend).
-    expect(screen.getAllByRole("checkbox")).toHaveLength(24);
+    // 12 carer + 12 nurse tasks in two sheets, with the PDF's wording (the plan's typos are normalised by the backend).
+    await press(CARER);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(12);
     expect(screen.getByRole("checkbox", { name: "Bathing and grooming assistance" })).toBeTruthy();
+    await press(/^Done/);
+    await press(NURSE);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(12);
     expect(screen.getByRole("checkbox", { name: "Administer injections and IV fluids" })).toBeTruthy();
     expect(screen.queryByText(/provider category|type of provider|which kind of/i)).toBeNull();
     expect(quoteBodies(calls)).toHaveLength(0);
@@ -88,8 +103,9 @@ describe("care packages: browse and quote", () => {
     await press("Care Packages");
     await screen.findByRole("button", { name: "Who is the care for?" });
     await press(/^Continue/);
-    expect(screen.getByText("Tell us who the care is for")).toBeTruthy();
-    expect(screen.getByText("Choose at least one task")).toBeTruthy();
+    // "Who" shows at its field and again beside the button; the task message sits beside the button.
+    expect(screen.getAllByText("Tell us who the care is for")).toHaveLength(2);
+    expect(screen.getAllByText("Choose at least one task")).toHaveLength(1);
     expect(screen.queryByText("Health conditions")).toBeNull();
     expect(quoteBodies(calls)).toHaveLength(0);
     view.unmount();
@@ -186,7 +202,7 @@ describe("care packages: browse and quote", () => {
     await screen.findByRole("button", { name: "Who is the care for?" });
     await press("Who is the care for?");
     await press("Mother");
-    await tick("Laundry services");
+    await tickTasks(CARER, ["Laundry services"]);
     await press(/^Continue/);
     await tick("Cancer");
     expect(screen.getByText("1 condition ticked.")).toBeTruthy();
@@ -232,7 +248,7 @@ describe("care packages: browse and quote", () => {
     const { view } = await renderSignedIn({ "GET /api/v1/packages/catalogue": () => ({ status: 503, body: { detail: "down" } }) });
     await press("Care Packages");
     await screen.findByText("We couldn't load the care packages", {}, SLOW);
-    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: CARER })).toBeNull();
     view.unmount();
   });
 

@@ -3,14 +3,14 @@ import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 import StepBar from "@/src/components/booking/StepBar";
-import Checklist from "@/src/components/packages/Checklist";
 import AuthPage from "@/src/components/ui/auth-page";
 import Button from "@/src/components/ui/button";
+import MultiSelect from "@/src/components/ui/multi-select";
 import QueryError from "@/src/components/ui/query-error";
 import Select from "@/src/components/ui/select";
 import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
-import { countText, PACKAGE_RELATIONS, toggleCode } from "@/src/domain/packages";
+import { countText, PACKAGE_RELATIONS } from "@/src/domain/packages";
 import { usePackageDraft } from "@/src/hooks/packageDraft";
 import { usePackageCatalogue } from "@/src/hooks/usePackages";
 import { useNav } from "@/src/navigation/Navigations";
@@ -33,6 +33,13 @@ const PackageStart: React.FC = () => {
     if (draft.taskCodes.length === 0) found.tasks = "Choose at least one task";
     setErrors(found);
     if (Object.keys(found).length === 0) navigation.navigate("PackageConditions");
+  };
+
+  /** A sheet edits only its own group: the other group's ticks are kept. */
+  const changeTasks = (group: readonly { code: string }[], values: string[]) => {
+    const others = draft.taskCodes.filter((code) => !group.some((t) => t.code === code));
+    answer({ taskCodes: [...others, ...values] });
+    setErrors((prev) => ({ ...prev, tasks: undefined }));
   };
 
   const heading = { title: "Care Packages", subtitle: "Tell us what care is needed and we will match you with the right package" };
@@ -78,30 +85,29 @@ const PackageStart: React.FC = () => {
           Tick everything that applies. You can tick from both lists.
         </Text>
       </View>
-      <Checklist
-        title="Everyday care"
-        hint="Done by a carer"
-        items={tasks.carer}
-        selected={draft.taskCodes}
-        onToggle={(code) => {
-          answer({ taskCodes: toggleCode(draft.taskCodes, code) });
-          setErrors((prev) => ({ ...prev, tasks: undefined }));
-        }}
+      <MultiSelect
+        label="Everyday care (done by a carer)"
+        placeholder="Select tasks"
+        options={tasks.carer.map((t) => ({ value: t.code, label: t.label }))}
+        values={draft.taskCodes}
+        onChange={(values) => changeTasks(tasks.carer, values)}
       />
-      <Checklist
-        title="Nursing care"
-        hint="Done by a nurse"
-        items={tasks.nurse}
-        selected={draft.taskCodes}
-        onToggle={(code) => {
-          answer({ taskCodes: toggleCode(draft.taskCodes, code) });
-          setErrors((prev) => ({ ...prev, tasks: undefined }));
-        }}
+      <MultiSelect
+        label="Nursing care (done by a nurse)"
+        placeholder="Select tasks"
+        options={tasks.nurse.map((t) => ({ value: t.code, label: t.label }))}
+        values={draft.taskCodes}
+        onChange={(values) => changeTasks(tasks.nurse, values)}
       />
-      {errors.tasks ? (
-        <Text color={theme.colors.secondary} accessibilityRole="alert">
-          {errors.tasks}
-        </Text>
+      {/* Both messages are repeated here, beside the button: the "who" field is far above it on a long page. */}
+      {errors.forWhom || errors.tasks ? (
+        <View style={{ gap: theme.spacing.xs }}>
+          {[errors.forWhom, errors.tasks].filter(Boolean).map((message) => (
+            <Text key={message} color={theme.colors.secondary} accessibilityRole="alert">
+              {message}
+            </Text>
+          ))}
+        </View>
       ) : null}
       <Button title={draft.taskCodes.length > 0 ? `Continue (${countText(draft.taskCodes.length, "task")})` : "Continue"} onPress={next} />
     </AuthPage>
