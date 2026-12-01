@@ -124,6 +124,12 @@ const Home: React.FC = () => {
             </View>
             <Text variant="small" weight="medium">Care Packages</Text>
           </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="My Packages" onPress={() => navigation.navigate("MyPackages")} style={styles.quick}>
+            <View style={styles.quickCircle}>
+              <Icon name="receipt-outline" size={28} color={theme.colors.secondary} />
+            </View>
+            <Text variant="small" weight="medium">My Packages</Text>
+          </Pressable>
         </View>
 
         <Text weight="bold" style={styles.heading}>
@@ -247,7 +253,7 @@ const styles = StyleSheet.create({
   bannerText: { flex: 1, gap: theme.spacing.xs, paddingRight: theme.spacing.sm },
   startBooking: { paddingHorizontal: theme.spacing.md, minHeight: 40 },
   heading: { fontSize: theme.sizes.subtitle, marginTop: theme.spacing.xs },
-  quickRow: { flexDirection: "row", gap: theme.spacing.lg },
+  quickRow: { flexDirection: "row", gap: theme.spacing.md },
   quick: { alignItems: "center", alignSelf: "flex-start", gap: theme.spacing.xs, paddingLeft: theme.spacing.xs },
   quickCircle: { width: 62, height: 62, borderRadius: 31, backgroundColor: QUICK_TILE_TINT, borderWidth: 1, borderColor: "#D9E4E6", alignItems: "center", justifyContent: "center" },
   quickIcon: { width: 46, height: 37 },

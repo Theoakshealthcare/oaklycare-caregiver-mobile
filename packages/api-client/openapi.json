@@ -5168,6 +5168,225 @@
         }
       }
     },
+    "/api/v1/booking/{booking_id}/visit-days": {
+      "get": {
+        "tags": [
+          "booking",
+          "Patient Bookings"
+        ],
+        "summary": "The visit days of a recurring booking and which can be moved (booker only)",
+        "description": "Every visit day (oldest first) with ``can_reschedule`` and the reason when not. Only ONE day moves at a time; moving the\nwhole booking and cancelling it stay with support. Each day has its own free reschedules.",
+        "operationId": "list_visit_days_api_v1_booking__booking_id__visit_days_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesDaysResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the booker. detail = {code: not_your_booking, message}"
+          },
+          "404": {
+            "description": "detail.code is booking_not_found or visit_day_not_found"
+          },
+          "409": {
+            "description": "detail.code not_a_series: the booking is a single visit"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/booking/{booking_id}/visit-days/{day_id}/reschedule-terms": {
+      "get": {
+        "tags": [
+          "booking",
+          "Patient Bookings"
+        ],
+        "summary": "Can this visit day be moved, and to when? (booker only)",
+        "description": "Always 200 for the booker: ``can_reschedule`` is false with a ``reason`` when it cannot be done. The new time must be more\nthan ``free_hours`` from now, at most 28 days ahead, inside ``term_start`` to ``term_end``, on a day without another visit of\nthis booking, and a time the assigned caregiver can make. ``price`` never changes for a series. A preview only.",
+        "operationId": "get_visit_day_terms_api_v1_booking__booking_id__visit_days__day_id__reschedule_terms_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "day_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Day Id"
+            }
+          },
+          {
+            "name": "new_scheduled_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional: the time the person picked, to check it before confirming",
+              "title": "New Scheduled Date"
+            },
+            "description": "Optional: the time the person picked, to check it before confirming"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitDayTermsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the booker. detail = {code: not_your_booking, message}"
+          },
+          "404": {
+            "description": "detail.code is booking_not_found or visit_day_not_found"
+          },
+          "409": {
+            "description": "detail.code not_a_series"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/booking/{booking_id}/visit-days/{day_id}/reschedule": {
+      "post": {
+        "tags": [
+          "booking",
+          "Patient Bookings"
+        ],
+        "summary": "Move ONE visit day of a recurring booking (booker only)",
+        "description": "Move one visit day to a new time, free of charge. Only that day moves; the caregiver stays on the booking and is told, their\nearnings are unchanged, and no money moves. Idempotent: send a ``request_id``; repeating it (or the same target time) returns\nthe first result with ``already_rescheduled`` true and uses no second free reschedule.",
+        "operationId": "reschedule_visit_day_api_v1_booking__booking_id__visit_days__day_id__reschedule_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "day_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Day Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitDayRescheduleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitDayRescheduleResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the booker. detail = {code: not_your_booking, message}"
+          },
+          "404": {
+            "description": "detail.code is booking_not_found or visit_day_not_found"
+          },
+          "409": {
+            "description": "detail.code is one of not_a_series, booking_already_cancelled, booking_not_reschedulable, booking_unpaid, series_not_staffed, visit_day_not_reschedulable, reschedule_window_closed, reschedule_limit_reached, caregiver_unavailable, visit_under_way, request_id_reused or price_changed (detail.price holds the quote)"
+          },
+          "422": {
+            "description": "detail.code is one of same_time, new_time_too_soon, new_time_too_far, new_time_outside_series, another_visit_that_day or request_id_too_long"
+          }
+        }
+      }
+    },
     "/api/v1/packages/catalogue": {
       "get": {
         "tags": [
@@ -14852,6 +15071,26 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "staffing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffing",
+            "description": "null until paid; unstaffed | partial | full for the current month"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSlotOut"
+            },
+            "type": "array",
+            "title": "Slots",
+            "description": "every slot, those still needing a caregiver first"
+          },
           "plan": {
             "$ref": "#/components/schemas/OrderPlanOut"
           },
@@ -14992,6 +15231,8 @@
           "paid_at",
           "refund_required",
           "created_at",
+          "staffing",
+          "slots",
           "plan",
           "starts_on",
           "ends_on",
@@ -15230,6 +15471,127 @@
           "email"
         ],
         "title": "AdminRef"
+      },
+      "AdminSlotOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "month_index": {
+            "type": "integer",
+            "title": "Month Index"
+          },
+          "provider_kind": {
+            "type": "string",
+            "title": "Provider Kind"
+          },
+          "ordinal": {
+            "type": "integer",
+            "title": "Ordinal"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "provider_pay_kobo": {
+            "type": "integer",
+            "title": "Provider Pay Kobo"
+          },
+          "visit_minutes": {
+            "type": "integer",
+            "title": "Visit Minutes"
+          },
+          "visit_days": {
+            "type": "integer",
+            "title": "Visit Days"
+          },
+          "filled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filled At"
+          },
+          "booking_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id"
+          },
+          "booking_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Code"
+          },
+          "dispatch_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch State"
+          },
+          "caregiver_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caregiver Id"
+          },
+          "caregiver_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caregiver Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "month_index",
+          "provider_kind",
+          "ordinal",
+          "status",
+          "provider_pay_kobo",
+          "visit_minutes",
+          "visit_days",
+          "filled_at",
+          "booking_id",
+          "booking_code",
+          "dispatch_state",
+          "caregiver_id",
+          "caregiver_name"
+        ],
+        "title": "AdminSlotOut"
       },
       "AdminTemplate": {
         "properties": {
@@ -20944,6 +21306,64 @@
           "task_count"
         ],
         "title": "CarePlanSummary"
+      },
+      "CareTeamSlotOut": {
+        "properties": {
+          "month_index": {
+            "type": "integer",
+            "title": "Month Index",
+            "description": "1-based month of the term this position belongs to"
+          },
+          "provider_kind": {
+            "type": "string",
+            "title": "Provider Kind",
+            "description": "carer | nurse"
+          },
+          "ordinal": {
+            "type": "integer",
+            "title": "Ordinal",
+            "description": "1-based, per kind: carer 1 of 2, carer 2 of 2"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "open | filled | done | unfilled | replacing | void. `filled` and `done` have a caregiver; `open`, `unfilled` and `replacing` mean we are still finding someone"
+          },
+          "caregiver_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caregiver Name",
+            "description": "null until someone accepts, and while a replacement is being found"
+          },
+          "booking_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id",
+            "description": "the child booking: the visit code, chat and tracking are read through it like any booking"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month_index",
+          "provider_kind",
+          "ordinal",
+          "status",
+          "caregiver_name",
+          "booking_id"
+        ],
+        "title": "CareTeamSlotOut"
       },
       "Caregiver": {
         "properties": {
@@ -27822,6 +28242,26 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "staffing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffing",
+            "description": "null until the order is paid; then unstaffed | partial | full for the CURRENT month: full when every carer/nurse position of it has a caregiver"
+          },
+          "care_team": {
+            "items": {
+              "$ref": "#/components/schemas/CareTeamSlotOut"
+            },
+            "type": "array",
+            "title": "Care Team",
+            "description": "one entry per carer/nurse position per month created so far (empty until paid, and for a moment after)"
+          },
           "payment_error": {
             "anyOf": [
               {
@@ -27865,7 +28305,9 @@
           "paid_at",
           "paid_kobo",
           "refund_required",
-          "created_at"
+          "created_at",
+          "staffing",
+          "care_team"
         ],
         "title": "OrderCreatedOut"
       },
@@ -28089,6 +28531,26 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "staffing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffing",
+            "description": "null until the order is paid; then unstaffed | partial | full for the CURRENT month: full when every carer/nurse position of it has a caregiver"
+          },
+          "care_team": {
+            "items": {
+              "$ref": "#/components/schemas/CareTeamSlotOut"
+            },
+            "type": "array",
+            "title": "Care Team",
+            "description": "one entry per carer/nurse position per month created so far (empty until paid, and for a moment after)"
           }
         },
         "type": "object",
@@ -28121,7 +28583,9 @@
           "paid_at",
           "paid_kobo",
           "refund_required",
-          "created_at"
+          "created_at",
+          "staffing",
+          "care_team"
         ],
         "title": "OrderOut"
       },
@@ -32824,6 +33288,213 @@
         ],
         "title": "RoleOption"
       },
+      "SeriesDayOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "The visit day's id: use it in the reschedule URLs. Stable when days are renumbered; day_index is not."
+          },
+          "day_index": {
+            "type": "integer",
+            "title": "Day Index",
+            "description": "1-based order of the days. Open days are renumbered in date order when one moves, so do not store it."
+          },
+          "day_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Day Date",
+            "description": "The local calendar date of the visit"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "scheduled, in_progress, completed, missed or cancelled"
+          },
+          "can_reschedule": {
+            "type": "boolean",
+            "title": "Can Reschedule",
+            "description": "Whether this day can be moved right now. Hide the button when false; the server decides again when they confirm."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why not: booking_already_cancelled, booking_not_reschedulable, booking_unpaid, series_not_staffed, visit_day_not_reschedulable, reschedule_window_closed or reschedule_limit_reached"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "reschedules_used": {
+            "type": "integer",
+            "title": "Reschedules Used"
+          },
+          "reschedules_left": {
+            "type": "integer",
+            "title": "Reschedules Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "day_index",
+          "day_date",
+          "starts_at",
+          "ends_at",
+          "status",
+          "can_reschedule",
+          "reschedules_used",
+          "reschedules_left"
+        ],
+        "title": "SeriesDayOut"
+      },
+      "SeriesDayRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "day_index": {
+            "type": "integer",
+            "title": "Day Index"
+          },
+          "day_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Day Date"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "day_index",
+          "day_date",
+          "starts_at",
+          "ends_at",
+          "status"
+        ],
+        "title": "SeriesDayRef"
+      },
+      "SeriesDaysResponse": {
+        "properties": {
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booking Id"
+          },
+          "booking_code": {
+            "type": "string",
+            "title": "Booking Code"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "free_hours": {
+            "type": "integer",
+            "title": "Free Hours"
+          },
+          "reschedules_allowed_per_day": {
+            "type": "integer",
+            "title": "Reschedules Allowed Per Day"
+          },
+          "term_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Term Start",
+            "description": "The first date of the booking: a day can only move inside term_start to term_end"
+          },
+          "term_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Term End"
+          },
+          "caregiver_assigned": {
+            "type": "boolean",
+            "title": "Caregiver Assigned"
+          },
+          "earliest_new_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Earliest New Time",
+            "description": "The earliest start a day may move to (now plus the free window, exclusive)"
+          },
+          "latest_new_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Latest New Time",
+            "description": "The latest start a day may move to (now plus the maximum days ahead, inclusive; also never past term_end)"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "visit_days": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesDayOut"
+            },
+            "type": "array",
+            "title": "Visit Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booking_id",
+          "booking_code",
+          "status",
+          "free_hours",
+          "reschedules_allowed_per_day",
+          "term_start",
+          "term_end",
+          "caregiver_assigned",
+          "earliest_new_time",
+          "latest_new_time",
+          "as_of",
+          "visit_days"
+        ],
+        "title": "SeriesDaysResponse"
+      },
       "ServiceCatalogOut": {
         "properties": {
           "service_type": {
@@ -34958,6 +35629,261 @@
         ],
         "title": "VisitDayOut",
         "description": "One visit day of a recurring booking. Never the visit code."
+      },
+      "VisitDayRescheduleRequest": {
+        "properties": {
+          "new_scheduled_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "New Scheduled Date",
+            "description": "The new start time of this visit day (ISO 8601; an offset is converted to UTC). The visit keeps its length."
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id",
+            "description": "A client-generated id (a UUID) for this tap. Sending the same id again returns the first result with already_rescheduled true and changes nothing."
+          },
+          "accepted_total_kobo": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Total Kobo",
+            "description": "new_amount_kobo from the terms: the price the person saw. A series price never changes when a day moves, so this only guards against a stale screen (409 price_changed)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "new_scheduled_date"
+        ],
+        "title": "VisitDayRescheduleRequest"
+      },
+      "VisitDayRescheduleResponse": {
+        "properties": {
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booking Id"
+          },
+          "booking_code": {
+            "type": "string",
+            "title": "Booking Code"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "already_rescheduled": {
+            "type": "boolean",
+            "title": "Already Rescheduled",
+            "description": "True when this repeated a move already made: nothing changed and the first result is returned again"
+          },
+          "visit_day": {
+            "$ref": "#/components/schemas/SeriesDayRef",
+            "description": "The day as it is now (its day_index may have changed)"
+          },
+          "previous_starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Previous Starts At"
+          },
+          "reschedules_used": {
+            "type": "integer",
+            "title": "Reschedules Used"
+          },
+          "reschedules_left": {
+            "type": "integer",
+            "title": "Reschedules Left"
+          },
+          "caregiver_kept": {
+            "type": "boolean",
+            "title": "Caregiver Kept",
+            "description": "Always true: the caregiver stays on the series and is told"
+          },
+          "price": {
+            "$ref": "#/components/schemas/_Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booking_id",
+          "booking_code",
+          "status",
+          "already_rescheduled",
+          "visit_day",
+          "previous_starts_at",
+          "reschedules_used",
+          "reschedules_left",
+          "caregiver_kept",
+          "price"
+        ],
+        "title": "VisitDayRescheduleResponse"
+      },
+      "VisitDayTermsResponse": {
+        "properties": {
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booking Id"
+          },
+          "booking_code": {
+            "type": "string",
+            "title": "Booking Code"
+          },
+          "visit_day": {
+            "$ref": "#/components/schemas/SeriesDayRef"
+          },
+          "can_reschedule": {
+            "type": "boolean",
+            "title": "Can Reschedule"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why not; the same codes as the days list"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "free_hours": {
+            "type": "integer",
+            "title": "Free Hours"
+          },
+          "reschedules_used": {
+            "type": "integer",
+            "title": "Reschedules Used",
+            "description": "Reschedules already made of THIS day"
+          },
+          "reschedules_allowed": {
+            "type": "integer",
+            "title": "Reschedules Allowed"
+          },
+          "reschedules_left": {
+            "type": "integer",
+            "title": "Reschedules Left"
+          },
+          "term_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Term Start"
+          },
+          "term_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Term End"
+          },
+          "earliest_new_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Earliest New Time"
+          },
+          "latest_new_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Latest New Time"
+          },
+          "caregiver_assigned": {
+            "type": "boolean",
+            "title": "Caregiver Assigned"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/_Price"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Always unchanged for a series: paid and new are the series total, the difference is 0, handling none"
+          },
+          "new_time_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Time Ok",
+            "description": "Only when new_scheduled_date was sent. The caregiver's own visits are not checked here, only when the person confirms"
+          },
+          "new_time_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Time Reason",
+            "description": "same_time, new_time_too_soon, new_time_too_far, new_time_outside_series, or another_visit_that_day. caregiver_unavailable is only ever answered when the person confirms (POST), never here"
+          },
+          "new_time_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Time Message"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booking_id",
+          "booking_code",
+          "visit_day",
+          "can_reschedule",
+          "free_hours",
+          "reschedules_used",
+          "reschedules_allowed",
+          "reschedules_left",
+          "term_start",
+          "term_end",
+          "earliest_new_time",
+          "latest_new_time",
+          "caregiver_assigned",
+          "as_of"
+        ],
+        "title": "VisitDayTermsResponse"
       },
       "VisitKindOut": {
         "properties": {

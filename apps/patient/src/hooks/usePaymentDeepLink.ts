@@ -43,6 +43,12 @@ export function usePaymentDeepLink(): void {
       const state = navigation.getState();
       const top = state?.routes[state.index];
       const onResult = top?.name === "PaymentResult" ? (top.params as { bookingId?: string } | undefined)?.bookingId : undefined;
+      // A package order's payment screen is already open: the link means "back from its checkout".
+      const onPackage = top?.name === "PackagePayment" ? (top.params as { orderId?: string } | undefined)?.orderId : undefined;
+      if (onPackage && !link.bookingId) {
+        usePaymentReturn.getState().signal(onPackage);
+        return;
+      }
       const linkIds = Object.keys(usePaymentLinks.getState().urls);
       const bookingId = link.bookingId ?? onResult ?? linkIds.at(-1) ?? null;
 

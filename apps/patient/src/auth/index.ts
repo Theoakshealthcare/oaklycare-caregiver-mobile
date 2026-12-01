@@ -4,6 +4,7 @@ import { useStore } from "zustand";
 import { API_BASE_URL } from "@/src/api/config";
 import { queryClient } from "@/src/api/queryClient";
 import { useBookingDraft } from "@/src/hooks/bookingDraft";
+import { usePackageCheckout } from "@/src/hooks/packageCheckout";
 import { usePackageDraft } from "@/src/hooks/packageDraft";
 import { usePaymentLinks } from "@/src/hooks/paymentLinks";
 import { fallguardDraftStorage } from "@/src/services/fallguardDraft";
@@ -38,6 +39,8 @@ export const session = createSession({
     useBookingDraft.getState().reset();
     // The package questionnaire holds conditions (health data) and who the care is for.
     usePackageDraft.getState().reset();
+    // ... and the checkout form holds the care address and position.
+    usePackageCheckout.getState().reset();
     usePaymentLinks.getState().clear();
     // A half-finished FallGuard assessment is health data: it does not stay on the phone for the next person to sign in.
     void fallguardDraftStorage.clear();
