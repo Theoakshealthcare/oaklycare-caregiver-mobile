@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 
+import { session } from "../src/auth";
 import { queryClient } from "../src/api/queryClient";
 import { EMPTY_PACKAGE_DRAFT } from "../src/domain/packages";
 import { usePackageDraft } from "../src/hooks/packageDraft";
@@ -250,6 +251,12 @@ describe("care packages: browse and quote", () => {
     await screen.findByText("We couldn't load the care packages", {}, SLOW);
     expect(screen.queryByRole("button", { name: CARER })).toBeNull();
     view.unmount();
+  });
+
+  it("signing out forgets the questionnaire: conditions are health data and must not wait for the next person on the phone", async () => {
+    usePackageDraft.getState().patch({ forWhom: "Mother", taskCodes: ["laundry"], conditionCodes: ["dementia"] });
+    await session.signOut();
+    expect(usePackageDraft.getState().draft).toEqual(EMPTY_PACKAGE_DRAFT);
   });
 
   it("changing an answer drops the plan and extras chosen for the old answers", () => {

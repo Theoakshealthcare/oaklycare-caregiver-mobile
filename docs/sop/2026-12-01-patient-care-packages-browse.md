@@ -29,6 +29,7 @@
 | **Either/or specialist visits** (Gold): "You choose one specialist visit at checkout: Nutritionist / Dietitian or Physiotherapist" | The pick is made in PR 2 (`specialist_choices`); the PDF's two names are one provider type with that label |
 | **Errors**: the server's plain `message` is shown; a stale list (`unknown_task`, `unknown_condition`, `unknown_addon`, `tier_unavailable`) says "Something you chose is no longer on offer" with "Start again"; FastAPI's list-shaped 422 is never shown as text | Backend guide, section 3.6 |
 | **VIP is a contact, not a plan**: the button opens the catalogue's own `whatsapp_url` in the in-app browser | Backend guide, section 5 point 7 |
+| **Signing out clears the questionnaire** (`auth/index.ts` `onSignedOut` resets `usePackageDraft`) | It holds conditions (health data) and who the care is for; a Jest test pins it (security review finding) |
 | Terms offered: 1, 3, 6, 9, 12 months (capped by `max_term_months`); the discount text is read from `term_discounts` | The backend accepts any 1 to 12; these are the discount steps |
 
 ## What's involved
