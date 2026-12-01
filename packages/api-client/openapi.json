@@ -5613,6 +5613,58 @@
         }
       }
     },
+    "/api/v1/packages/orders/{order_id}/visits": {
+      "get": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "The specialist and add-on visits of one of my package orders",
+        "description": "Every visit the package includes (and the add-ons I bought), month by month, with its status and, once Oakly sets it, the date and\nthe provider. A visit starts `pending_schedule`: Oakly contacts the patient to agree a date. Empty until the order is paid, and for a\npackage with no visits. Never shows what a provider is paid.",
+        "operationId": "get_order_visits_api_v1_packages_orders__order_id__visits_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientVisitsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "detail.code order_not_found (also for another patient's order) or patient_profile_not_found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/packages/orders/{order_id}/payment-link": {
       "post": {
         "tags": [
@@ -9741,6 +9793,236 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/packages/visits": {
+      "get": {
+        "tags": [
+          "admin-care-packages"
+        ],
+        "summary": "Specialist and add-on visits of care packages, those that need an admin first",
+        "operationId": "visit_queue_api_v1_admin_packages_visits_get",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(pending_schedule|dispatching|scheduled|done|skipped|lapsed|unfilled)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "default: pending_schedule, unfilled and dispatching",
+              "title": "Status"
+            },
+            "description": "default: pending_schedule, unfilled and dispatching"
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(nutritionist|physiotherapist|doctor|nurse)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVisitQueueOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/packages/visits/{visit_id}": {
+      "put": {
+        "tags": [
+          "admin-care-packages"
+        ],
+        "summary": "Set the date of a visit: creates its booking and starts finding a provider",
+        "description": "Only a `pending_schedule` visit can be dated. The date must be at least 30 minutes ahead and inside the visit's own month.\nA booking of the visit's service type is created and offered to approved providers with the skill, like any paid booking.",
+        "operationId": "set_visit_date_api_v1_admin_packages_visits__visit_id__put",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "visit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Visit Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitScheduleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVisitItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "detail.code visit_not_found"
+          },
+          "409": {
+            "description": "detail.code: visit_not_schedulable, order_not_active, order_has_no_address, visit_already_closed, visit_in_progress"
+          },
+          "422": {
+            "description": "detail.code: date_in_past, date_outside_month"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/packages/visits/{visit_id}/skip": {
+      "post": {
+        "tags": [
+          "admin-care-packages"
+        ],
+        "summary": "Record that a visit will not happen (the patient declined or was away)",
+        "description": "Final. The visit's booking, if any, is cancelled with no charge to anyone and no refund. Nothing is credited or refunded.",
+        "operationId": "skip_visit_api_v1_admin_packages_visits__visit_id__skip_post",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "visit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Visit Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitSkipIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVisitItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "detail.code visit_not_found"
+          },
+          "409": {
+            "description": "detail.code: visit_not_schedulable, order_not_active, order_has_no_address, visit_already_closed, visit_in_progress"
+          },
+          "422": {
+            "description": "detail.code: date_in_past, date_outside_month"
           }
         }
       }
@@ -17032,6 +17314,243 @@
           "items"
         ],
         "title": "AdminTemplateList"
+      },
+      "AdminVisitItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "order_code": {
+            "type": "string",
+            "title": "Order Code"
+          },
+          "month_index": {
+            "type": "integer",
+            "title": "Month Index"
+          },
+          "months_total": {
+            "type": "integer",
+            "title": "Months Total"
+          },
+          "month_starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Month Starts On",
+            "description": "the first day (Lagos) the visit may be dated"
+          },
+          "month_ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Month Ends On",
+            "description": "the last day; a visit nobody took lapses a few hours after it"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "needs_date": {
+            "type": "boolean",
+            "title": "Needs Date",
+            "description": "true while `pending_schedule`: set the date with `PUT /admin/packages/visits/{id}`"
+          },
+          "required_skill": {
+            "type": "string",
+            "title": "Required Skill",
+            "description": "the caregiver skill the visit needs: the same as `kind`"
+          },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "title": "Duration Minutes"
+          },
+          "provider_pay_kobo": {
+            "type": "integer",
+            "title": "Provider Pay Kobo"
+          },
+          "patient": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Patient",
+            "description": "{id, full_name, phone, masked}: shortened unless the admin has people.pii"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "booking_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id",
+            "description": "assign a provider with the existing `POST /admin/bookings/{booking_id}/assign`; null until dated"
+          },
+          "booking_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Code"
+          },
+          "dispatch_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch State"
+          },
+          "caregiver_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caregiver Id"
+          },
+          "caregiver_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caregiver Name",
+            "description": "shortened unless the admin has people.pii"
+          },
+          "skipped_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skipped Reason"
+          },
+          "lapsed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lapsed At"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "order_id",
+          "order_code",
+          "month_index",
+          "months_total",
+          "month_starts_on",
+          "month_ends_on",
+          "kind",
+          "source",
+          "status",
+          "needs_date",
+          "required_skill",
+          "scheduled_for",
+          "duration_minutes",
+          "provider_pay_kobo",
+          "patient",
+          "city",
+          "state",
+          "booking_id",
+          "booking_code",
+          "dispatch_state",
+          "caregiver_id",
+          "caregiver_name",
+          "skipped_reason",
+          "lapsed_at",
+          "label"
+        ],
+        "title": "AdminVisitItem"
+      },
+      "AdminVisitQueueOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminVisitItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "AdminVisitQueueOut"
       },
       "AlertActionIn": {
         "properties": {
@@ -30651,9 +31170,28 @@
             "title": "Order Code"
           },
           "slot_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Slot Id"
+          },
+          "visit_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Id"
           },
           "month_index": {
             "type": "integer",
@@ -30672,8 +31210,26 @@
             "title": "Ordinal"
           },
           "slot_status": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Slot Status"
+          },
+          "visit_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Status"
           },
           "label": {
             "type": "string",
@@ -30684,16 +31240,14 @@
         "required": [
           "order_id",
           "order_code",
-          "slot_id",
           "month_index",
           "months_total",
           "provider_kind",
           "ordinal",
-          "slot_status",
           "label"
         ],
         "title": "PackageLabelOut",
-        "description": "The care package slot a child booking staffs (null for every ordinary booking)."
+        "description": "The care package slot or visit a child booking staffs (null for every ordinary booking). A slot's child has ``slot_id`` and\n``slot_status`` and a ``provider_kind`` of carer or nurse; a specialist or add-on visit's child has ``visit_id`` and ``visit_status``\nand a ``provider_kind`` of nutritionist, physiotherapist, doctor or nurse (the other pair of keys is null)."
       },
       "PackageMarker": {
         "properties": {
@@ -31566,6 +32120,116 @@
           "updated_at"
         ],
         "title": "PatientTransactionOut"
+      },
+      "PatientVisitOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "month_index": {
+            "type": "integer",
+            "title": "Month Index",
+            "description": "1..term_months: which month of the package this visit belongs to"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "nutritionist | physiotherapist | doctor | nurse (the provider type)"
+          },
+          "kind_label": {
+            "type": "string",
+            "title": "Kind Label",
+            "description": "what to show: for example \"Nutritionist / Dietitian\""
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "`plan`: included in the package. `addon`: bought as a monthly add-on"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "pending_schedule (no date yet: Oakly will contact you) | dispatching (a date is set, finding a provider) | unfilled (no provider yet, Oakly is assigning one) | scheduled | done | skipped | lapsed (the month ended without it)"
+          },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For",
+            "description": "UTC; null until Oakly sets the date"
+          },
+          "provider_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Name",
+            "description": "the provider who accepted; null before that"
+          },
+          "booking_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id",
+            "description": "the visit's booking, for chat, the visit code and tracking, as for any booking; null while pending_schedule, skipped or lapsed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "month_index",
+          "kind",
+          "kind_label",
+          "source",
+          "status",
+          "scheduled_for",
+          "provider_name",
+          "booking_id"
+        ],
+        "title": "PatientVisitOut"
+      },
+      "PatientVisitsOut": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "order_code": {
+            "type": "string",
+            "title": "Order Code"
+          },
+          "visits": {
+            "items": {
+              "$ref": "#/components/schemas/PatientVisitOut"
+            },
+            "type": "array",
+            "title": "Visits",
+            "description": "every visit of every month, in month order; empty until the order is paid or when the plan has none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "order_code",
+          "visits"
+        ],
+        "title": "PatientVisitsOut"
       },
       "PatientVitalCreate": {
         "properties": {
@@ -38669,6 +39333,39 @@
           "label"
         ],
         "title": "VisitKindOut"
+      },
+      "VisitScheduleIn": {
+        "properties": {
+          "scheduled_for": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled For",
+            "description": "when the visit takes place (ISO 8601, with an offset or UTC); at least 30 minutes ahead and inside the visit's own month"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scheduled_for"
+        ],
+        "title": "VisitScheduleIn"
+      },
+      "VisitSkipIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Reason",
+            "description": "why the visit is skipped (the patient declined, was away...); kept on the visit and in the audit trail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "VisitSkipIn"
       },
       "VitalFlagOut": {
         "properties": {

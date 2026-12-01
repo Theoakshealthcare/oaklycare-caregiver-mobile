@@ -1896,6 +1896,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/packages/orders/{order_id}/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The specialist and add-on visits of one of my package orders
+         * @description Every visit the package includes (and the add-ons I bought), month by month, with its status and, once Oakly sets it, the date and
+         *     the provider. A visit starts `pending_schedule`: Oakly contacts the patient to agree a date. Empty until the order is paid, and for a
+         *     package with no visits. Never shows what a provider is paid.
+         */
+        get: operations["get_order_visits_api_v1_packages_orders__order_id__visits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/packages/orders/{order_id}/payment-link": {
         parameters: {
             query?: never;
@@ -3228,6 +3250,64 @@ export interface paths {
         get: operations["staffing_queue_api_v1_admin_packages_staffing_queue_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Specialist and add-on visits of care packages, those that need an admin first */
+        get: operations["visit_queue_api_v1_admin_packages_visits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/visits/{visit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the date of a visit: creates its booking and starts finding a provider
+         * @description Only a `pending_schedule` visit can be dated. The date must be at least 30 minutes ahead and inside the visit's own month.
+         *     A booking of the visit's service type is created and offered to approved providers with the skill, like any paid booking.
+         */
+        put: operations["set_visit_date_api_v1_admin_packages_visits__visit_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/visits/{visit_id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record that a visit will not happen (the patient declined or was away)
+         * @description Final. The visit's booking, if any, is cancelled with no charge to anyone and no refund. Nothing is credited or refunded.
+         */
+        post: operations["skip_visit_api_v1_admin_packages_visits__visit_id__skip_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5450,6 +5530,97 @@ export interface components {
         AdminTemplateList: {
             /** Items */
             items: components["schemas"]["AdminTemplate"][];
+        };
+        /** AdminVisitItem */
+        AdminVisitItem: {
+            /** Id */
+            id: string;
+            /** Order Id */
+            order_id: string;
+            /** Order Code */
+            order_code: string;
+            /** Month Index */
+            month_index: number;
+            /** Months Total */
+            months_total: number;
+            /**
+             * Month Starts On
+             * Format: date
+             * @description the first day (Lagos) the visit may be dated
+             */
+            month_starts_on: string;
+            /**
+             * Month Ends On
+             * Format: date
+             * @description the last day; a visit nobody took lapses a few hours after it
+             */
+            month_ends_on: string;
+            /** Kind */
+            kind: string;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /**
+             * Needs Date
+             * @description true while `pending_schedule`: set the date with `PUT /admin/packages/visits/{id}`
+             */
+            needs_date: boolean;
+            /**
+             * Required Skill
+             * @description the caregiver skill the visit needs: the same as `kind`
+             */
+            required_skill: string;
+            /** Scheduled For */
+            scheduled_for: string | null;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Provider Pay Kobo */
+            provider_pay_kobo: number;
+            /**
+             * Patient
+             * @description {id, full_name, phone, masked}: shortened unless the admin has people.pii
+             */
+            patient: {
+                [key: string]: unknown;
+            };
+            /** City */
+            city: string;
+            /** State */
+            state: string;
+            /**
+             * Booking Id
+             * @description assign a provider with the existing `POST /admin/bookings/{booking_id}/assign`; null until dated
+             */
+            booking_id: string | null;
+            /** Booking Code */
+            booking_code: string | null;
+            /** Dispatch State */
+            dispatch_state: string | null;
+            /** Caregiver Id */
+            caregiver_id: string | null;
+            /**
+             * Caregiver Name
+             * @description shortened unless the admin has people.pii
+             */
+            caregiver_name: string | null;
+            /** Skipped Reason */
+            skipped_reason: string | null;
+            /** Lapsed At */
+            lapsed_at: string | null;
+            /** Label */
+            label: string;
+        };
+        /** AdminVisitQueueOut */
+        AdminVisitQueueOut: {
+            /** Items */
+            items: components["schemas"]["AdminVisitItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /** AlertActionIn */
         AlertActionIn: {
@@ -10705,7 +10876,9 @@ export interface components {
         };
         /**
          * PackageLabelOut
-         * @description The care package slot a child booking staffs (null for every ordinary booking).
+         * @description The care package slot or visit a child booking staffs (null for every ordinary booking). A slot's child has ``slot_id`` and
+         *     ``slot_status`` and a ``provider_kind`` of carer or nurse; a specialist or add-on visit's child has ``visit_id`` and ``visit_status``
+         *     and a ``provider_kind`` of nutritionist, physiotherapist, doctor or nurse (the other pair of keys is null).
          */
         PackageLabelOut: {
             /**
@@ -10715,11 +10888,10 @@ export interface components {
             order_id: string;
             /** Order Code */
             order_code: string;
-            /**
-             * Slot Id
-             * Format: uuid
-             */
-            slot_id: string;
+            /** Slot Id */
+            slot_id?: string | null;
+            /** Visit Id */
+            visit_id?: string | null;
             /** Month Index */
             month_index: number;
             /** Months Total */
@@ -10729,7 +10901,9 @@ export interface components {
             /** Ordinal */
             ordinal: number;
             /** Slot Status */
-            slot_status: string;
+            slot_status?: string | null;
+            /** Visit Status */
+            visit_status?: string | null;
             /** Label */
             label: string;
         };
@@ -11067,6 +11241,63 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** PatientVisitOut */
+        PatientVisitOut: {
+            /** Id */
+            id: string;
+            /**
+             * Month Index
+             * @description 1..term_months: which month of the package this visit belongs to
+             */
+            month_index: number;
+            /**
+             * Kind
+             * @description nutritionist | physiotherapist | doctor | nurse (the provider type)
+             */
+            kind: string;
+            /**
+             * Kind Label
+             * @description what to show: for example "Nutritionist / Dietitian"
+             */
+            kind_label: string;
+            /**
+             * Source
+             * @description `plan`: included in the package. `addon`: bought as a monthly add-on
+             */
+            source: string;
+            /**
+             * Status
+             * @description pending_schedule (no date yet: Oakly will contact you) | dispatching (a date is set, finding a provider) | unfilled (no provider yet, Oakly is assigning one) | scheduled | done | skipped | lapsed (the month ended without it)
+             */
+            status: string;
+            /**
+             * Scheduled For
+             * @description UTC; null until Oakly sets the date
+             */
+            scheduled_for: string | null;
+            /**
+             * Provider Name
+             * @description the provider who accepted; null before that
+             */
+            provider_name: string | null;
+            /**
+             * Booking Id
+             * @description the visit's booking, for chat, the visit code and tracking, as for any booking; null while pending_schedule, skipped or lapsed
+             */
+            booking_id: string | null;
+        };
+        /** PatientVisitsOut */
+        PatientVisitsOut: {
+            /** Order Id */
+            order_id: string;
+            /** Order Code */
+            order_code: string;
+            /**
+             * Visits
+             * @description every visit of every month, in month order; empty until the order is paid or when the plan has none
+             */
+            visits: components["schemas"]["PatientVisitOut"][];
         };
         /** PatientVitalCreate */
         PatientVitalCreate: {
@@ -13892,6 +14123,23 @@ export interface components {
              * @example Nutritionist / Dietitian
              */
             label: string;
+        };
+        /** VisitScheduleIn */
+        VisitScheduleIn: {
+            /**
+             * Scheduled For
+             * Format: date-time
+             * @description when the visit takes place (ISO 8601, with an offset or UTC); at least 30 minutes ahead and inside the visit's own month
+             */
+            scheduled_for: string;
+        };
+        /** VisitSkipIn */
+        VisitSkipIn: {
+            /**
+             * Reason
+             * @description why the visit is skipped (the patient declined, was away...); kept on the visit and in the audit trail
+             */
+            reason: string;
         };
         /**
          * VitalFlagOut
@@ -18338,6 +18586,44 @@ export interface operations {
             };
         };
     };
+    get_order_visits_api_v1_packages_orders__order_id__visits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientVisitsOut"];
+                };
+            };
+            /** @description detail.code order_not_found (also for another patient's order) or patient_profile_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_payment_link_api_v1_packages_orders__order_id__payment_link_post: {
         parameters: {
             query?: never;
@@ -21040,6 +21326,136 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    visit_queue_api_v1_admin_packages_visits_get: {
+        parameters: {
+            query?: {
+                /** @description default: pending_schedule, unfilled and dispatching */
+                status?: string | null;
+                order_id?: string | null;
+                kind?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVisitQueueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_visit_date_api_v1_admin_packages_visits__visit_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                visit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitScheduleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVisitItem"];
+                };
+            };
+            /** @description detail.code visit_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code: visit_not_schedulable, order_not_active, order_has_no_address, visit_already_closed, visit_in_progress */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code: date_in_past, date_outside_month */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    skip_visit_api_v1_admin_packages_visits__visit_id__skip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                visit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitSkipIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVisitItem"];
+                };
+            };
+            /** @description detail.code visit_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code: visit_not_schedulable, order_not_active, order_has_no_address, visit_already_closed, visit_in_progress */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code: date_in_past, date_outside_month */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
