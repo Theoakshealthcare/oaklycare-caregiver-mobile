@@ -1788,6 +1788,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/packages/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My package orders, newest first */
+        get: operations["list_orders_api_v1_packages_orders_get"];
+        put?: never;
+        /**
+         * Buy a care package: the server prices it, then starts the Paystack payment
+         * @description Re-prices the selection with the live catalogue (the same function as the quote), snapshots the price, term, discount,
+         *     add-ons, tasks, conditions, choices and the provider pay shares onto a new order, and returns it with `payment_url` (the
+         *     Paystack checkout). The order is `pending_payment` until the payment is confirmed (webhook, or `verify-payment`); unpaid after
+         *     `payment_expires_at` it expires. **201** for a new order, **200** when the same `idempotency_key` and request were already
+         *     made (the first order comes back, never a second). The body has no price and no patient: anything unlisted is a 422. If
+         *     `expected_total_kobo` is sent and is no longer the server's total: 409 `price_changed`, nothing created.
+         */
+        post: operations["create_order_api_v1_packages_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/packages/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of my package orders */
+        get: operations["get_order_api_v1_packages_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/packages/orders/{order_id}/payment-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get the Pay now link of an order that is not paid yet
+         * @description The checkout link of an unpaid order, so it survives an app restart (read `payment_url`). Paystack is asked first whether
+         *     the order was already paid (a late webhook): if so it is settled and the answer is 409 `order_already_paid`. The order keeps its
+         *     one Paystack reference, so Paystack can charge it only once. `channels` only applies when the server has to make a new link.
+         */
+        post: operations["get_payment_link_api_v1_packages_orders__order_id__payment_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/packages/orders/{order_id}/verify-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Paystack whether the order was paid, and settle it if so (the reconcile call)
+         * @description Call this when the patient returns from the checkout page. The same settlement the webhook runs, so calling it after the
+         *     webhook, or twice, changes nothing. `outcome`: `paid` (settled now), `already_paid`, `pending` (not paid yet), `paid_after_expiry`
+         *     (money arrived after the order expired: support will contact the patient) or `amount_mismatch` (a manual review).
+         */
+        post: operations["verify_payment_api_v1_packages_orders__order_id__verify_payment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/booking-settings/": {
         parameters: {
             query?: never;
@@ -2826,6 +2913,40 @@ export interface paths {
         put?: never;
         /** Reinstate */
         post: operations["reinstate_api_v1_admin_caregivers__caregiver_id__reinstate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Care package orders */
+        get: operations["list_orders_api_v1_admin_packages_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One care package order, with its pay terms */
+        get: operations["get_order_api_v1_admin_packages_orders__order_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4538,6 +4659,133 @@ export interface components {
             last_login_at?: string | null;
             /** Locked Until */
             locked_until?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AdminOrderDetail */
+        AdminOrderDetail: {
+            /** Id */
+            id: string;
+            /** Order Code */
+            order_code: string;
+            /** Patient Id */
+            patient_id: string;
+            /** Patient Name */
+            patient_name: string | null;
+            /** Family */
+            family: string;
+            /** Tier */
+            tier: string;
+            /** Term Months */
+            term_months: number;
+            /** Total Kobo */
+            total_kobo: number;
+            /** Status */
+            status: string;
+            /** Payment Status */
+            payment_status: string;
+            /** Paid At */
+            paid_at: string | null;
+            /** Refund Required */
+            refund_required: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            plan: components["schemas"]["OrderPlanOut"];
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            price: components["schemas"]["OrderPriceOut"];
+            /** Addons */
+            addons: components["schemas"]["OrderAddonOut"][];
+            /** Task Codes */
+            task_codes: string[];
+            /** Specialist Choices */
+            specialist_choices: {
+                [key: string]: unknown;
+            }[];
+            /** Patient Address */
+            patient_address: string | null;
+            /** Patient City */
+            patient_city: string;
+            /** Patient State */
+            patient_state: string;
+            /** Booking For */
+            booking_for: string;
+            /** Paystack Reference */
+            paystack_reference: string;
+            /**
+             * Payment Expires At
+             * Format: date-time
+             */
+            payment_expires_at: string;
+            /** Paid Kobo */
+            paid_kobo: number | null;
+            /** Paystack Fee Kobo */
+            paystack_fee_kobo: number | null;
+            /** Payment Failure Reason */
+            payment_failure_reason: string | null;
+            /** Refund Required Reason */
+            refund_required_reason: string | null;
+            /**
+             * Pay Terms
+             * @description the platform cut, the weights and each provider's computed monthly pay as snapshotted at creation
+             */
+            pay_terms: {
+                [key: string]: unknown;
+            };
+            /** Idempotency Key */
+            idempotency_key: string;
+        };
+        /** AdminOrderList */
+        AdminOrderList: {
+            /** Items */
+            items: components["schemas"]["AdminOrderRow"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** AdminOrderRow */
+        AdminOrderRow: {
+            /** Id */
+            id: string;
+            /** Order Code */
+            order_code: string;
+            /** Patient Id */
+            patient_id: string;
+            /** Patient Name */
+            patient_name: string | null;
+            /** Family */
+            family: string;
+            /** Tier */
+            tier: string;
+            /** Term Months */
+            term_months: number;
+            /** Total Kobo */
+            total_kobo: number;
+            /** Status */
+            status: string;
+            /** Payment Status */
+            payment_status: string;
+            /** Paid At */
+            paid_at: string | null;
+            /** Refund Required */
+            refund_required: boolean;
             /**
              * Created At
              * Format: date-time
@@ -9267,6 +9515,324 @@ export interface components {
             /** Response At */
             response_at?: string | null;
         };
+        /** OrderAddonOut */
+        OrderAddonOut: {
+            /** Code */
+            code: string;
+            /** Display Name */
+            display_name: string;
+            /** Visit Kind */
+            visit_kind: string;
+            /** Monthly Price Kobo */
+            monthly_price_kobo: number;
+        };
+        /**
+         * OrderCreateIn
+         * @description What the patient app sends at checkout. The server re-prices everything: there is no price, patient or plan id here, and any
+         *     field not listed is a 422 (so a client can never send one).
+         */
+        OrderCreateIn: {
+            /**
+             * Idempotency Key
+             * @description a random id the app makes once per checkout (a UUID is fine); sending the same key again returns the same order and never a second one
+             */
+            idempotency_key: string;
+            /**
+             * Task Codes
+             * @description as in `POST /packages/quote`
+             */
+            task_codes: string[];
+            /** Condition Codes */
+            condition_codes?: string[];
+            /**
+             * Term Months
+             * @description 1 to `max_term_months`
+             * @default 1
+             */
+            term_months: number;
+            /** Addon Codes */
+            addon_codes?: string[];
+            /**
+             * Tier
+             * @description required here (the quote may leave it out)
+             * @enum {string}
+             */
+            tier: "basic" | "gold" | "premium";
+            /**
+             * Specialist Choices
+             * @description one entry per either/or visit in the quote's `choices_required`
+             */
+            specialist_choices?: components["schemas"]["SpecialistChoiceIn"][];
+            /**
+             * Starts On
+             * @description the first day of the term; left out it is tomorrow (Lagos); at most 60 days ahead
+             */
+            starts_on?: string | null;
+            /**
+             * Expected Total Kobo
+             * @description the total the patient was shown. Never used as the price: if it differs from the server's, nothing is created and the answer is 409 price_changed
+             */
+            expected_total_kobo?: number | null;
+            /**
+             * Patient Address
+             * @description where the care happens
+             */
+            patient_address: string;
+            /** Patient Latitude */
+            patient_latitude: number;
+            /** Patient Longitude */
+            patient_longitude: number;
+            /** Patient City */
+            patient_city: string;
+            /** Patient State */
+            patient_state: string;
+            /**
+             * Booking For
+             * @example Myself
+             */
+            booking_for: string;
+            /**
+             * Channels
+             * @description Optional. Which payment methods Paystack's checkout page offers: ["card"], ["bank_transfer"] or both. Left out, Paystack shows its own default channels. Only applied when the payment link is first made: the same booking always keeps the link it was created with.
+             */
+            channels?: ("card" | "bank_transfer")[] | null;
+        };
+        /** OrderCreatedOut */
+        OrderCreatedOut: {
+            /** Id */
+            id: string;
+            /**
+             * Order Code
+             * @example PKG-7K2M9QXA
+             */
+            order_code: string;
+            /**
+             * Status
+             * @description pending_payment | active | completed | cancelled | expired
+             */
+            status: string;
+            /**
+             * Payment Status
+             * @description pending | paid | failed
+             */
+            payment_status: string;
+            /** Family */
+            family: string;
+            /** Tier */
+            tier: string;
+            plan: components["schemas"]["OrderPlanOut"];
+            /** Term Months */
+            term_months: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            price: components["schemas"]["OrderPriceOut"];
+            /** Addons */
+            addons: components["schemas"]["OrderAddonOut"][];
+            /** Task Codes */
+            task_codes: string[];
+            /** Condition Codes */
+            condition_codes: string[];
+            /** Specialist Choices */
+            specialist_choices: {
+                [key: string]: unknown;
+            }[];
+            /** Patient Address */
+            patient_address: string | null;
+            /** Patient Latitude */
+            patient_latitude: number | null;
+            /** Patient Longitude */
+            patient_longitude: number | null;
+            /** Patient City */
+            patient_city: string;
+            /** Patient State */
+            patient_state: string;
+            /** Booking For */
+            booking_for: string;
+            /** Paystack Reference */
+            paystack_reference: string;
+            /**
+             * Payment Url
+             * @description the Paystack checkout link; present only while the order can still be paid
+             */
+            payment_url: string | null;
+            /** Payment Access Code */
+            payment_access_code: string | null;
+            /**
+             * Payment Expires At
+             * Format: date-time
+             */
+            payment_expires_at: string;
+            /** Paid At */
+            paid_at: string | null;
+            /** Paid Kobo */
+            paid_kobo: number | null;
+            /**
+             * Refund Required
+             * @description true when money arrived for an order that could not take it (expired): tell the patient support will contact them
+             */
+            refund_required: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Payment Error
+             * @description set when the order was created but Paystack would not start the payment: call `POST /packages/orders/{id}/payment-link` to try again
+             */
+            payment_error?: string | null;
+        };
+        /** OrderListOut */
+        OrderListOut: {
+            /** Items */
+            items: components["schemas"]["OrderOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** OrderOut */
+        OrderOut: {
+            /** Id */
+            id: string;
+            /**
+             * Order Code
+             * @example PKG-7K2M9QXA
+             */
+            order_code: string;
+            /**
+             * Status
+             * @description pending_payment | active | completed | cancelled | expired
+             */
+            status: string;
+            /**
+             * Payment Status
+             * @description pending | paid | failed
+             */
+            payment_status: string;
+            /** Family */
+            family: string;
+            /** Tier */
+            tier: string;
+            plan: components["schemas"]["OrderPlanOut"];
+            /** Term Months */
+            term_months: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            price: components["schemas"]["OrderPriceOut"];
+            /** Addons */
+            addons: components["schemas"]["OrderAddonOut"][];
+            /** Task Codes */
+            task_codes: string[];
+            /** Condition Codes */
+            condition_codes: string[];
+            /** Specialist Choices */
+            specialist_choices: {
+                [key: string]: unknown;
+            }[];
+            /** Patient Address */
+            patient_address: string | null;
+            /** Patient Latitude */
+            patient_latitude: number | null;
+            /** Patient Longitude */
+            patient_longitude: number | null;
+            /** Patient City */
+            patient_city: string;
+            /** Patient State */
+            patient_state: string;
+            /** Booking For */
+            booking_for: string;
+            /** Paystack Reference */
+            paystack_reference: string;
+            /**
+             * Payment Url
+             * @description the Paystack checkout link; present only while the order can still be paid
+             */
+            payment_url: string | null;
+            /** Payment Access Code */
+            payment_access_code: string | null;
+            /**
+             * Payment Expires At
+             * Format: date-time
+             */
+            payment_expires_at: string;
+            /** Paid At */
+            paid_at: string | null;
+            /** Paid Kobo */
+            paid_kobo: number | null;
+            /**
+             * Refund Required
+             * @description true when money arrived for an order that could not take it (expired): tell the patient support will contact them
+             */
+            refund_required: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** OrderPlanOut */
+        OrderPlanOut: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Provider Slots
+             * @description [{kind, count}] as sold
+             */
+            provider_slots: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Monthly Visits
+             * @description [{kinds, count}] as sold
+             */
+            monthly_visits: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** OrderPriceOut */
+        OrderPriceOut: {
+            /** Monthly Package Kobo */
+            monthly_package_kobo: number;
+            /** Monthly Addons Kobo */
+            monthly_addons_kobo: number;
+            /** Subtotal Kobo */
+            subtotal_kobo: number;
+            /** Discount Kobo */
+            discount_kobo: number;
+            /**
+             * Total Kobo
+             * @description what Paystack is asked to charge, and what is checked when the payment arrives
+             */
+            total_kobo: number;
+        };
+        /** OrderVerifyOut */
+        OrderVerifyOut: {
+            /**
+             * Outcome
+             * @description paid | already_paid | pending | amount_mismatch | paid_after_expiry
+             */
+            outcome: string;
+            order: components["schemas"]["OrderOut"];
+        };
         /** PartyOut */
         PartyOut: {
             /**
@@ -9634,6 +10200,11 @@ export interface components {
             /** Corrects Vital Id */
             corrects_vital_id?: string | null;
             /**
+             * Correction Not Applied
+             * @default false
+             */
+            correction_not_applied: boolean;
+            /**
              * Superseded
              * @default false
              */
@@ -9678,6 +10249,14 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** PaymentLinkIn */
+        PaymentLinkIn: {
+            /**
+             * Channels
+             * @description Optional. Which payment methods Paystack's checkout page offers: ["card"], ["bank_transfer"] or both. Left out, Paystack shows its own default channels. Only applied when the payment link is first made: the same booking always keeps the link it was created with.
+             */
+            channels?: ("card" | "bank_transfer")[] | null;
         };
         /**
          * PaymentLinkRequest
@@ -10379,14 +10958,20 @@ export interface components {
             count: number;
             /**
              * Visit Minutes
-             * @description PLACEHOLDER until `schedule_confirmed`: each provider makes one visit of this length each day
+             * @description PROVISIONAL until `schedule_confirmed`: each provider makes one visit of this length on each visit day
              * @example 240
              */
             visit_minutes: number;
             /**
+             * Visit Pattern
+             * @description 'weekdays' (Monday to Friday) or 'daily': which days the visits fall on
+             * @example weekdays
+             */
+            visit_pattern: string;
+            /**
              * Visit Days Per Month
-             * @description PLACEHOLDER until `schedule_confirmed`: on this many days a month
-             * @example 30
+             * @description PROVISIONAL until `schedule_confirmed`: how many visit days a month the pattern gives (22 for weekdays, 30 for daily)
+             * @example 22
              */
             visit_days_per_month: number;
         };
@@ -11085,6 +11670,19 @@ export interface components {
         SkillsIn: {
             /** Skills */
             skills: components["schemas"]["SkillIn"][];
+        };
+        /** SpecialistChoiceIn */
+        SpecialistChoiceIn: {
+            /**
+             * Kinds
+             * @description the `kinds` of the either/or entry exactly as `choices_required` listed them
+             */
+            kinds: string[];
+            /**
+             * Kind
+             * @description the ONE kind the patient picked; must be one of `kinds`
+             */
+            kind: string;
         };
         /** SpecialtiesOut */
         SpecialtiesOut: {
@@ -15972,6 +16570,232 @@ export interface operations {
             };
         };
     };
+    list_orders_api_v1_packages_orders_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_order_api_v1_packages_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderCreatedOut"];
+                };
+            };
+            /** @description detail.code order_not_found (also for another patient's order) or patient_profile_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code: the quote's codes (no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term) or choice_required, invalid_choice, choice_not_needed, invalid_start_date; anything else in the body is a plain validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code payment_check_unavailable, payment_link_unavailable or pay_terms_unavailable; nothing changed, retry */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_order_api_v1_packages_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description detail.code order_not_found (also for another patient's order) or patient_profile_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_payment_link_api_v1_packages_orders__order_id__payment_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PaymentLinkIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description detail.code order_not_found (also for another patient's order) or patient_profile_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code: the quote's codes (no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term) or choice_required, invalid_choice, choice_not_needed, invalid_start_date; anything else in the body is a plain validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code payment_check_unavailable, payment_link_unavailable or pay_terms_unavailable; nothing changed, retry */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verify_payment_api_v1_packages_orders__order_id__verify_payment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderVerifyOut"];
+                };
+            };
+            /** @description detail.code order_not_found (also for another patient's order) or patient_profile_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code: the quote's codes (no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term) or choice_required, invalid_choice, choice_not_needed, invalid_start_date; anything else in the body is a plain validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code payment_check_unavailable, payment_link_unavailable or pay_terms_unavailable; nothing changed, retry */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_booking_settings_api_v1_booking_settings__get: {
         parameters: {
             query?: never;
@@ -17970,6 +18794,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_orders_api_v1_admin_packages_orders_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                payment_status?: string | null;
+                /** @description true: money arrived for an order that could not take it */
+                refund_required?: boolean | null;
+                patient_id?: string | null;
+                /** @description the start of an order code */
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_order_api_v1_admin_packages_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderDetail"];
                 };
             };
             /** @description Validation Error */

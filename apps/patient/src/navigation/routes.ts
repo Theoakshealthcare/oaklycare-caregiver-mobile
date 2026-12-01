@@ -17,6 +17,9 @@ import CancelBooking from "@/src/screens/booking/CancelBooking";
 import RescheduleBooking from "@/src/screens/booking/RescheduleBooking";
 import PaymentDetails from "@/src/screens/booking/PaymentDetails";
 import PaymentResult from "@/src/screens/booking/PaymentResult";
+import PackageConditions from "@/src/screens/packages/PackageConditions";
+import PackagePlans from "@/src/screens/packages/PackagePlans";
+import PackageStart from "@/src/screens/packages/PackageStart";
 import FallAssessment from "@/src/screens/fall/FallAssessment";
 import FallConsent from "@/src/screens/fall/FallConsent";
 import FallHistory from "@/src/screens/fall/FallHistory";
@@ -77,6 +80,10 @@ export const APP_SCREENS: ScreenDef[] = [
   { name: "BookingSummary", component: BookingSummary },
   { name: "PaymentDetails", component: PaymentDetails },
   { name: "PaymentResult", component: PaymentResult },
+  // Care packages: the questionnaire and the matched plans with their price (checkout is a later screen).
+  { name: "PackageStart", component: PackageStart },
+  { name: "PackageConditions", component: PackageConditions },
+  { name: "PackagePlans", component: PackagePlans },
   // The details sheet and the cancel dialogs are drawn over the bookings list, as the designs show them.
   { name: "BookingDetails", component: BookingDetails, options: { presentation: "transparentModal", animation: "slide_from_bottom", cardStyle: { backgroundColor: "transparent" } } },
   { name: "CancelBooking", component: CancelBooking, options: { presentation: "transparentModal", animation: "fade", cardStyle: { backgroundColor: "transparent" } } },

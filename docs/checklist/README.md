@@ -3,6 +3,13 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Patient app: care packages, browse and quote (2026-12-01, branch `feature/patient-care-packages-browse`, [SOP](../sop/2026-12-01-patient-care-packages-browse.md))
+- [x] Two-step questionnaire (who the care is for + 24 tasks in two bottom sheets, then optional conditions); no provider-category question; the backend picks the family
+- [x] Matched plans with the server's reason, three tier cards, term pills with the upfront discount, extras by family, live price and pinned total from `POST /packages/quote` (no price maths on the phone); Combo "final price confirmed at checkout"; hours shown as to be confirmed
+- [x] Home "Care Packages" tile; VIP WhatsApp contact; api-client regenerated; Jest on the real backend captures; walked on the iPhone 16e simulator (screenshots in `docs/captures/patient-packages/`)
+- [ ] Checkout, Paystack and My package: PR 2 (`feature/patient-care-packages-checkout`)
+- [ ] No Figma screen exists for packages: owner may want a design pass
+
 ## Admin console: Prices page (Money > Prices, 2026-11-30, branch `feature/admin-prices-page`)
 - [x] Reads the latest `booking_settings` version; an admin with `pricing.write` publishes a new one: base fee, platform fee %, discount, surge + multiplier, one multiplier per service, with the price per hour beside each, a required reason, and a confirm dialog with old vs new numbers ([SOP](../sop/2026-11-30-admin-prices-page.md))
 - [x] Shows each service's enabled / priced / bookable status and an enable switch (existing `PUT /admin/service-catalog/{type}`; `service_has_no_price` shown verbatim); read-only version history

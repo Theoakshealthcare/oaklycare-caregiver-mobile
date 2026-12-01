@@ -5235,6 +5235,284 @@
         ]
       }
     },
+    "/api/v1/packages/orders": {
+      "post": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "Buy a care package: the server prices it, then starts the Paystack payment",
+        "description": "Re-prices the selection with the live catalogue (the same function as the quote), snapshots the price, term, discount,\nadd-ons, tasks, conditions, choices and the provider pay shares onto a new order, and returns it with `payment_url` (the\nPaystack checkout). The order is `pending_payment` until the payment is confirmed (webhook, or `verify-payment`); unpaid after\n`payment_expires_at` it expires. **201** for a new order, **200** when the same `idempotency_key` and request were already\nmade (the first order comes back, never a second). The body has no price and no patient: anything unlisted is a 422. If\n`expected_total_kobo` is sent and is no longer the server's total: 409 `price_changed`, nothing created.",
+        "operationId": "create_order_api_v1_packages_orders_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderCreatedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "detail.code order_not_found (also for another patient's order) or patient_profile_not_found"
+          },
+          "409": {
+            "description": "detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review"
+          },
+          "422": {
+            "description": "detail.code: the quote's codes (no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term) or choice_required, invalid_choice, choice_not_needed, invalid_start_date; anything else in the body is a plain validation error"
+          },
+          "503": {
+            "description": "detail.code payment_check_unavailable, payment_link_unavailable or pay_terms_unavailable; nothing changed, retry"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "My package orders, newest first",
+        "operationId": "list_orders_api_v1_packages_orders_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/packages/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "One of my package orders",
+        "operationId": "get_order_api_v1_packages_orders__order_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "detail.code order_not_found (also for another patient's order) or patient_profile_not_found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/packages/orders/{order_id}/payment-link": {
+      "post": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "Get the Pay now link of an order that is not paid yet",
+        "description": "The checkout link of an unpaid order, so it survives an app restart (read `payment_url`). Paystack is asked first whether\nthe order was already paid (a late webhook): if so it is settled and the answer is 409 `order_already_paid`. The order keeps its\none Paystack reference, so Paystack can charge it only once. `channels` only applies when the server has to make a new link.",
+        "operationId": "get_payment_link_api_v1_packages_orders__order_id__payment_link_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PaymentLinkIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "detail.code order_not_found (also for another patient's order) or patient_profile_not_found"
+          },
+          "409": {
+            "description": "detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review"
+          },
+          "422": {
+            "description": "detail.code: the quote's codes (no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term) or choice_required, invalid_choice, choice_not_needed, invalid_start_date; anything else in the body is a plain validation error"
+          },
+          "503": {
+            "description": "detail.code payment_check_unavailable, payment_link_unavailable or pay_terms_unavailable; nothing changed, retry"
+          }
+        }
+      }
+    },
+    "/api/v1/packages/orders/{order_id}/verify-payment": {
+      "post": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "Ask Paystack whether the order was paid, and settle it if so (the reconcile call)",
+        "description": "Call this when the patient returns from the checkout page. The same settlement the webhook runs, so calling it after the\nwebhook, or twice, changes nothing. `outcome`: `paid` (settled now), `already_paid`, `pending` (not paid yet), `paid_after_expiry`\n(money arrived after the order expired: support will contact the patient) or `amount_mismatch` (a manual review).",
+        "operationId": "verify_payment_api_v1_packages_orders__order_id__verify_payment_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderVerifyOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "detail.code order_not_found (also for another patient's order) or patient_profile_not_found"
+          },
+          "409": {
+            "description": "detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review"
+          },
+          "422": {
+            "description": "detail.code: the quote's codes (no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term) or choice_required, invalid_choice, choice_not_needed, invalid_start_date; anything else in the body is a plain validation error"
+          },
+          "503": {
+            "description": "detail.code payment_check_unavailable, payment_link_unavailable or pay_terms_unavailable; nothing changed, retry"
+          }
+        }
+      }
+    },
     "/api/v1/booking-settings/": {
       "get": {
         "tags": [
@@ -8321,6 +8599,203 @@
               "application/json": {
                 "schema": {
                   "title": "Response Reinstate Api V1 Admin Caregivers  Caregiver Id  Reinstate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/packages/orders": {
+      "get": {
+        "tags": [
+          "admin-care-packages"
+        ],
+        "summary": "Care package orders",
+        "operationId": "list_orders_api_v1_admin_packages_orders_get",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(pending_payment|active|completed|cancelled|expired)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "payment_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(pending|paid|failed)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payment Status"
+            }
+          },
+          {
+            "name": "refund_required",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "true: money arrived for an order that could not take it",
+              "title": "Refund Required"
+            },
+            "description": "true: money arrived for an order that could not take it"
+          },
+          {
+            "name": "patient_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "the start of an order code",
+              "title": "Q"
+            },
+            "description": "the start of an order code"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/packages/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "admin-care-packages"
+        ],
+        "summary": "One care package order, with its pay terms",
+        "operationId": "get_order_api_v1_admin_packages_orders__order_id__get",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDetail"
                 }
               }
             }
@@ -14307,6 +14782,358 @@
         ],
         "title": "AdminListItem"
       },
+      "AdminOrderDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "order_code": {
+            "type": "string",
+            "title": "Order Code"
+          },
+          "patient_id": {
+            "type": "string",
+            "title": "Patient Id"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months"
+          },
+          "total_kobo": {
+            "type": "integer",
+            "title": "Total Kobo"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "payment_status": {
+            "type": "string",
+            "title": "Payment Status"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "refund_required": {
+            "type": "boolean",
+            "title": "Refund Required"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/OrderPlanOut"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "price": {
+            "$ref": "#/components/schemas/OrderPriceOut"
+          },
+          "addons": {
+            "items": {
+              "$ref": "#/components/schemas/OrderAddonOut"
+            },
+            "type": "array",
+            "title": "Addons"
+          },
+          "task_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Task Codes"
+          },
+          "specialist_choices": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Specialist Choices"
+          },
+          "patient_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Address"
+          },
+          "patient_city": {
+            "type": "string",
+            "title": "Patient City"
+          },
+          "patient_state": {
+            "type": "string",
+            "title": "Patient State"
+          },
+          "booking_for": {
+            "type": "string",
+            "title": "Booking For"
+          },
+          "paystack_reference": {
+            "type": "string",
+            "title": "Paystack Reference"
+          },
+          "payment_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Payment Expires At"
+          },
+          "paid_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Kobo"
+          },
+          "paystack_fee_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paystack Fee Kobo"
+          },
+          "payment_failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Failure Reason"
+          },
+          "refund_required_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Required Reason"
+          },
+          "pay_terms": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Pay Terms",
+            "description": "the platform cut, the weights and each provider's computed monthly pay as snapshotted at creation"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "title": "Idempotency Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "order_code",
+          "patient_id",
+          "patient_name",
+          "family",
+          "tier",
+          "term_months",
+          "total_kobo",
+          "status",
+          "payment_status",
+          "paid_at",
+          "refund_required",
+          "created_at",
+          "plan",
+          "starts_on",
+          "ends_on",
+          "price",
+          "addons",
+          "task_codes",
+          "specialist_choices",
+          "patient_address",
+          "patient_city",
+          "patient_state",
+          "booking_for",
+          "paystack_reference",
+          "payment_expires_at",
+          "paid_kobo",
+          "paystack_fee_kobo",
+          "payment_failure_reason",
+          "refund_required_reason",
+          "pay_terms",
+          "idempotency_key"
+        ],
+        "title": "AdminOrderDetail"
+      },
+      "AdminOrderList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "AdminOrderList"
+      },
+      "AdminOrderRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "order_code": {
+            "type": "string",
+            "title": "Order Code"
+          },
+          "patient_id": {
+            "type": "string",
+            "title": "Patient Id"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months"
+          },
+          "total_kobo": {
+            "type": "integer",
+            "title": "Total Kobo"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "payment_status": {
+            "type": "string",
+            "title": "Payment Status"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "refund_required": {
+            "type": "boolean",
+            "title": "Refund Required"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "order_code",
+          "patient_id",
+          "patient_name",
+          "family",
+          "tier",
+          "term_months",
+          "total_kobo",
+          "status",
+          "payment_status",
+          "paid_at",
+          "refund_required",
+          "created_at"
+        ],
+        "title": "AdminOrderRow"
+      },
       "AdminOut": {
         "properties": {
           "id": {
@@ -16312,7 +17139,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 1.0
+                "minimum": 1
               },
               {
                 "type": "null"
@@ -26614,6 +27441,775 @@
         ],
         "title": "OfferOut"
       },
+      "OrderAddonOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "visit_kind": {
+            "type": "string",
+            "title": "Visit Kind"
+          },
+          "monthly_price_kobo": {
+            "type": "integer",
+            "title": "Monthly Price Kobo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "display_name",
+          "visit_kind",
+          "monthly_price_kobo"
+        ],
+        "title": "OrderAddonOut"
+      },
+      "OrderCreateIn": {
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 16,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Idempotency Key",
+            "description": "a random id the app makes once per checkout (a UUID is fine); sending the same key again returns the same order and never a second one"
+          },
+          "task_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Task Codes",
+            "description": "as in `POST /packages/quote`"
+          },
+          "condition_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Condition Codes"
+          },
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months",
+            "description": "1 to `max_term_months`",
+            "default": 1
+          },
+          "addon_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Addon Codes"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "gold",
+              "premium"
+            ],
+            "title": "Tier",
+            "description": "required here (the quote may leave it out)"
+          },
+          "specialist_choices": {
+            "items": {
+              "$ref": "#/components/schemas/SpecialistChoiceIn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Specialist Choices",
+            "description": "one entry per either/or visit in the quote's `choices_required`"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On",
+            "description": "the first day of the term; left out it is tomorrow (Lagos); at most 60 days ahead"
+          },
+          "expected_total_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Total Kobo",
+            "description": "the total the patient was shown. Never used as the price: if it differs from the server's, nothing is created and the answer is 409 price_changed"
+          },
+          "patient_address": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Patient Address",
+            "description": "where the care happens"
+          },
+          "patient_latitude": {
+            "type": "number",
+            "maximum": 90,
+            "minimum": -90,
+            "title": "Patient Latitude"
+          },
+          "patient_longitude": {
+            "type": "number",
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Patient Longitude"
+          },
+          "patient_city": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Patient City"
+          },
+          "patient_state": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Patient State"
+          },
+          "booking_for": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Booking For",
+            "examples": [
+              "Myself"
+            ]
+          },
+          "channels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "card",
+                    "bank_transfer"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channels",
+            "description": "Optional. Which payment methods Paystack's checkout page offers: [\"card\"], [\"bank_transfer\"] or both. Left out, Paystack shows its own default channels. Only applied when the payment link is first made: the same booking always keeps the link it was created with."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "idempotency_key",
+          "task_codes",
+          "tier",
+          "patient_address",
+          "patient_latitude",
+          "patient_longitude",
+          "patient_city",
+          "patient_state",
+          "booking_for"
+        ],
+        "title": "OrderCreateIn",
+        "description": "What the patient app sends at checkout. The server re-prices everything: there is no price, patient or plan id here, and any\nfield not listed is a 422 (so a client can never send one)."
+      },
+      "OrderCreatedOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "order_code": {
+            "type": "string",
+            "title": "Order Code",
+            "examples": [
+              "PKG-7K2M9QXA"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "pending_payment | active | completed | cancelled | expired"
+          },
+          "payment_status": {
+            "type": "string",
+            "title": "Payment Status",
+            "description": "pending | paid | failed"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/OrderPlanOut"
+          },
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "price": {
+            "$ref": "#/components/schemas/OrderPriceOut"
+          },
+          "addons": {
+            "items": {
+              "$ref": "#/components/schemas/OrderAddonOut"
+            },
+            "type": "array",
+            "title": "Addons"
+          },
+          "task_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Task Codes"
+          },
+          "condition_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Condition Codes"
+          },
+          "specialist_choices": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Specialist Choices"
+          },
+          "patient_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Address"
+          },
+          "patient_latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Latitude"
+          },
+          "patient_longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Longitude"
+          },
+          "patient_city": {
+            "type": "string",
+            "title": "Patient City"
+          },
+          "patient_state": {
+            "type": "string",
+            "title": "Patient State"
+          },
+          "booking_for": {
+            "type": "string",
+            "title": "Booking For"
+          },
+          "paystack_reference": {
+            "type": "string",
+            "title": "Paystack Reference"
+          },
+          "payment_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Url",
+            "description": "the Paystack checkout link; present only while the order can still be paid"
+          },
+          "payment_access_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Access Code"
+          },
+          "payment_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Payment Expires At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "paid_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Kobo"
+          },
+          "refund_required": {
+            "type": "boolean",
+            "title": "Refund Required",
+            "description": "true when money arrived for an order that could not take it (expired): tell the patient support will contact them"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "payment_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Error",
+            "description": "set when the order was created but Paystack would not start the payment: call `POST /packages/orders/{id}/payment-link` to try again"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "order_code",
+          "status",
+          "payment_status",
+          "family",
+          "tier",
+          "plan",
+          "term_months",
+          "starts_on",
+          "ends_on",
+          "price",
+          "addons",
+          "task_codes",
+          "condition_codes",
+          "specialist_choices",
+          "patient_address",
+          "patient_latitude",
+          "patient_longitude",
+          "patient_city",
+          "patient_state",
+          "booking_for",
+          "paystack_reference",
+          "payment_url",
+          "payment_access_code",
+          "payment_expires_at",
+          "paid_at",
+          "paid_kobo",
+          "refund_required",
+          "created_at"
+        ],
+        "title": "OrderCreatedOut"
+      },
+      "OrderListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "OrderListOut"
+      },
+      "OrderOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "order_code": {
+            "type": "string",
+            "title": "Order Code",
+            "examples": [
+              "PKG-7K2M9QXA"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "pending_payment | active | completed | cancelled | expired"
+          },
+          "payment_status": {
+            "type": "string",
+            "title": "Payment Status",
+            "description": "pending | paid | failed"
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/OrderPlanOut"
+          },
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "price": {
+            "$ref": "#/components/schemas/OrderPriceOut"
+          },
+          "addons": {
+            "items": {
+              "$ref": "#/components/schemas/OrderAddonOut"
+            },
+            "type": "array",
+            "title": "Addons"
+          },
+          "task_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Task Codes"
+          },
+          "condition_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Condition Codes"
+          },
+          "specialist_choices": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Specialist Choices"
+          },
+          "patient_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Address"
+          },
+          "patient_latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Latitude"
+          },
+          "patient_longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Longitude"
+          },
+          "patient_city": {
+            "type": "string",
+            "title": "Patient City"
+          },
+          "patient_state": {
+            "type": "string",
+            "title": "Patient State"
+          },
+          "booking_for": {
+            "type": "string",
+            "title": "Booking For"
+          },
+          "paystack_reference": {
+            "type": "string",
+            "title": "Paystack Reference"
+          },
+          "payment_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Url",
+            "description": "the Paystack checkout link; present only while the order can still be paid"
+          },
+          "payment_access_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Access Code"
+          },
+          "payment_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Payment Expires At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "paid_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Kobo"
+          },
+          "refund_required": {
+            "type": "boolean",
+            "title": "Refund Required",
+            "description": "true when money arrived for an order that could not take it (expired): tell the patient support will contact them"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "order_code",
+          "status",
+          "payment_status",
+          "family",
+          "tier",
+          "plan",
+          "term_months",
+          "starts_on",
+          "ends_on",
+          "price",
+          "addons",
+          "task_codes",
+          "condition_codes",
+          "specialist_choices",
+          "patient_address",
+          "patient_latitude",
+          "patient_longitude",
+          "patient_city",
+          "patient_state",
+          "booking_for",
+          "paystack_reference",
+          "payment_url",
+          "payment_access_code",
+          "payment_expires_at",
+          "paid_at",
+          "paid_kobo",
+          "refund_required",
+          "created_at"
+        ],
+        "title": "OrderOut"
+      },
+      "OrderPlanOut": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "provider_slots": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Provider Slots",
+            "description": "[{kind, count}] as sold"
+          },
+          "monthly_visits": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Monthly Visits",
+            "description": "[{kinds, count}] as sold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "display_name",
+          "provider_slots",
+          "monthly_visits"
+        ],
+        "title": "OrderPlanOut"
+      },
+      "OrderPriceOut": {
+        "properties": {
+          "monthly_package_kobo": {
+            "type": "integer",
+            "title": "Monthly Package Kobo"
+          },
+          "monthly_addons_kobo": {
+            "type": "integer",
+            "title": "Monthly Addons Kobo"
+          },
+          "subtotal_kobo": {
+            "type": "integer",
+            "title": "Subtotal Kobo"
+          },
+          "discount_kobo": {
+            "type": "integer",
+            "title": "Discount Kobo"
+          },
+          "total_kobo": {
+            "type": "integer",
+            "title": "Total Kobo",
+            "description": "what Paystack is asked to charge, and what is checked when the payment arrives"
+          }
+        },
+        "type": "object",
+        "required": [
+          "monthly_package_kobo",
+          "monthly_addons_kobo",
+          "subtotal_kobo",
+          "discount_kobo",
+          "total_kobo"
+        ],
+        "title": "OrderPriceOut"
+      },
+      "OrderVerifyOut": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "title": "Outcome",
+            "description": "paid | already_paid | pending | amount_mismatch | paid_after_expiry"
+          },
+          "order": {
+            "$ref": "#/components/schemas/OrderOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "order"
+        ],
+        "title": "OrderVerifyOut"
+      },
       "PartyOut": {
         "properties": {
           "id": {
@@ -27624,6 +29220,11 @@
             ],
             "title": "Corrects Vital Id"
           },
+          "correction_not_applied": {
+            "type": "boolean",
+            "title": "Correction Not Applied",
+            "default": false
+          },
           "superseded": {
             "type": "boolean",
             "title": "Superseded",
@@ -27745,6 +29346,34 @@
           "created_at"
         ],
         "title": "PaymentAttemptOut"
+      },
+      "PaymentLinkIn": {
+        "properties": {
+          "channels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "card",
+                    "bank_transfer"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channels",
+            "description": "Optional. Which payment methods Paystack's checkout page offers: [\"card\"], [\"bank_transfer\"] or both. Left out, Paystack shows its own default channels. Only applied when the payment link is first made: the same booking always keeps the link it was created with."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PaymentLinkIn"
       },
       "PaymentLinkRequest": {
         "properties": {
@@ -29530,17 +31159,25 @@
           "visit_minutes": {
             "type": "integer",
             "title": "Visit Minutes",
-            "description": "PLACEHOLDER until `schedule_confirmed`: each provider makes one visit of this length each day",
+            "description": "PROVISIONAL until `schedule_confirmed`: each provider makes one visit of this length on each visit day",
             "examples": [
               240
+            ]
+          },
+          "visit_pattern": {
+            "type": "string",
+            "title": "Visit Pattern",
+            "description": "'weekdays' (Monday to Friday) or 'daily': which days the visits fall on",
+            "examples": [
+              "weekdays"
             ]
           },
           "visit_days_per_month": {
             "type": "integer",
             "title": "Visit Days Per Month",
-            "description": "PLACEHOLDER until `schedule_confirmed`: on this many days a month",
+            "description": "PROVISIONAL until `schedule_confirmed`: how many visit days a month the pattern gives (22 for weekdays, 30 for daily)",
             "examples": [
-              30
+              22
             ]
           }
         },
@@ -29549,6 +31186,7 @@
           "kind",
           "count",
           "visit_minutes",
+          "visit_pattern",
           "visit_days_per_month"
         ],
         "title": "ProviderSlotOut"
@@ -31401,6 +33039,32 @@
           "skills"
         ],
         "title": "SkillsIn"
+      },
+      "SpecialistChoiceIn": {
+        "properties": {
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 2,
+            "title": "Kinds",
+            "description": "the `kinds` of the either/or entry exactly as `choices_required` listed them"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "the ONE kind the patient picked; must be one of `kinds`"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kinds",
+          "kind"
+        ],
+        "title": "SpecialistChoiceIn"
       },
       "SpecialtiesOut": {
         "properties": {
