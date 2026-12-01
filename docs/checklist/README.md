@@ -431,6 +431,15 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [ ] **Not seen on a simulator or phone**: the calendar sheet, the dialogs and the push taps are covered by Jest only. A real device is needed for push delivery and the visual pass
 - [ ] Admin console has no form for the three reschedule settings (`reschedule_free_hours`, `reschedule_max_free`, `reschedule_max_days_ahead`); the backend `GET/PATCH /admin/booking-policy` carries them
 
+## Patient: move one visit of a recurring booking (2026-12-01; backend Theoakshealthcare/backend#104)
+- [x] Patient app: series card on the booking detail ("Visit N of M", View visit days); Visit days sheet; Reschedule this visit (only that visit moves, price unchanged, caregiver stays) ([SOP](../sop/2026-12-01-series-reschedule-app.md))
+- [x] Caregiver app: `booking_visit_day_rescheduled` push (quiet refresh, tap opens bookings) and the "Visit day moved" notice opens the job
+- [x] `packages/api-client` regenerated from backend `feature/series-reschedule`; **re-run `pnpm api:sync` from `develop` after #104 merges**
+- [x] **Seen on the iOS simulator** against the central backend stack: every patient screen above, the refusal of a time the caregiver cannot make, the 12 hour wall, the renumbering after a move (`docs/captures/series-reschedule/`)
+- [x] Shared fixes found there: overlay dim strips stayed white when one dialog replaced another; tall centre dialogs ran past the screen edges
+- [ ] Not seen: Android, a real phone, a real push, the caregiver app on a simulator, the limit-reached refusal
+- [ ] Follow-ups: hide or reword Cancel for a series (the server refuses it); the existing Reschedule dialog's truncated button labels; admin console label for a series' day moves
+
 ## Patient booking form: owner's phone-test feedback (2026-11-29)
 - [x] "What Assistance Do You Need?" multi-select (chips, count, checkable rows, Done); "Common Conditions" multi-select with exclusive "None"; "Other" keeps its typed answer; sent joined with ", " (branch `feature/patient-booking-form`, [SOP](../sop/2026-11-29-patient-booking-form-feedback.md); Jest, tsc, lint)
 - [x] Summary: one "Booking fee" (service + platform fee) and "Total" replace "Estimated Cost" / "Service fee" / "Platform fee" (presentation only, backend pricing untouched); notes placeholder "Any note the care provider should note?"

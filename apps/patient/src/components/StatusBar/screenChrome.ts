@@ -26,6 +26,9 @@ export const useScreenChrome = create<ScreenChromeState>((set) => ({
   setDim: (dim) => set({ dim }),
 }));
 
+/** The hook instance that last set the dim: only it may clear it (see `useDimBands`). */
+let dimOwner: symbol | null = null;
+
 /**
  * Called by a screen that is a transparent modal route (the manual-entry sheet, the booking sheet and dialogs): the strips over
  * the status bar and under the home indicator are outside the navigator, so without this they stay un-dimmed (a white and a
@@ -34,8 +37,16 @@ export const useScreenChrome = create<ScreenChromeState>((set) => ({
 export function useDimBands(color: string): void {
   const setDim = useScreenChrome((s) => s.setDim);
   useEffect(() => {
+    // One screen replacing another (the sheet giving way to the next dialog) mounts the new one before the old one's cleanup
+    // runs: a cleanup that always cleared the dim would then undim the strips under the NEW dialog. Only the owner clears it.
+    const mine = Symbol("dim");
+    dimOwner = mine;
     setDim(color);
-    return () => setDim(null);
+    return () => {
+      if (dimOwner !== mine) return;
+      dimOwner = null;
+      setDim(null);
+    };
   }, [color, setDim]);
 }
 

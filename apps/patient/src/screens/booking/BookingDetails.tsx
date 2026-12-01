@@ -15,6 +15,7 @@ import {
   canCancel,
   canReschedule,
   reschedulesLeftText,
+  seriesProgressText,
   waitsForVisit,
   canChat,
   canTrack,
@@ -127,6 +128,16 @@ const BookingDetails: React.FC<Props> = ({ navigation, route }) => {
           <Row label="Amount" value={formatNaira(booking.amount)} />
           <Row label="Payment Status" value={chip.label} color={TONE[chip.tone]} />
         </View>
+        {booking.series && booking.status !== "cancelled" && booking.status !== "declined" ? (
+          <Card tone="tint">
+            <Text weight="bold">Recurring booking</Text>
+            <Text variant="small">{`${seriesProgressText(booking.series)}. ${booking.series.daysCompleted} completed.`}</Text>
+            <Text variant="small" color={theme.colors.textLight}>
+              You can move one visit at a time. To change the whole booking, please contact support.
+            </Text>
+            <Button small variant="outline" title="View visit days" onPress={() => navigation.replace("VisitDays", { id })} />
+          </Card>
+        ) : null}
         {showsVisitCode(booking) && booking.visitCode ? <VisitCodeCard code={booking.visitCode} /> : null}
         {booking.status === "cancelled" && booking.cancelFee !== null ? (
           <Card tone="tint">
@@ -151,7 +162,7 @@ const BookingDetails: React.FC<Props> = ({ navigation, route }) => {
           {needsPayment(booking) ? <Button title="Pay now" onPress={() => navigation.replace("PaymentResult", { bookingId: id, open: true })} /> : null}
           {canTrack(booking) ? <Button title="Track caregiver" onPress={() => navigation.replace("CaregiverDetail", { id })} /> : null}
           {canChat(booking) ? <Button title="Chat with caregiver" variant="outline" onPress={() => navigation.replace("Chat", { id })} /> : null}
-          {canReschedule(booking) ? (
+          {booking.series ? null : canReschedule(booking) ? (
             <>
               <Button title="Reschedule" variant="outline" onPress={() => navigation.replace("RescheduleBooking", { id })} />
               {booking.reschedule ? (

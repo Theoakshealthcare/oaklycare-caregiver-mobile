@@ -4,6 +4,8 @@ export const queryKeys = {
   booking: (id: string) => ["bookings", "detail", id] as const,
   cancelTerms: (id: string) => ["bookings", "cancel-terms", id] as const,
   rescheduleTerms: (id: string, newTime: string | null) => ["bookings", "reschedule-terms", id, newTime] as const,
+  visitDays: (id: string) => ["bookings", "visit-days", id] as const,
+  visitDayTerms: (id: string, dayId: string, newTime: string | null) => ["bookings", "visit-day-terms", id, dayId, newTime] as const,
   tracking: (id: string) => ["bookings", "tracking", id] as const,
   chat: (id: string) => ["bookings", "chat", id] as const,
   services: ["booking-services"] as const,

@@ -1,6 +1,6 @@
 import type { Schemas } from "@oakly/api-client";
 
-import { conditionText, helpNeeded, type BookableService, type Booking, type BookingDraft, type BookingQuote, type CancelResult, type CancelTerms, type Refund, type ReschedulePrice, type RescheduleResult, type RescheduleTerms } from "@/src/domain/booking";
+import { conditionText, helpNeeded, type BookableService, type Booking, type BookingDraft, type BookingQuote, type CancelResult, type CancelTerms, type Refund, type ReschedulePrice, type RescheduleResult, type RescheduleTerms, type VisitDay, type VisitDayRescheduleResult, type VisitDays, type VisitDayStatus, type VisitDayTerms } from "@/src/domain/booking";
 import { utcIso } from "@/src/domain/dates";
 import { firstNameOf } from "@/src/domain/names";
 import type { PaymentChannel } from "@/src/domain/paymentMethods";
@@ -51,7 +51,17 @@ export function toBooking(b: BookingResponse): Booking {
       typeof b.reschedule_count === "number" && typeof b.reschedules_left === "number" && typeof b.can_reschedule === "boolean"
         ? { count: b.reschedule_count, left: b.reschedules_left, canReschedule: b.can_reschedule }
         : null,
+    series: seriesOf(b),
   };
+}
+
+/** A series is a booking with a recurrence; `visit_day` is its current day with the counts (both loose objects in the API types). */
+function seriesOf(b: BookingResponse): Booking["series"] {
+  if (!b.recurrence) return null;
+  const day = (b.visit_day ?? {}) as Record<string, unknown>;
+  const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+  const total = num(day.days_total, num((b.recurrence as Record<string, unknown>).visit_days, 0));
+  return { dayIndex: num(day.day_index, 1), daysTotal: total, daysCompleted: num(day.days_completed, 0) };
 }
 
 export function toBookableServices(body: Schemas["BookableServicesOut"]): BookableService[] {
@@ -199,6 +209,69 @@ export function toRescheduleResult(r: Schemas["RescheduleResponse"]): Reschedule
     reschedulesLeft: r.reschedules_left,
     caregiverReleased: r.caregiver_released,
     dispatchState: r.dispatch_state === "dispatching" || r.dispatch_state === "matched" || r.dispatch_state === "unmatched" ? r.dispatch_state : null,
+    price: toReschedulePrice(r.price),
+  };
+}
+
+const DAY_STATUSES: VisitDayStatus[] = ["scheduled", "in_progress", "completed", "missed", "cancelled"];
+const dayStatus = (s: string): VisitDayStatus => (DAY_STATUSES.includes(s as VisitDayStatus) ? (s as VisitDayStatus) : "scheduled");
+
+export function toVisitDays(d: Schemas["SeriesDaysResponse"]): VisitDays {
+  return {
+    bookingId: d.booking_id,
+    reference: d.booking_code,
+    freeHours: d.free_hours,
+    reschedulesAllowedPerDay: d.reschedules_allowed_per_day,
+    caregiverAssigned: d.caregiver_assigned,
+    days: d.visit_days.map(
+      (v): VisitDay => ({
+        id: v.id,
+        dayIndex: v.day_index,
+        startsAt: utcIso(v.starts_at),
+        endsAt: utcIso(v.ends_at),
+        status: dayStatus(v.status),
+        canReschedule: v.can_reschedule,
+        reason: v.reason ?? null,
+        message: v.message ?? null,
+        reschedulesUsed: v.reschedules_used,
+        reschedulesLeft: v.reschedules_left,
+      }),
+    ),
+  };
+}
+
+const dayRef = (v: Schemas["SeriesDayRef"]) => ({ id: v.id, dayIndex: v.day_index, startsAt: utcIso(v.starts_at), endsAt: utcIso(v.ends_at), status: dayStatus(v.status) });
+
+export function toVisitDayTerms(t: Schemas["VisitDayTermsResponse"]): VisitDayTerms {
+  return {
+    bookingId: t.booking_id,
+    day: dayRef(t.visit_day),
+    canReschedule: t.can_reschedule,
+    reason: t.reason ?? null,
+    message: t.message ?? null,
+    freeHours: t.free_hours,
+    reschedulesUsed: t.reschedules_used,
+    reschedulesAllowed: t.reschedules_allowed,
+    reschedulesLeft: t.reschedules_left,
+    earliestNewTime: utcIso(t.earliest_new_time),
+    latestNewTime: utcIso(t.latest_new_time),
+    caregiverAssigned: t.caregiver_assigned,
+    price: t.price ? toReschedulePrice(t.price) : null,
+    newTimeOk: t.new_time_ok ?? null,
+    newTimeReason: t.new_time_reason ?? null,
+    newTimeMessage: t.new_time_message ?? null,
+  };
+}
+
+export function toVisitDayRescheduleResult(r: Schemas["VisitDayRescheduleResponse"]): VisitDayRescheduleResult {
+  const day = dayRef(r.visit_day);
+  return {
+    bookingId: r.booking_id,
+    alreadyRescheduled: r.already_rescheduled,
+    day: { id: day.id, dayIndex: day.dayIndex, startsAt: day.startsAt, endsAt: day.endsAt },
+    previousStartsAt: utcIso(r.previous_starts_at),
+    reschedulesUsed: r.reschedules_used,
+    reschedulesLeft: r.reschedules_left,
     price: toReschedulePrice(r.price),
   };
 }

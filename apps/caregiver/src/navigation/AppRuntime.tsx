@@ -8,7 +8,7 @@ import InAppBanner from "@/src/components/booking/InAppBanner";
 import { useCaregiverHome } from "@/src/hooks/queries";
 import { bannerStore } from "@/src/push/banner";
 import { resolveOffer } from "@/src/push/openOffer";
-import { isLocationStale, parseBookingRescheduled, parseChatMessage, parseJobOffer } from "@/src/push/registration";
+import { isLocationStale, parseBookingRescheduled, parseChatMessage, parseJobOffer, parseVisitDayRescheduled } from "@/src/push/registration";
 import { stopVisitUpdates, startVisitUpdates } from "@/src/supply/backgroundLocationTask";
 import { createExpoForegroundTracker, readCurrentPosition } from "@/src/supply/foregroundTracker";
 import { shouldRefetchHomeAfterPing } from "@/src/home/homeModel";
@@ -144,6 +144,14 @@ const AppRuntime: React.FC = () => {
       if (modeRef.current !== "off") void pingNow();
       return;
     }
+    const dayMoved = parseVisitDayRescheduled(data);
+    if (dayMoved) {
+      if (handled.current.has(id)) return;
+      handled.current.add(id);
+      refreshAfterReschedule(dayMoved.bookingId); // still their booking: the current day may have changed
+      openBookings();
+      return;
+    }
     const rescheduled = parseBookingRescheduled(data);
     if (rescheduled) {
       if (handled.current.has(id)) return;
@@ -173,6 +181,11 @@ const AppRuntime: React.FC = () => {
       const data = notification.request.content.data;
       if (isLocationStale(data)) {
         if (modeRef.current !== "off") void pingNow();
+        return;
+      }
+      const dayMoved = parseVisitDayRescheduled(data);
+      if (dayMoved) {
+        refreshAfterReschedule(dayMoved.bookingId);
         return;
       }
       const rescheduled = parseBookingRescheduled(data);

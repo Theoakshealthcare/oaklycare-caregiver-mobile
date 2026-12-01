@@ -15,6 +15,8 @@ import BookingStep2 from "@/src/screens/booking/BookingStep2";
 import BookingSummary from "@/src/screens/booking/BookingSummary";
 import CancelBooking from "@/src/screens/booking/CancelBooking";
 import RescheduleBooking from "@/src/screens/booking/RescheduleBooking";
+import RescheduleVisitDay from "@/src/screens/booking/RescheduleVisitDay";
+import VisitDays from "@/src/screens/booking/VisitDays";
 import PaymentDetails from "@/src/screens/booking/PaymentDetails";
 import PaymentResult from "@/src/screens/booking/PaymentResult";
 import MyPackages from "@/src/screens/packages/MyPackages";
@@ -96,6 +98,8 @@ export const APP_SCREENS: ScreenDef[] = [
   { name: "BookingDetails", component: BookingDetails, options: { presentation: "transparentModal", animation: "slide_from_bottom", cardStyle: { backgroundColor: "transparent" } } },
   { name: "CancelBooking", component: CancelBooking, options: { presentation: "transparentModal", animation: "fade", cardStyle: { backgroundColor: "transparent" } } },
   { name: "RescheduleBooking", component: RescheduleBooking, options: { presentation: "transparentModal", animation: "fade", cardStyle: { backgroundColor: "transparent" } } },
+  { name: "VisitDays", component: VisitDays, options: { presentation: "transparentModal", animation: "slide_from_bottom", cardStyle: { backgroundColor: "transparent" } } },
+  { name: "RescheduleVisitDay", component: RescheduleVisitDay, options: { presentation: "transparentModal", animation: "fade", cardStyle: { backgroundColor: "transparent" } } },
   { name: "CaregiverDetail", component: CaregiverDetail },
   { name: "Chat", component: Chat },
   { name: "VitalDetail", component: VitalDetail },

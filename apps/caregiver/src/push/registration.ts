@@ -124,3 +124,15 @@ export function parseBookingRescheduled(data: unknown): JobOfferNotification | n
   if (type !== "booking_rescheduled" || typeof bookingId !== "string" || bookingId.length === 0) return null;
   return { bookingId };
 }
+
+/**
+ * The push a caregiver gets when the patient moves ONE visit day of a recurring booking they hold:
+ * `{ type: "booking_visit_day_rescheduled", booking_id }` (backend series reschedule FE guide, section 3). The booking is still
+ * theirs, so the schedule and Home are read again (the current day may have changed) and a tap opens the bookings list.
+ */
+export function parseVisitDayRescheduled(data: unknown): JobOfferNotification | null {
+  if (!data || typeof data !== "object") return null;
+  const { type, booking_id: bookingId } = data as { type?: unknown; booking_id?: unknown };
+  if (type !== "booking_visit_day_rescheduled" || typeof bookingId !== "string" || bookingId.length === 0) return null;
+  return { bookingId };
+}
