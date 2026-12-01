@@ -3,6 +3,14 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Admin console: care package screens (Packages group, 2026-12-01, branch `feature/admin-packages-screens`, [SOP](../sop/2026-12-01-admin-packages-screens.md); needs backend `#111`)
+- [x] Package orders list (filters, masked patient, money-to-give-back flag) and order detail (price sold at, payment, pay terms, slots by month with unfilled first, refund warnings)
+- [x] Package staffing queue with manual assign through the existing booking assign action (offer, never forced)
+- [x] Package catalogue editing (plans, add-ons, discount ladder, tasks, conditions) and provider pay weights with a live per-plan preview; every edit has an old-and-new table and a required reason; stale versions close the dialog with a warning
+- [x] Walked in a real browser at desktop and tablet widths, every state (78 screenshots in `docs/captures/admin-packages/`); Vitest on the backend's real captures, proxy test, typecheck of admin, patient, caregiver and api-client, lint clean
+- [ ] Two states (money to give back, unpaid) were database edits on the scratch backend, assign was not submitted in the browser, no phone, Safari or screen-reader pass (see the SOP)
+- [ ] Visits queue and order cancel/refund screens (backend slices 5 and 8 first)
+
 ## Patient app: care packages, checkout, payment and My packages (2026-12-01, branch `feature/patient-care-packages-checkout`, stacked on browse #90, [SOP](../sop/2026-12-01-patient-care-packages-checkout.md))
 - [x] Checkout: either/or specialist pick, start date, address with a saved position, card or bank transfer; the order is made with an idempotency key and the expected total (never a price); a changed price is shown first and re-keyed
 - [x] Paystack in the system browser, a capped verify poll (10 x 3 s), the return link; paid, waiting, expired, "payment under review" (unmatched charge, money after expiry: no pay button, no refund promise)

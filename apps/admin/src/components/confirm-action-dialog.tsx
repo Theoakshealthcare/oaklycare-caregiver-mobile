@@ -26,6 +26,10 @@ interface Props {
   destructive?: boolean;
   /** When set, a reason is required and passed to `onConfirm`. */
   reasonLabel?: string;
+  /** Fewest characters the reason may have (default 1). The backend asks for 3 on money edits. */
+  minReasonLength?: number;
+  /** A wider dialog, for a table of old and new values. */
+  wide?: boolean;
   /** Extra fields shown above the reason (e.g. the items list for "request changes"). */
   children?: React.ReactNode;
   /** Parent-owned validation for the extra fields. */
@@ -39,11 +43,11 @@ interface Props {
  * Radix provides the focus trap and Escape handling, and unmounts the form when closed, so the
  * reason and error always start empty.
  */
-export function ConfirmActionDialog({ open, onOpenChange, ...rest }: Props) {
+export function ConfirmActionDialog({ open, onOpenChange, wide, ...rest }: Props) {
   const [busy, setBusy] = React.useState(false);
   return (
     <Dialog open={open} onOpenChange={(o) => (busy ? undefined : onOpenChange(o))}>
-      <DialogContent>
+      <DialogContent className={wide ? "max-w-2xl" : undefined}>
         <ConfirmForm {...rest} busy={busy} setBusy={setBusy} close={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
@@ -56,6 +60,7 @@ function ConfirmForm({
   confirmLabel,
   destructive,
   reasonLabel,
+  minReasonLength = 1,
   children,
   extraValid = true,
   onConfirm,
@@ -72,7 +77,7 @@ function ConfirmForm({
   const reasonId = React.useId();
 
   const needsReason = reasonLabel !== undefined;
-  const canConfirm = !busy && extraValid && (!needsReason || reason.trim().length > 0);
+  const canConfirm = !busy && extraValid && (!needsReason || reason.trim().length >= minReasonLength);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -100,7 +105,9 @@ function ConfirmForm({
         <div className="grid gap-1.5">
           <Label htmlFor={reasonId}>{reasonLabel}</Label>
           <Textarea id={reasonId} required value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} />
-          <p className="text-xs text-muted-foreground">Required. It is saved in the audit log.</p>
+          <p className="text-xs text-muted-foreground">
+            Required{minReasonLength > 1 ? `, at least ${minReasonLength} characters` : ""}. It is saved in the audit log.
+          </p>
         </div>
       ) : null}
       {error ? (

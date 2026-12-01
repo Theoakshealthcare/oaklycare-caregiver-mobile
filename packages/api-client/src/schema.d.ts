@@ -3124,6 +3124,151 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/packages/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everything an admin can edit, with its versions */
+        get: operations["get_catalogue_api_v1_admin_packages_catalogue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Edit one plan's price, name and on/off
+         * @description Replaces the editable fields. What the plan contains is not editable here. Same body twice: no second audit row.
+         */
+        put: operations["put_plan_api_v1_admin_packages_plans__plan_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/addons/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit one add-on */
+        put: operations["put_addon_api_v1_admin_packages_addons__code__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/discounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the upfront-payment discount steps
+         * @description The whole ladder at once. The largest step not above the term applies; each is a flat amount off the whole order.
+         */
+        put: operations["put_discounts_api_v1_admin_packages_discounts_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/tasks/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit one task patients can choose */
+        put: operations["put_task_api_v1_admin_packages_tasks__code__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/conditions/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit one condition patients can choose */
+        put: operations["put_condition_api_v1_admin_packages_conditions__code__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/pay-weights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the five provider pay weights
+         * @description All five at once. Applies to NEW orders only: an order keeps the weights it was priced with.
+         */
+        put: operations["put_pay_weights_api_v1_admin_packages_pay_weights_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/pay-weights/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What proposed weights would pay each provider (changes nothing) */
+        post: operations["preview_pay_weights_api_v1_admin_packages_pay_weights_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/bookings": {
         parameters: {
             query?: never;
@@ -4495,6 +4640,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddonAdminOut */
+        AddonAdminOut: {
+            /**
+             * Version
+             * @description Send this back with your edit
+             */
+            version: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Updated By Name
+             * @description The admin who last changed it (null for the seed)
+             */
+            updated_by_name?: string | null;
+            /** Code */
+            code: string;
+            /** Display Name */
+            display_name: string;
+            /** Description */
+            description: string | null;
+            /** Visit Kind */
+            visit_kind: string;
+            /** Monthly Price Kobo */
+            monthly_price_kobo: number;
+            /** Families */
+            families: string[];
+            /** Enabled */
+            enabled: boolean;
+            /** Sort Order */
+            sort_order: number;
+        };
         /** AddonOut */
         AddonOut: {
             /**
@@ -4511,6 +4690,34 @@ export interface components {
              * @description the families that may buy it
              */
             families: string[];
+        };
+        /** AddonWrite */
+        AddonWrite: {
+            /**
+             * Version
+             * @description The `version` you were shown. A 409 `stale_version` means it changed since.
+             */
+            version: string;
+            /**
+             * Reason
+             * @description Why (required; kept in the audit log)
+             */
+            reason: string;
+            /** Display Name */
+            display_name: string;
+            /** Description */
+            description?: string | null;
+            /** Monthly Price Kobo */
+            monthly_price_kobo: number;
+            /**
+             * Families
+             * @description Which package families may buy it
+             */
+            families: string[];
+            /** Enabled */
+            enabled: boolean;
+            /** Sort Order */
+            sort_order: number;
         };
         /** AddressOut */
         AddressOut: {
@@ -8009,6 +8216,21 @@ export interface components {
              */
             payout_held_kobo: number;
         };
+        /** CatalogueAdminOut */
+        CatalogueAdminOut: {
+            /** Plans */
+            plans: components["schemas"]["PlanAdminOut"][];
+            /** Addons */
+            addons: components["schemas"]["AddonAdminOut"][];
+            discounts: components["schemas"]["DiscountsAdminOut"];
+            /** Tasks */
+            tasks: components["schemas"]["TaskAdminOut"][];
+            /** Conditions */
+            conditions: components["schemas"]["ConditionAdminOut"][];
+            pay: components["schemas"]["PayWeightsAdminOut"];
+            /** Max Term Months */
+            max_term_months: number;
+        };
         /** CatalogueOut */
         CatalogueOut: {
             /** Families */
@@ -8235,12 +8457,61 @@ export interface components {
             /** Done At */
             done_at?: string | null;
         };
+        /** ConditionAdminOut */
+        ConditionAdminOut: {
+            /**
+             * Version
+             * @description Send this back with your edit
+             */
+            version: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Updated By Name
+             * @description The admin who last changed it (null for the seed)
+             */
+            updated_by_name?: string | null;
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Triggers Combo */
+            triggers_combo: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Sort Order */
+            sort_order: number;
+        };
         /** ConditionOut */
         ConditionOut: {
             /** Code */
             code: string;
             /** Label */
             label: string;
+        };
+        /** ConditionWrite */
+        ConditionWrite: {
+            /**
+             * Version
+             * @description The `version` you were shown. A 409 `stale_version` means it changed since.
+             */
+            version: string;
+            /**
+             * Reason
+             * @description Why (optional; kept in the audit log)
+             */
+            reason?: string | null;
+            /** Label */
+            label: string;
+            /** Triggers Combo */
+            triggers_combo: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Sort Order */
+            sort_order: number;
         };
         /** ConfirmAddressIn */
         ConfirmAddressIn: {
@@ -8339,6 +8610,54 @@ export interface components {
         DetailResponse: {
             /** Detail */
             detail: string;
+        };
+        /** DiscountTierOut */
+        DiscountTierOut: {
+            /** Min Months */
+            min_months: number;
+            /** Discount Kobo */
+            discount_kobo: number;
+        };
+        /** DiscountTierWrite */
+        DiscountTierWrite: {
+            /** Min Months */
+            min_months: number;
+            /**
+             * Discount Kobo
+             * @description A flat amount off the whole order
+             */
+            discount_kobo: number;
+        };
+        /** DiscountsAdminOut */
+        DiscountsAdminOut: {
+            /** Version */
+            version: string;
+            /** Tiers */
+            tiers: components["schemas"]["DiscountTierOut"][];
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By Name */
+            updated_by_name?: string | null;
+            /** Max Term Months */
+            max_term_months: number;
+        };
+        /**
+         * DiscountsWrite
+         * @description The whole ladder, replaced at once (a half-edited ladder is never visible to a patient).
+         */
+        DiscountsWrite: {
+            /**
+             * Version
+             * @description The `version` you were shown. A 409 `stale_version` means it changed since.
+             */
+            version: string;
+            /**
+             * Reason
+             * @description Why (required; kept in the audit log)
+             */
+            reason: string;
+            /** Tiers */
+            tiers: components["schemas"]["DiscountTierWrite"][];
         };
         /** DispatchOut */
         DispatchOut: {
@@ -10639,6 +10958,75 @@ export interface components {
              */
             currency: string;
         };
+        /** PayWeightOut */
+        PayWeightOut: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /**
+             * Weight
+             * @description A decimal as a string, up to 3 places (`1.500`), exactly as the orders snapshot it
+             */
+            weight: string;
+        };
+        /** PayWeightsAdminOut */
+        PayWeightsAdminOut: {
+            /** Version */
+            version: string;
+            /** Weights */
+            weights: components["schemas"]["PayWeightOut"][];
+            /**
+             * Cut Percent
+             * @description Oakly's cut of a package month. Not edited here: it is the booking policy
+             */
+            cut_percent: number;
+            /** Plan Shares */
+            plan_shares: components["schemas"]["PlanShareOut"][];
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By Name */
+            updated_by_name?: string | null;
+        };
+        /** PayWeightsPreviewIn */
+        PayWeightsPreviewIn: {
+            /** Weights */
+            weights: {
+                [key: string]: number | string;
+            };
+        };
+        /** PayWeightsPreviewOut */
+        PayWeightsPreviewOut: {
+            /** Cut Percent */
+            cut_percent: number;
+            /** Weights */
+            weights: components["schemas"]["PayWeightOut"][];
+            /** Plan Shares */
+            plan_shares: components["schemas"]["PlanShareOut"][];
+        };
+        /**
+         * PayWeightsWrite
+         * @description All five weights at once: an order made while only some were changed would be priced with a mixed set.
+         */
+        PayWeightsWrite: {
+            /**
+             * Version
+             * @description The `version` you were shown. A 409 `stale_version` means it changed since.
+             */
+            version: string;
+            /**
+             * Reason
+             * @description Why (required; kept in the audit log)
+             */
+            reason: string;
+            /**
+             * Weights
+             * @description kind -> weight, for every kind (carer, nurse, nutritionist, physiotherapist, doctor)
+             */
+            weights: {
+                [key: string]: number | string;
+            };
+        };
         /** PaymentAttemptOut */
         PaymentAttemptOut: {
             /**
@@ -11079,6 +11467,45 @@ export interface components {
              */
             write_off_shortfall: boolean;
         };
+        /** PlanAdminOut */
+        PlanAdminOut: {
+            /**
+             * Version
+             * @description Send this back with your edit
+             */
+            version: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Updated By Name
+             * @description The admin who last changed it (null for the seed)
+             */
+            updated_by_name?: string | null;
+            /** Id */
+            id: string;
+            /** Family */
+            family: string;
+            /** Tier */
+            tier: string;
+            /** Display Name */
+            display_name: string;
+            /** Description */
+            description: string | null;
+            /** Monthly Price Kobo */
+            monthly_price_kobo: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /**
+             * Summary
+             * @description What it contains. Changed only by a migration, never from here
+             */
+            summary: string;
+        };
         /** PlanOut */
         PlanOut: {
             /**
@@ -11105,6 +11532,52 @@ export interface components {
              * @example 2 carers + 1 nutritionist/dietitian or physiotherapist visit a month
              */
             summary: string;
+        };
+        /** PlanShareOut */
+        PlanShareOut: {
+            /** Plan Id */
+            plan_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Monthly Price Kobo */
+            monthly_price_kobo: number;
+            /**
+             * Choice
+             * @description For an either/or plan, which visit this row assumes (one row per choice)
+             */
+            choice?: string | null;
+            /** Pool Kobo */
+            pool_kobo: number;
+            /** Platform Kobo */
+            platform_kobo: number;
+            /** Shares */
+            shares: components["schemas"]["UnitShareOut"][];
+        };
+        /** PlanWrite */
+        PlanWrite: {
+            /**
+             * Version
+             * @description The `version` you were shown. A 409 `stale_version` means it changed since.
+             */
+            version: string;
+            /**
+             * Reason
+             * @description Why (required; kept in the audit log)
+             */
+            reason: string;
+            /** Display Name */
+            display_name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Monthly Price Kobo
+             * @description Whole kobo, per month (N170,000 is 17000000)
+             */
+            monthly_price_kobo: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Sort Order */
+            sort_order: number;
         };
         /** PrescriptionCreate */
         PrescriptionCreate: {
@@ -12333,6 +12806,34 @@ export interface components {
              */
             id: string;
         };
+        /** TaskAdminOut */
+        TaskAdminOut: {
+            /**
+             * Version
+             * @description Send this back with your edit
+             */
+            version: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Updated By Name
+             * @description The admin who last changed it (null for the seed)
+             */
+            updated_by_name?: string | null;
+            /** Code */
+            code: string;
+            /** Category */
+            category: string;
+            /** Label */
+            label: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Sort Order */
+            sort_order: number;
+        };
         /** TaskCreate */
         TaskCreate: {
             /** Title */
@@ -12423,6 +12924,25 @@ export interface components {
              * @description 1 = Monday .. 7 = Sunday.
              */
             days_of_week?: number[] | null;
+        };
+        /** TaskWrite */
+        TaskWrite: {
+            /**
+             * Version
+             * @description The `version` you were shown. A 409 `stale_version` means it changed since.
+             */
+            version: string;
+            /**
+             * Reason
+             * @description Why (optional; kept in the audit log)
+             */
+            reason?: string | null;
+            /** Label */
+            label: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Sort Order */
+            sort_order: number;
         };
         /** TaskWriteResult */
         TaskWriteResult: {
@@ -12649,6 +13169,20 @@ export interface components {
              * @description Shortfall still recorded on the caregiver's payouts (always 0: what the balance cannot cover is written off or the unfreeze is refused)
              */
             outstanding_shortfall_kobo: number;
+        };
+        /** UnitShareOut */
+        UnitShareOut: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+            /**
+             * Each Kobo
+             * @description What each unit of this kind is paid for one month, whole kobo
+             */
+            each_kobo: number;
         };
         /** UnmatchedItem */
         UnmatchedItem: {
@@ -20041,6 +20575,349 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_catalogue_api_v1_admin_packages_catalogue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueAdminOut"];
+                };
+            };
+        };
+    };
+    put_plan_api_v1_admin_packages_plans__plan_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanAdminOut"];
+                };
+            };
+            /** @description detail.code not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code stale_version: somebody changed it after you opened it (detail.current_version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or detail.code one of price_order, discount_order, duplicate_discount_months, discount_beyond_term, last_enabled_task, weights_incomplete */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_addon_api_v1_admin_packages_addons__code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddonWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddonAdminOut"];
+                };
+            };
+            /** @description detail.code not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code stale_version: somebody changed it after you opened it (detail.current_version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or detail.code one of price_order, discount_order, duplicate_discount_months, discount_beyond_term, last_enabled_task, weights_incomplete */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_discounts_api_v1_admin_packages_discounts_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountsWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountsAdminOut"];
+                };
+            };
+            /** @description detail.code not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code stale_version: somebody changed it after you opened it (detail.current_version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or detail.code one of price_order, discount_order, duplicate_discount_months, discount_beyond_term, last_enabled_task, weights_incomplete */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_task_api_v1_admin_packages_tasks__code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskAdminOut"];
+                };
+            };
+            /** @description detail.code not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code stale_version: somebody changed it after you opened it (detail.current_version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or detail.code one of price_order, discount_order, duplicate_discount_months, discount_beyond_term, last_enabled_task, weights_incomplete */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_condition_api_v1_admin_packages_conditions__code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConditionWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConditionAdminOut"];
+                };
+            };
+            /** @description detail.code not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code stale_version: somebody changed it after you opened it (detail.current_version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or detail.code one of price_order, discount_order, duplicate_discount_months, discount_beyond_term, last_enabled_task, weights_incomplete */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_pay_weights_api_v1_admin_packages_pay_weights_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayWeightsWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayWeightsAdminOut"];
+                };
+            };
+            /** @description detail.code not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code stale_version: somebody changed it after you opened it (detail.current_version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or detail.code one of price_order, discount_order, duplicate_discount_months, discount_beyond_term, last_enabled_task, weights_incomplete */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_pay_weights_api_v1_admin_packages_pay_weights_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayWeightsPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayWeightsPreviewOut"];
+                };
+            };
+            /** @description detail.code not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code stale_version: somebody changed it after you opened it (detail.current_version) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid body, or detail.code one of price_order, discount_order, duplicate_discount_months, discount_beyond_term, last_enabled_task, weights_incomplete */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

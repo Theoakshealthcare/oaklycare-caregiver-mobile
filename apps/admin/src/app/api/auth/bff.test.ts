@@ -7,7 +7,7 @@ vi.mock("next/headers", () => ({
 }));
 
 import { _resetSingleFlight } from "@/lib/server/single-flight";
-import { GET as proxyGet, POST as proxyPost } from "../v1/[...path]/route";
+import { GET as proxyGet, POST as proxyPost, PUT as proxyPut } from "../v1/[...path]/route";
 import { POST as logout } from "./logout/route";
 import { POST as verify } from "./mfa/verify/route";
 import { POST as refresh } from "./refresh/route";
@@ -278,6 +278,39 @@ describe("/api/v1 proxy", () => {
 
   it("does not open look-alike names next to the pricing routes", async () => {
     for (const path of [["booking-settingsx"], ["booking-settings-old", "latest"], ["booking"]]) {
+      const res = await proxyGet(new Request(`http://console.test/api/v1/${path.join("/")}`), ctx(path));
+      expect(res.status).toBe(404);
+    }
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("forwards the care package admin routes (read, edit, preview) and still blocks the patient package routes", async () => {
+    upstream.mockImplementation(async () => new Response("{}", { status: 200 }));
+    const put = (path: string[]) =>
+      proxyPut(
+        new Request(`http://console.test/api/v1/${path.join("/")}`, {
+          method: "PUT",
+          headers: { "content-type": "application/json", host: "console.test" },
+          body: "{}",
+        }),
+        ctx(path),
+      );
+    await proxyGet(new Request("http://console.test/api/v1/admin/packages/catalogue"), ctx(["admin", "packages", "catalogue"]));
+    await proxyGet(new Request("http://console.test/api/v1/admin/packages/orders?status=active"), ctx(["admin", "packages", "orders"]));
+    await proxyGet(new Request("http://console.test/api/v1/admin/packages/staffing-queue"), ctx(["admin", "packages", "staffing-queue"]));
+    await put(["admin", "packages", "plans", "p1"]);
+    await put(["admin", "packages", "pay-weights"]);
+    await proxyPost(post("/api/v1/admin/packages/pay-weights/preview", {}), ctx(["admin", "packages", "pay-weights", "preview"]));
+    expect(upstream.mock.calls.map((c) => `${c[1].method} ${String(c[0])}`)).toEqual([
+      "GET http://api.test/api/v1/admin/packages/catalogue",
+      "GET http://api.test/api/v1/admin/packages/orders?status=active",
+      "GET http://api.test/api/v1/admin/packages/staffing-queue",
+      "PUT http://api.test/api/v1/admin/packages/plans/p1",
+      "PUT http://api.test/api/v1/admin/packages/pay-weights",
+      "POST http://api.test/api/v1/admin/packages/pay-weights/preview",
+    ]);
+    upstream.mockClear();
+    for (const path of [["packages", "catalogue"], ["packages", "orders"]]) {
       const res = await proxyGet(new Request(`http://console.test/api/v1/${path.join("/")}`), ctx(path));
       expect(res.status).toBe(404);
     }
