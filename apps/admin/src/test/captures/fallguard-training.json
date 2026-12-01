@@ -1,0 +1,38 @@
+{
+  "admin-detail-before": {
+    "trained": false,
+    "trained_at": null,
+    "trained_by": null,
+    "can_review_results": false,
+    "clinical_roles": [
+      "nurse"
+    ],
+    "blocked_by": "not_trained",
+    "blocked_message": "You need FallGuard training from Oakly before you can review a result. Please contact the Oakly team."
+  },
+  "admin-detail-after": {
+    "trained": true,
+    "trained_at": "2026-12-01T20:26:57.311555",
+    "trained_by": "71e7b998-2e73-4258-a33e-2d9cf8247947",
+    "can_review_results": true,
+    "clinical_roles": [
+      "nurse"
+    ],
+    "blocked_by": null,
+    "blocked_message": null
+  },
+  "admin-training-set": {
+    "trained": true,
+    "trained_at": "2026-12-01T20:26:57.311555",
+    "trained_by": "71e7b998-2e73-4258-a33e-2d9cf8247947",
+    "can_review_results": true,
+    "clinical_roles": [
+      "nurse"
+    ],
+    "blocked_by": null,
+    "blocked_message": null
+  },
+  "admin-training-as-finance": {
+    "detail": "Access denied. Missing permission: caregivers.approve"
+  }
+}

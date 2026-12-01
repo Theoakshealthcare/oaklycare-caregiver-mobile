@@ -12,6 +12,7 @@ import Image from "@/src/components/ui/image";
 import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
 import { useClientProfile } from "@/src/hooks/queries";
+import { useClinicianState } from "@/src/hooks/useFallguardReview";
 import useNavigation from "@/src/hooks/use-navigation";
 import type { ScreenParamLists } from "@/src/navigation/Navigations";
 import type { ClientProfile as Profile, ClientVital } from "@/src/services/clients.service";
@@ -81,6 +82,8 @@ const ClientProfile: React.FC<Props> = ({ route }) => {
   const { bookingId, bookingCode } = route.params;
   const { navigation } = useNavigation();
   const query = useClientProfile(bookingId);
+  // The FallGuard review is offered only to a trained clinician (the server decides; a failed lookup just hides the button).
+  const clinician = useClinicianState().data;
 
   const content = () => {
     if (query.isError && !query.data) {
@@ -139,8 +142,18 @@ const ClientProfile: React.FC<Props> = ({ route }) => {
               Booked by a family member for this client.
             </Text>
           ) : null}
-          {/* Figma also has a "FallGuards" button here: FallGuard data is not served to caregivers, so it is not drawn. */}
+          {/* The Figma "FallGuards" button: only for a trained clinician, and only for a visit booked for oneself (the result belongs to the person who booked). */}
           <View style={{ flexDirection: "row", gap: theme.spacing.sm }}>
+            {clinician?.eligible && !forSomeoneElse ? (
+              <Button
+                title="FallGuard"
+                variant="outline"
+                testID="client-fallguard"
+                onPress={() => navigation.navigate("FallGuardReview", { patientId: profile.patient_id, patientName: profile.full_name })}
+                style={{ minHeight: 36, paddingVertical: theme.spacing.xs, borderRadius: theme.borderRadius.round }}
+                textStyle={{ fontSize: theme.sizes.caption }}
+              />
+            ) : null}
             <Button
               title="Add Notes"
               onPress={() => navigation.navigate("AINoteTaker", { bookingId })}

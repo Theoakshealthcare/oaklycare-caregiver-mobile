@@ -137,6 +137,17 @@ export interface AuditEntry {
   created_at: string;
 }
 
+/** `GET /admin/caregivers/{id}` `.fallguard` and the answer of `PUT .../fallguard-training`. `blocked_by` is the first thing missing. */
+export interface FallguardTraining {
+  trained: boolean;
+  trained_at: string | null;
+  trained_by: string | null;
+  can_review_results: boolean;
+  clinical_roles: Role[];
+  blocked_by: "not_approved" | "not_a_clinician" | "licence_not_verified" | "not_trained" | null;
+  blocked_message: string | null;
+}
+
 export interface ApplicationDetail {
   profile: {
     id: string;
@@ -184,6 +195,8 @@ export interface ApplicationDetail {
   requested_skills: SkillRow["service_type"][];
   /** One line per requested or granted role. Absent from an older backend. */
   licence_checklist?: LicenceChecklistItem[];
+  /** FallGuard training flag and whether this person can review results today. Absent from an older backend. */
+  fallguard?: FallguardTraining;
   audit_history: AuditEntry[];
 }
 
@@ -305,6 +318,17 @@ export async function saveSkills(id: string, skills: Schemas["SkillIn"][]) {
       body: { skills },
     }),
   );
+}
+
+/** Set or clear FallGuard training (`caregivers.approve`). Idempotent; each real change is audited with the reason. */
+export async function setFallguardTraining(id: string, trained: boolean, reason?: string): Promise<FallguardTraining> {
+  const result = await unwrap(
+    await getApi().PUT("/api/v1/admin/caregivers/{caregiver_id}/fallguard-training", {
+      params: { path: { caregiver_id: id } },
+      body: { trained, reason: reason?.trim() || null },
+    }),
+  );
+  return result as FallguardTraining;
 }
 
 export async function approveCaregiver(id: string) {

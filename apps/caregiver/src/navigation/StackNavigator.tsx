@@ -28,6 +28,7 @@ import { CALLING_ENABLED } from "../config/calling";
 import ChatScreen from "../screens/chat/ChatScreen";
 import BookingDetails from "../screens/booking/BookingDetails";
 import ClientProfile from "../screens/booking/ClientProfile";
+import FallGuardReview from "../screens/booking/FallGuardReview";
 import CarePlanClients from "../screens/careplan/CarePlanClients";
 import CarePlanDetails from "../screens/careplan/CarePlanDetails";
 import CarePlanProgress from "../screens/careplan/CarePlanProgress";
@@ -190,6 +191,7 @@ const StackNavigator = () => {
             <Stack.Screen name="BankDetails" component={BankDetails} />
             <Stack.Screen name="Contact" component={Contact} />
             <Stack.Screen name="ClientProfile" component={ClientProfile} />
+            <Stack.Screen name="FallGuardReview" component={FallGuardReview} />
             <Stack.Screen name="PatientVitals" component={PatientVitals} />
             <Stack.Screen name="VitalDetail" component={VitalDetail} />
             <Stack.Screen name="VitalHistory" component={VitalHistory} />

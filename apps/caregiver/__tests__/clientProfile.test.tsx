@@ -10,6 +10,7 @@ import ClientProfile from "../src/screens/booking/ClientProfile";
 import { bookingService, type Booking } from "../src/services/booking.service";
 import { carePlansService } from "../src/services/carePlans.service";
 import { clientsService, type ClientProfile as Profile } from "../src/services/clients.service";
+import { fallguardReviewService } from "../src/services/fallguardReview.service";
 import { visitPlan } from "../test-utils/carePlanFixtures";
 
 const mockNavigate = jest.fn();
@@ -63,15 +64,42 @@ async function renderProfile(bookingCode?: string) {
 }
 
 let getSpy: jest.SpyInstance;
+let meSpy: jest.SpyInstance;
 beforeEach(async () => {
   await session.signIn({ accessToken: "access", refreshToken: "refresh" });
   getSpy = jest.spyOn(clientsService, "getClientProfile").mockResolvedValue(profile());
   jest.spyOn(carePlansService, "getVisitPlan").mockResolvedValue(visitPlan());
+  meSpy = jest.spyOn(fallguardReviewService, "me").mockResolvedValue({ eligible: false, reason: "not_trained", message: "You need FallGuard training from Oakly before you can review a result." });
 });
 afterEach(async () => {
   jest.restoreAllMocks();
   mockNavigate.mockClear();
   await session.signOut();
+});
+
+describe("ClientProfile: FallGuard review entry", () => {
+  const trained = () => meSpy.mockResolvedValue({ eligible: true, reason: null, message: null });
+
+  it("shows no FallGuard button to a caregiver who may not review results", async () => {
+    await renderProfile();
+    await screen.findByTestId("client-name");
+    expect(screen.queryByTestId("client-fallguard")).toBeNull();
+  });
+
+  it("shows it to a trained clinician and opens the review for this client", async () => {
+    trained();
+    await renderProfile();
+    await fireEvent.press(await screen.findByTestId("client-fallguard"));
+    expect(mockNavigate).toHaveBeenCalledWith("FallGuardReview", { patientId: "22222222-2222-4222-8222-222222222222", patientName: "Placeholder Patient" });
+  });
+
+  it("does not show it for a visit booked for someone else (the result belongs to the person who booked)", async () => {
+    trained();
+    getSpy.mockResolvedValue(profile({ booking_for: "mother" }));
+    await renderProfile();
+    await screen.findByTestId("client-booked-by");
+    expect(screen.queryByTestId("client-fallguard")).toBeNull();
+  });
 });
 
 describe("ClientProfile", () => {
