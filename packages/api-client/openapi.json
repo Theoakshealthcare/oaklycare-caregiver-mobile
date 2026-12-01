@@ -15071,6 +15071,26 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "staffing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffing",
+            "description": "null until paid; unstaffed | partial | full for the current month"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSlotOut"
+            },
+            "type": "array",
+            "title": "Slots",
+            "description": "every slot, those still needing a caregiver first"
+          },
           "plan": {
             "$ref": "#/components/schemas/OrderPlanOut"
           },
@@ -15211,6 +15231,8 @@
           "paid_at",
           "refund_required",
           "created_at",
+          "staffing",
+          "slots",
           "plan",
           "starts_on",
           "ends_on",
@@ -15449,6 +15471,127 @@
           "email"
         ],
         "title": "AdminRef"
+      },
+      "AdminSlotOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "month_index": {
+            "type": "integer",
+            "title": "Month Index"
+          },
+          "provider_kind": {
+            "type": "string",
+            "title": "Provider Kind"
+          },
+          "ordinal": {
+            "type": "integer",
+            "title": "Ordinal"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "provider_pay_kobo": {
+            "type": "integer",
+            "title": "Provider Pay Kobo"
+          },
+          "visit_minutes": {
+            "type": "integer",
+            "title": "Visit Minutes"
+          },
+          "visit_days": {
+            "type": "integer",
+            "title": "Visit Days"
+          },
+          "filled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filled At"
+          },
+          "booking_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id"
+          },
+          "booking_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Code"
+          },
+          "dispatch_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch State"
+          },
+          "caregiver_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caregiver Id"
+          },
+          "caregiver_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caregiver Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "month_index",
+          "provider_kind",
+          "ordinal",
+          "status",
+          "provider_pay_kobo",
+          "visit_minutes",
+          "visit_days",
+          "filled_at",
+          "booking_id",
+          "booking_code",
+          "dispatch_state",
+          "caregiver_id",
+          "caregiver_name"
+        ],
+        "title": "AdminSlotOut"
       },
       "AdminTemplate": {
         "properties": {
@@ -21163,6 +21306,64 @@
           "task_count"
         ],
         "title": "CarePlanSummary"
+      },
+      "CareTeamSlotOut": {
+        "properties": {
+          "month_index": {
+            "type": "integer",
+            "title": "Month Index",
+            "description": "1-based month of the term this position belongs to"
+          },
+          "provider_kind": {
+            "type": "string",
+            "title": "Provider Kind",
+            "description": "carer | nurse"
+          },
+          "ordinal": {
+            "type": "integer",
+            "title": "Ordinal",
+            "description": "1-based, per kind: carer 1 of 2, carer 2 of 2"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "open | filled | done | unfilled | replacing | void. `filled` and `done` have a caregiver; `open`, `unfilled` and `replacing` mean we are still finding someone"
+          },
+          "caregiver_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caregiver Name",
+            "description": "null until someone accepts, and while a replacement is being found"
+          },
+          "booking_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id",
+            "description": "the child booking: the visit code, chat and tracking are read through it like any booking"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month_index",
+          "provider_kind",
+          "ordinal",
+          "status",
+          "caregiver_name",
+          "booking_id"
+        ],
+        "title": "CareTeamSlotOut"
       },
       "Caregiver": {
         "properties": {
@@ -28041,6 +28242,26 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "staffing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffing",
+            "description": "null until the order is paid; then unstaffed | partial | full for the CURRENT month: full when every carer/nurse position of it has a caregiver"
+          },
+          "care_team": {
+            "items": {
+              "$ref": "#/components/schemas/CareTeamSlotOut"
+            },
+            "type": "array",
+            "title": "Care Team",
+            "description": "one entry per carer/nurse position per month created so far (empty until paid, and for a moment after)"
+          },
           "payment_error": {
             "anyOf": [
               {
@@ -28084,7 +28305,9 @@
           "paid_at",
           "paid_kobo",
           "refund_required",
-          "created_at"
+          "created_at",
+          "staffing",
+          "care_team"
         ],
         "title": "OrderCreatedOut"
       },
@@ -28308,6 +28531,26 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "staffing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staffing",
+            "description": "null until the order is paid; then unstaffed | partial | full for the CURRENT month: full when every carer/nurse position of it has a caregiver"
+          },
+          "care_team": {
+            "items": {
+              "$ref": "#/components/schemas/CareTeamSlotOut"
+            },
+            "type": "array",
+            "title": "Care Team",
+            "description": "one entry per carer/nurse position per month created so far (empty until paid, and for a moment after)"
           }
         },
         "type": "object",
@@ -28340,7 +28583,9 @@
           "paid_at",
           "paid_kobo",
           "refund_required",
-          "created_at"
+          "created_at",
+          "staffing",
+          "care_team"
         ],
         "title": "OrderOut"
       },

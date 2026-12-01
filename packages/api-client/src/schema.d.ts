@@ -4761,6 +4761,16 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Staffing
+             * @description null until paid; unstaffed | partial | full for the current month
+             */
+            staffing: string | null;
+            /**
+             * Slots
+             * @description every slot, those still needing a caregiver first
+             */
+            slots: components["schemas"]["AdminSlotOut"][];
             plan: components["schemas"]["OrderPlanOut"];
             /**
              * Starts On
@@ -4892,6 +4902,37 @@ export interface components {
             id: string;
             /** Email */
             email: string;
+        };
+        /** AdminSlotOut */
+        AdminSlotOut: {
+            /** Id */
+            id: string;
+            /** Month Index */
+            month_index: number;
+            /** Provider Kind */
+            provider_kind: string;
+            /** Ordinal */
+            ordinal: number;
+            /** Status */
+            status: string;
+            /** Provider Pay Kobo */
+            provider_pay_kobo: number;
+            /** Visit Minutes */
+            visit_minutes: number;
+            /** Visit Days */
+            visit_days: number;
+            /** Filled At */
+            filled_at: string | null;
+            /** Booking Id */
+            booking_id: string | null;
+            /** Booking Code */
+            booking_code: string | null;
+            /** Dispatch State */
+            dispatch_state: string | null;
+            /** Caregiver Id */
+            caregiver_id: string | null;
+            /** Caregiver Name */
+            caregiver_name: string | null;
         };
         /**
          * AdminTemplate
@@ -7159,6 +7200,39 @@ export interface components {
             goal_count: number;
             /** Task Count */
             task_count: number;
+        };
+        /** CareTeamSlotOut */
+        CareTeamSlotOut: {
+            /**
+             * Month Index
+             * @description 1-based month of the term this position belongs to
+             */
+            month_index: number;
+            /**
+             * Provider Kind
+             * @description carer | nurse
+             */
+            provider_kind: string;
+            /**
+             * Ordinal
+             * @description 1-based, per kind: carer 1 of 2, carer 2 of 2
+             */
+            ordinal: number;
+            /**
+             * Status
+             * @description open | filled | done | unfilled | replacing | void. `filled` and `done` have a caregiver; `open`, `unfilled` and `replacing` mean we are still finding someone
+             */
+            status: string;
+            /**
+             * Caregiver Name
+             * @description null until someone accepts, and while a replacement is being found
+             */
+            caregiver_name: string | null;
+            /**
+             * Booking Id
+             * @description the child booking: the visit code, chat and tracking are read through it like any booking
+             */
+            booking_id: string | null;
         };
         /** Caregiver */
         Caregiver: {
@@ -9750,6 +9824,16 @@ export interface components {
              */
             created_at: string;
             /**
+             * Staffing
+             * @description null until the order is paid; then unstaffed | partial | full for the CURRENT month: full when every carer/nurse position of it has a caregiver
+             */
+            staffing: string | null;
+            /**
+             * Care Team
+             * @description one entry per carer/nurse position per month created so far (empty until paid, and for a moment after)
+             */
+            care_team: components["schemas"]["CareTeamSlotOut"][];
+            /**
              * Payment Error
              * @description set when the order was created but Paystack would not start the payment: call `POST /packages/orders/{id}/payment-link` to try again
              */
@@ -9853,6 +9937,16 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Staffing
+             * @description null until the order is paid; then unstaffed | partial | full for the CURRENT month: full when every carer/nurse position of it has a caregiver
+             */
+            staffing: string | null;
+            /**
+             * Care Team
+             * @description one entry per carer/nurse position per month created so far (empty until paid, and for a moment after)
+             */
+            care_team: components["schemas"]["CareTeamSlotOut"][];
         };
         /** OrderPlanOut */
         OrderPlanOut: {
