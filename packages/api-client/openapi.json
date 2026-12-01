@@ -22623,6 +22623,26 @@
               }
             ],
             "title": "Payouts Blocked Until"
+          },
+          "payout_account_hold": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout Account Hold"
+          },
+          "payout_held_kobo": {
+            "type": "integer",
+            "title": "Payout Held Kobo",
+            "default": 0
           }
         },
         "type": "object",

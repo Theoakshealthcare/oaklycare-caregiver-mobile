@@ -34,6 +34,8 @@ const wallet = {
   payout_cadence: "weekly",
   payout_min_kobo: 500000,
   payout_in_progress_kobo: 0,
+  payout_account_hold: null,
+  payout_held_kobo: 0,
   next_payout_on: "2026-10-19",
   payouts_blocked_until: null,
 };
@@ -98,6 +100,35 @@ describe("Wallet screen", () => {
     expect(await screen.findByTestId("wallet-pending")).toBeTruthy();
     expect(screen.getByTestId("wallet-pending").props.children).toMatch(/^₦40,000\.00 pending · available from /);
     expect(screen.queryByText("Under review")).toBeNull();
+  });
+
+  it("says the payout account is being checked, with the money waiting, and opens the bank screen", async () => {
+    jest.spyOn(walletService, "getWallet").mockResolvedValue({ ...wallet, payout_account_hold: "pending", payout_held_kobo: 2500000 });
+    await renderWith(<Wallet />);
+    const text = (await screen.findByTestId("wallet-hold-text")).props.children as string;
+    expect(text).toMatch(/^Your payout account is being checked\. /);
+    expect(text).toMatch(/₦25,000\.00 is waiting to be paid out/);
+    expect(screen.queryByText(/sent weekly to your bank account/)).toBeNull();
+    await fireEvent.press(screen.getByTestId("wallet-hold-action"));
+    expect(mockNavigate).toHaveBeenCalledWith("BankDetails");
+  });
+
+  it("says a rejected payout account was not accepted and offers to add one in the caregiver's own name", async () => {
+    jest.spyOn(walletService, "getWallet").mockResolvedValue({ ...wallet, payout_account_hold: "rejected", payout_held_kobo: 2500000 });
+    await renderWith(<Wallet />);
+    const text = (await screen.findByTestId("wallet-hold-text")).props.children as string;
+    expect(text).toMatch(/^Your payout account was not accepted\. /);
+    expect(text).toMatch(/Add an account in your own name/);
+    expect(screen.getByText("Add an account in your own name")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("wallet-hold-action"));
+    expect(mockNavigate).toHaveBeenCalledWith("BankDetails");
+  });
+
+  it("shows no hold banner when the account is not held", async () => {
+    jest.spyOn(walletService, "getWallet").mockResolvedValue(wallet);
+    await renderWith(<Wallet />);
+    await screen.findByTestId("wallet-balance");
+    expect(screen.queryByTestId("wallet-hold")).toBeNull();
   });
 
   it("shows money on hold as under review", async () => {

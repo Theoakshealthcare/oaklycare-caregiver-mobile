@@ -85,6 +85,8 @@ const base = {
   payout_cadence: "weekly",
   payout_min_kobo: 500000,
   payout_in_progress_kobo: 0,
+  payout_account_hold: null,
+  payout_held_kobo: 0,
 };
 
 describe("walletBalances", () => {

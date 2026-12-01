@@ -438,3 +438,11 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [ ] Device pass (nothing creates a series yet, so it needs a seeded series)
 - [ ] Series drop-out wording and button; per-day schedule list; patient app hides Cancel for a series; admin console day list
 
+## Caregiver: held payout account on the wallet (2026-12-01; needs backend `feature/bank-decision-notifications`)
+- [x] Wallet banner for a held payout account (`pending` = being checked, `rejected` = not accepted, add an account in your own name) with the money waiting ([SOP](../sop/2026-12-01-held-payout-wallet.md))
+- [x] Bank account screen: rejected notice and button say "Add an account in your own name"
+- [x] Decision push (`bank_account_approved` / `bank_account_rejected`) refreshes the wallet and bank account; a tap opens the bank screen (Jest on the backend's captured pushes)
+- [x] `packages/api-client` regenerated from the backend branch
+- [x] Simulator pass: matched, pending, rejected, approved on iPhone 17 Pro; rejected wallet on iPhone 16e and 17 Pro Max (`docs/captures/held-payout/`)
+- [ ] A tap on a real OS notification and a real device push (not possible on the simulator without notification permission)
+- [ ] Android

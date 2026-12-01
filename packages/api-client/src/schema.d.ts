@@ -7721,6 +7721,13 @@ export interface components {
             payout_in_progress_kobo: number;
             /** Payouts Blocked Until */
             payouts_blocked_until?: string | null;
+            /** Payout Account Hold */
+            payout_account_hold?: ("pending" | "rejected") | null;
+            /**
+             * Payout Held Kobo
+             * @default 0
+             */
+            payout_held_kobo: number;
         };
         /** CatalogueOut */
         CatalogueOut: {

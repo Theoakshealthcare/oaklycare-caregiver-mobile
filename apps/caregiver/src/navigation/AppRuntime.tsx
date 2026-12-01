@@ -8,7 +8,7 @@ import InAppBanner from "@/src/components/booking/InAppBanner";
 import { useCaregiverHome } from "@/src/hooks/queries";
 import { bannerStore } from "@/src/push/banner";
 import { resolveOffer } from "@/src/push/openOffer";
-import { isLocationStale, parseBookingRescheduled, parseChatMessage, parseJobOffer } from "@/src/push/registration";
+import { isLocationStale, parseBankDecision, parseBookingRescheduled, parseChatMessage, parseJobOffer } from "@/src/push/registration";
 import { stopVisitUpdates, startVisitUpdates } from "@/src/supply/backgroundLocationTask";
 import { createExpoForegroundTracker, readCurrentPosition } from "@/src/supply/foregroundTracker";
 import { shouldRefetchHomeAfterPing } from "@/src/home/homeModel";
@@ -50,6 +50,20 @@ function refreshAfterReschedule(bookingId: string): void {
 /** The tap on "Visit rescheduled" opens the bookings list: the visit is no longer theirs, so there is nothing to accept. */
 function openBookings(): void {
   if (navigationRef.isReady()) navigationRef.navigate("BottomNavigation", { tab: "booking", at: Date.now() });
+}
+
+/**
+ * Finance decided the held payout account: the wallet and the bank account are read again (push is a hint, the server is the truth),
+ * so an open screen shows the new state at once.
+ */
+function refreshAfterBankDecision(): void {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.wallet });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.bankAccount });
+}
+
+/** The tap on a payout-account decision opens the Bank account screen, which says what it means and what to do. */
+function openBankAccount(): void {
+  if (navigationRef.isReady()) navigationRef.navigate("BankDetails");
 }
 
 /** The tap on the "update your location" nudge opens the app on Home (the same landing as a normal launch). */
@@ -144,6 +158,13 @@ const AppRuntime: React.FC = () => {
       if (modeRef.current !== "off") void pingNow();
       return;
     }
+    if (parseBankDecision(data)) {
+      if (handled.current.has(id)) return;
+      handled.current.add(id);
+      refreshAfterBankDecision();
+      openBankAccount();
+      return;
+    }
     const rescheduled = parseBookingRescheduled(data);
     if (rescheduled) {
       if (handled.current.has(id)) return;
@@ -173,6 +194,10 @@ const AppRuntime: React.FC = () => {
       const data = notification.request.content.data;
       if (isLocationStale(data)) {
         if (modeRef.current !== "off") void pingNow();
+        return;
+      }
+      if (parseBankDecision(data)) {
+        refreshAfterBankDecision();
         return;
       }
       const rescheduled = parseBookingRescheduled(data);
