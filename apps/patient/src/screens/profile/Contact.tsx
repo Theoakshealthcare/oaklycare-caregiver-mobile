@@ -20,7 +20,7 @@ const Contact: React.FC = () => (
       <View style={styles.text}>
         <Text weight="bold">Send an email</Text>
         <Text variant="small" color={theme.colors.textLight}>
-          {`send us an email at ${SUPPORT_EMAIL}`}
+          {`Send us an email at ${SUPPORT_EMAIL}`}
         </Text>
       </View>
     </Pressable>
