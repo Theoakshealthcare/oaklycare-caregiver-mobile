@@ -12,6 +12,7 @@ import { Card, EmptyState } from "@/src/components/ui/card";
 import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
 import { addonsFor, canQuote, formatKobo, isStaleSelection, packageErrorMessage, termLabel, termNudge, toggleCode, type Tier } from "@/src/domain/packages";
+import { usePackageCheckout } from "@/src/hooks/packageCheckout";
 import { usePackageDraft } from "@/src/hooks/packageDraft";
 import { usePageOpener } from "@/src/hooks/usePageOpener";
 import { usePackageCatalogue, usePackageQuote } from "@/src/hooks/usePackages";
@@ -33,7 +34,7 @@ const Heading: React.FC<{ children: string; hint?: string }> = ({ children, hint
 /**
  * The packages the backend matched to the questionnaire: the family and why, a card for each plan with its price, the term
  * (with the upfront discount it earns), the extras, and a live price from `POST /packages/quote` for exactly what is chosen.
- * Buying is the next slice; this screen only shows and prices.
+ * "Continue" (once a plan is chosen) goes to checkout.
  */
 const PackagePlans: React.FC = () => {
   const navigation = useNav();
@@ -145,6 +146,12 @@ const PackagePlans: React.FC = () => {
     );
   };
 
+  // Each trip to checkout starts a fresh form with a new idempotency key.
+  const checkout = () => {
+    usePackageCheckout.getState().reset();
+    navigation.navigate("PackageCheckout");
+  };
+
   // Pinned under the page: what the chosen plan, term and extras come to, so the total is in view while the choices change.
   const selectedPrice = data?.selected?.price;
   const footer = selectedPrice ? (
@@ -157,6 +164,7 @@ const PackagePlans: React.FC = () => {
           {formatKobo(selectedPrice.total_kobo)}
         </Text>
       </View>
+      <Button title="Continue" onPress={checkout} style={styles.continue} />
     </View>
   ) : null;
 
@@ -171,6 +179,7 @@ const PackagePlans: React.FC = () => {
 const styles = StyleSheet.create({
   loading: { alignItems: "center", gap: theme.spacing.sm, paddingVertical: theme.spacing.xl },
   updating: { opacity: 0.5 },
+  continue: { minWidth: 140 },
   // Runs edge to edge over the bar's side padding, with a line above it, so scrolled content is clearly behind it.
   totalBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.spacing.md, marginHorizontal: -20, paddingHorizontal: 20, paddingTop: theme.spacing.sm, borderTopWidth: 1, borderTopColor: theme.colors.border, backgroundColor: theme.colors.white },
 });

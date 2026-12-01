@@ -51,6 +51,12 @@ export interface Booking {
    * and are null when the API sent none. `canReschedule` ignores the price, so `reschedule-terms` still has the last word.
    */
   reschedule: { count: number; left: number; canReschedule: boolean } | null;
+  /**
+   * Set for a recurring booking (a series: one caregiver, many visit days). `dayIndex` is the CURRENT visit day (the one the
+   * booking's own date describes). Null for an ordinary booking. The whole booking cannot be rescheduled or cancelled in the app;
+   * one visit day can be moved at a time (`VisitDays`).
+   */
+  series: { dayIndex: number; daysTotal: number; daysCompleted: number } | null;
 }
 
 export function tabForStatus(status: BookingStatus): BookingTab {
@@ -394,4 +400,88 @@ export function priceNote(price: ReschedulePrice): { headline: string; detail: s
     };
   }
   return { headline: "Your price stays the same", detail: null };
+}
+
+
+// ---- Reschedule one visit day of a recurring booking (backend guide: fe-integration-guide-patient-series-reschedule.md) ----
+
+export type VisitDayStatus = "scheduled" | "in_progress" | "completed" | "missed" | "cancelled";
+
+/** One visit day of a series, with whether it can be moved right now. Identify it by `id`: `dayIndex` is renumbered when a day jumps over another. */
+export interface VisitDay {
+  id: string;
+  dayIndex: number;
+  startsAt: string;
+  endsAt: string;
+  status: VisitDayStatus;
+  canReschedule: boolean;
+  /** `reschedule_window_closed`, `reschedule_limit_reached`, `visit_day_not_reschedulable`, `series_not_staffed`, ... or null. */
+  reason: string | null;
+  message: string | null;
+  reschedulesUsed: number;
+  reschedulesLeft: number;
+}
+
+/** `GET /booking/{id}/visit-days`: every day of the series, oldest first. */
+export interface VisitDays {
+  bookingId: string;
+  reference: string;
+  freeHours: number;
+  reschedulesAllowedPerDay: number;
+  caregiverAssigned: boolean;
+  days: VisitDay[];
+}
+
+/** `GET /booking/{id}/visit-days/{day}/reschedule-terms`. The preview never checks the caregiver's own visits: that is answered at confirm. */
+export interface VisitDayTerms {
+  bookingId: string;
+  day: { id: string; dayIndex: number; startsAt: string; endsAt: string; status: VisitDayStatus };
+  canReschedule: boolean;
+  reason: string | null;
+  message: string | null;
+  freeHours: number;
+  reschedulesUsed: number;
+  reschedulesAllowed: number;
+  reschedulesLeft: number;
+  /** The picker bounds: strictly after `earliestNewTime`, up to and including `latestNewTime` (explicit UTC instants), already narrowed to the booking's dates. */
+  earliestNewTime: string;
+  latestNewTime: string;
+  caregiverAssigned: boolean;
+  /** Always unchanged for a series. Null when the day cannot be moved. */
+  price: ReschedulePrice | null;
+  newTimeOk: boolean | null;
+  newTimeReason: string | null;
+  newTimeMessage: string | null;
+}
+
+/** `POST /booking/{id}/visit-days/{day}/reschedule` when it worked. */
+export interface VisitDayRescheduleResult {
+  bookingId: string;
+  alreadyRescheduled: boolean;
+  day: { id: string; dayIndex: number; startsAt: string; endsAt: string };
+  previousStartsAt: string;
+  reschedulesUsed: number;
+  reschedulesLeft: number;
+  price: ReschedulePrice;
+}
+
+/** "Visit 2 of 5" for the current day of a series. */
+export function seriesProgressText(series: NonNullable<Booking["series"]>): string {
+  return `Visit ${Math.min(series.dayIndex, series.daysTotal)} of ${series.daysTotal}`;
+}
+
+/** Plain label for a visit day's status chip. */
+export function visitDayStatusLabel(status: VisitDayStatus): { label: string; tone: "primary" | "success" | "warning" | "error" | "neutral" } {
+  switch (status) {
+    case "completed":
+      return { label: "Completed", tone: "success" };
+    case "in_progress":
+      return { label: "In progress", tone: "primary" };
+    case "missed":
+      return { label: "Missed", tone: "warning" };
+    case "cancelled":
+      return { label: "Cancelled", tone: "neutral" };
+    default:
+      return { label: "Scheduled", tone: "primary" };
+  }
 }

@@ -15,9 +15,15 @@ import BookingStep2 from "@/src/screens/booking/BookingStep2";
 import BookingSummary from "@/src/screens/booking/BookingSummary";
 import CancelBooking from "@/src/screens/booking/CancelBooking";
 import RescheduleBooking from "@/src/screens/booking/RescheduleBooking";
+import RescheduleVisitDay from "@/src/screens/booking/RescheduleVisitDay";
+import VisitDays from "@/src/screens/booking/VisitDays";
 import PaymentDetails from "@/src/screens/booking/PaymentDetails";
 import PaymentResult from "@/src/screens/booking/PaymentResult";
+import MyPackages from "@/src/screens/packages/MyPackages";
+import PackageCheckout from "@/src/screens/packages/PackageCheckout";
 import PackageConditions from "@/src/screens/packages/PackageConditions";
+import PackageOrder from "@/src/screens/packages/PackageOrder";
+import PackagePayment from "@/src/screens/packages/PackagePayment";
 import PackagePlans from "@/src/screens/packages/PackagePlans";
 import PackageStart from "@/src/screens/packages/PackageStart";
 import FallAssessment from "@/src/screens/fall/FallAssessment";
@@ -80,14 +86,20 @@ export const APP_SCREENS: ScreenDef[] = [
   { name: "BookingSummary", component: BookingSummary },
   { name: "PaymentDetails", component: PaymentDetails },
   { name: "PaymentResult", component: PaymentResult },
-  // Care packages: the questionnaire and the matched plans with their price (checkout is a later screen).
+  // Care packages: the questionnaire, the matched plans with their price, checkout, payment, and the patient's own packages.
   { name: "PackageStart", component: PackageStart },
   { name: "PackageConditions", component: PackageConditions },
   { name: "PackagePlans", component: PackagePlans },
+  { name: "PackageCheckout", component: PackageCheckout },
+  { name: "PackagePayment", component: PackagePayment },
+  { name: "MyPackages", component: MyPackages },
+  { name: "PackageOrder", component: PackageOrder },
   // The details sheet and the cancel dialogs are drawn over the bookings list, as the designs show them.
   { name: "BookingDetails", component: BookingDetails, options: { presentation: "transparentModal", animation: "slide_from_bottom", cardStyle: { backgroundColor: "transparent" } } },
   { name: "CancelBooking", component: CancelBooking, options: { presentation: "transparentModal", animation: "fade", cardStyle: { backgroundColor: "transparent" } } },
   { name: "RescheduleBooking", component: RescheduleBooking, options: { presentation: "transparentModal", animation: "fade", cardStyle: { backgroundColor: "transparent" } } },
+  { name: "VisitDays", component: VisitDays, options: { presentation: "transparentModal", animation: "slide_from_bottom", cardStyle: { backgroundColor: "transparent" } } },
+  { name: "RescheduleVisitDay", component: RescheduleVisitDay, options: { presentation: "transparentModal", animation: "fade", cardStyle: { backgroundColor: "transparent" } } },
   { name: "CaregiverDetail", component: CaregiverDetail },
   { name: "Chat", component: Chat },
   { name: "VitalDetail", component: VitalDetail },

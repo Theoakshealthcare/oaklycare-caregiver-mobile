@@ -1745,6 +1745,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/booking/{booking_id}/visit-days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The visit days of a recurring booking and which can be moved (booker only)
+         * @description Every visit day (oldest first) with ``can_reschedule`` and the reason when not. Only ONE day moves at a time; moving the
+         *     whole booking and cancelling it stay with support. Each day has its own free reschedules.
+         */
+        get: operations["list_visit_days_api_v1_booking__booking_id__visit_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/booking/{booking_id}/visit-days/{day_id}/reschedule-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Can this visit day be moved, and to when? (booker only)
+         * @description Always 200 for the booker: ``can_reschedule`` is false with a ``reason`` when it cannot be done. The new time must be more
+         *     than ``free_hours`` from now, at most 28 days ahead, inside ``term_start`` to ``term_end``, on a day without another visit of
+         *     this booking, and a time the assigned caregiver can make. ``price`` never changes for a series. A preview only.
+         */
+        get: operations["get_visit_day_terms_api_v1_booking__booking_id__visit_days__day_id__reschedule_terms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/booking/{booking_id}/visit-days/{day_id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move ONE visit day of a recurring booking (booker only)
+         * @description Move one visit day to a new time, free of charge. Only that day moves; the caregiver stays on the booking and is told, their
+         *     earnings are unchanged, and no money moves. Idempotent: send a ``request_id``; repeating it (or the same target time) returns
+         *     the first result with ``already_rescheduled`` true and uses no second free reschedule.
+         */
+        post: operations["reschedule_visit_day_api_v1_booking__booking_id__visit_days__day_id__reschedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/packages/catalogue": {
         parameters: {
             query?: never;
@@ -2945,6 +3010,23 @@ export interface paths {
         };
         /** One care package order, with its pay terms */
         get: operations["get_order_api_v1_admin_packages_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/staffing-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Care package slots that still need a caregiver, most urgent first */
+        get: operations["staffing_queue_api_v1_admin_packages_staffing_queue_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4673,8 +4755,16 @@ export interface components {
             order_code: string;
             /** Patient Id */
             patient_id: string;
-            /** Patient Name */
+            /**
+             * Patient Name
+             * @description shortened ("Ada O.") unless the admin has `people.pii`, like the patient on an admin booking
+             */
             patient_name: string | null;
+            /**
+             * Patient Masked
+             * @description true when `patient_name` was shortened
+             */
+            patient_masked: boolean;
             /** Family */
             family: string;
             /** Tier */
@@ -4696,6 +4786,26 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Staffed Months
+             * @description months in which a caregiver took a position; a refund touching them needs Finance review
+             */
+            staffed_months: number[];
+            /**
+             * Refund Needs Finance Review
+             * @description true when any month is staffed: do not refund this order without Finance looking at it
+             */
+            refund_needs_finance_review: boolean;
+            /**
+             * Staffing
+             * @description null until paid; unstaffed | partial | full for the current month
+             */
+            staffing: string | null;
+            /**
+             * Slots
+             * @description every slot, those still needing a caregiver first
+             */
+            slots: components["schemas"]["AdminSlotOut"][];
             plan: components["schemas"]["OrderPlanOut"];
             /**
              * Starts On
@@ -4716,6 +4826,11 @@ export interface components {
             specialist_choices: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Address Visible
+             * @description false: the admin lacks `bookings.address`, so `patient_address` is null (the city and state are always shown)
+             */
+            address_visible: boolean;
             /** Patient Address */
             patient_address: string | null;
             /** Patient City */
@@ -4768,8 +4883,16 @@ export interface components {
             order_code: string;
             /** Patient Id */
             patient_id: string;
-            /** Patient Name */
+            /**
+             * Patient Name
+             * @description shortened ("Ada O.") unless the admin has `people.pii`, like the patient on an admin booking
+             */
             patient_name: string | null;
+            /**
+             * Patient Masked
+             * @description true when `patient_name` was shortened
+             */
+            patient_masked: boolean;
             /** Family */
             family: string;
             /** Tier */
@@ -4827,6 +4950,37 @@ export interface components {
             id: string;
             /** Email */
             email: string;
+        };
+        /** AdminSlotOut */
+        AdminSlotOut: {
+            /** Id */
+            id: string;
+            /** Month Index */
+            month_index: number;
+            /** Provider Kind */
+            provider_kind: string;
+            /** Ordinal */
+            ordinal: number;
+            /** Status */
+            status: string;
+            /** Provider Pay Kobo */
+            provider_pay_kobo: number;
+            /** Visit Minutes */
+            visit_minutes: number;
+            /** Visit Days */
+            visit_days: number;
+            /** Filled At */
+            filled_at: string | null;
+            /** Booking Id */
+            booking_id: string | null;
+            /** Booking Code */
+            booking_code: string | null;
+            /** Dispatch State */
+            dispatch_state: string | null;
+            /** Caregiver Id */
+            caregiver_id: string | null;
+            /** Caregiver Name */
+            caregiver_name: string | null;
         };
         /**
          * AdminTemplate
@@ -5737,6 +5891,8 @@ export interface components {
              * @default []
              */
             reschedules: components["schemas"]["RescheduleOut"][];
+            /** @description set when this booking is a slot of a care package order */
+            package?: components["schemas"]["PackageLabelOut"] | null;
             /**
              * Recurrence
              * @description A recurring booking's recipe (pattern, start_date, end_date, start_local, minutes_per_day, tz, visit_days); null for an ordinary booking, whose scheduled_date is its one visit.
@@ -5823,6 +5979,8 @@ export interface components {
             no_show_flagged_at?: string | null;
             /** No Show Suspected */
             no_show_suspected: boolean;
+            /** @description set when this booking is a slot of a care package order: the order code and the slot, so the queue says what it is */
+            package?: components["schemas"]["PackageLabelOut"] | null;
         };
         /** BookingNoteCreate */
         BookingNoteCreate: {
@@ -7094,6 +7252,39 @@ export interface components {
             goal_count: number;
             /** Task Count */
             task_count: number;
+        };
+        /** CareTeamSlotOut */
+        CareTeamSlotOut: {
+            /**
+             * Month Index
+             * @description 1-based month of the term this position belongs to
+             */
+            month_index: number;
+            /**
+             * Provider Kind
+             * @description carer | nurse
+             */
+            provider_kind: string;
+            /**
+             * Ordinal
+             * @description 1-based, per kind: carer 1 of 2, carer 2 of 2
+             */
+            ordinal: number;
+            /**
+             * Status
+             * @description open | filled | done | unfilled | replacing | void. `filled` and `done` have a caregiver; `open`, `unfilled` and `replacing` mean we are still finding someone
+             */
+            status: string;
+            /**
+             * Caregiver Name
+             * @description null until someone accepts, and while a replacement is being found
+             */
+            caregiver_name: string | null;
+            /**
+             * Booking Id
+             * @description the child booking: the visit code, chat and tracking are read through it like any booking
+             */
+            booking_id: string | null;
         };
         /** Caregiver */
         Caregiver: {
@@ -9692,6 +9883,16 @@ export interface components {
              */
             created_at: string;
             /**
+             * Staffing
+             * @description null until the order is paid; then unstaffed | partial | full for the CURRENT month: full when every carer/nurse position of it has a caregiver
+             */
+            staffing: string | null;
+            /**
+             * Care Team
+             * @description one entry per carer/nurse position per month created so far (empty until paid, and for a moment after)
+             */
+            care_team: components["schemas"]["CareTeamSlotOut"][];
+            /**
              * Payment Error
              * @description set when the order was created but Paystack would not start the payment: call `POST /packages/orders/{id}/payment-link` to try again
              */
@@ -9795,6 +9996,16 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Staffing
+             * @description null until the order is paid; then unstaffed | partial | full for the CURRENT month: full when every carer/nurse position of it has a caregiver
+             */
+            staffing: string | null;
+            /**
+             * Care Team
+             * @description one entry per carer/nurse position per month created so far (empty until paid, and for a moment after)
+             */
+            care_team: components["schemas"]["CareTeamSlotOut"][];
         };
         /** OrderPlanOut */
         OrderPlanOut: {
@@ -9839,6 +10050,36 @@ export interface components {
              */
             outcome: string;
             order: components["schemas"]["OrderOut"];
+        };
+        /**
+         * PackageLabelOut
+         * @description The care package slot a child booking staffs (null for every ordinary booking).
+         */
+        PackageLabelOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Code */
+            order_code: string;
+            /**
+             * Slot Id
+             * Format: uuid
+             */
+            slot_id: string;
+            /** Month Index */
+            month_index: number;
+            /** Months Total */
+            months_total: number;
+            /** Provider Kind */
+            provider_kind: string;
+            /** Ordinal */
+            ordinal: number;
+            /** Slot Status */
+            slot_status: string;
+            /** Label */
+            label: string;
         };
         /** PartyOut */
         PartyOut: {
@@ -11592,6 +11833,132 @@ export interface components {
             /** Reference Number Label */
             reference_number_label?: string | null;
         };
+        /** SeriesDayOut */
+        SeriesDayOut: {
+            /**
+             * Id
+             * Format: uuid
+             * @description The visit day's id: use it in the reschedule URLs. Stable when days are renumbered; day_index is not.
+             */
+            id: string;
+            /**
+             * Day Index
+             * @description 1-based order of the days. Open days are renumbered in date order when one moves, so do not store it.
+             */
+            day_index: number;
+            /**
+             * Day Date
+             * Format: date
+             * @description The local calendar date of the visit
+             */
+            day_date: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Status
+             * @description scheduled, in_progress, completed, missed or cancelled
+             */
+            status: string;
+            /**
+             * Can Reschedule
+             * @description Whether this day can be moved right now. Hide the button when false; the server decides again when they confirm.
+             */
+            can_reschedule: boolean;
+            /**
+             * Reason
+             * @description Why not: booking_already_cancelled, booking_not_reschedulable, booking_unpaid, series_not_staffed, visit_day_not_reschedulable, reschedule_window_closed or reschedule_limit_reached
+             */
+            reason?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Reschedules Used */
+            reschedules_used: number;
+            /** Reschedules Left */
+            reschedules_left: number;
+        };
+        /** SeriesDayRef */
+        SeriesDayRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Day Index */
+            day_index: number;
+            /**
+             * Day Date
+             * Format: date
+             */
+            day_date: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Status */
+            status: string;
+        };
+        /** SeriesDaysResponse */
+        SeriesDaysResponse: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Booking Code */
+            booking_code: string;
+            /** Status */
+            status: string;
+            /** Free Hours */
+            free_hours: number;
+            /** Reschedules Allowed Per Day */
+            reschedules_allowed_per_day: number;
+            /**
+             * Term Start
+             * Format: date
+             * @description The first date of the booking: a day can only move inside term_start to term_end
+             */
+            term_start: string;
+            /**
+             * Term End
+             * Format: date
+             */
+            term_end: string;
+            /** Caregiver Assigned */
+            caregiver_assigned: boolean;
+            /**
+             * Earliest New Time
+             * Format: date-time
+             * @description The earliest start a day may move to (now plus the free window, exclusive)
+             */
+            earliest_new_time: string;
+            /**
+             * Latest New Time
+             * Format: date-time
+             * @description The latest start a day may move to (now plus the maximum days ahead, inclusive; also never past term_end)
+             */
+            latest_new_time: string;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Visit Days */
+            visit_days: components["schemas"]["SeriesDayOut"][];
+        };
         /** ServiceCatalogOut */
         ServiceCatalogOut: {
             /** Service Type */
@@ -11720,6 +12087,75 @@ export interface components {
              * @description Applications under review that ask to apply as this role
              */
             applications: number;
+        };
+        /** StaffingQueueItem */
+        StaffingQueueItem: {
+            /** Slot Id */
+            slot_id: string;
+            /**
+             * Status
+             * @description unfilled | replacing | open, most urgent first
+             */
+            status: string;
+            /** Month Index */
+            month_index: number;
+            /** Months Total */
+            months_total: number;
+            /** Provider Kind */
+            provider_kind: string;
+            /** Ordinal */
+            ordinal: number;
+            /**
+             * Required Skill
+             * @description the caregiver skill the slot needs: `caregiver` for a carer slot, `nurse` for a nurse slot
+             */
+            required_skill: string;
+            /** Provider Pay Kobo */
+            provider_pay_kobo: number;
+            /** Order Id */
+            order_id: string;
+            /** Order Code */
+            order_code: string;
+            /**
+             * Patient
+             * @description {id, full_name, phone, masked}: shortened unless the admin has people.pii
+             */
+            patient: {
+                [key: string]: unknown;
+            };
+            /** City */
+            city: string;
+            /** State */
+            state: string;
+            /**
+             * Booking Id
+             * @description assign with the existing `POST /admin/bookings/{booking_id}/assign`
+             */
+            booking_id: string;
+            /** Booking Code */
+            booking_code: string;
+            /** Dispatch State */
+            dispatch_state: string | null;
+            /**
+             * First Visit At
+             * Format: date-time
+             */
+            first_visit_at: string;
+            /** Waiting Minutes */
+            waiting_minutes: number;
+            /** Label */
+            label: string;
+        };
+        /** StaffingQueueOut */
+        StaffingQueueOut: {
+            /** Items */
+            items: components["schemas"]["StaffingQueueItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /** SubjectOut */
         SubjectOut: {
@@ -12113,6 +12549,8 @@ export interface components {
             no_show_flagged_at?: string | null;
             /** No Show Suspected */
             no_show_suspected: boolean;
+            /** @description set when this booking is a slot of a care package order: the order code and the slot, so the queue says what it is */
+            package?: components["schemas"]["PackageLabelOut"] | null;
             /**
              * Queue Reason
              * @enum {string}
@@ -12402,6 +12840,131 @@ export interface components {
             actual_start_time?: string | null;
             /** Actual End Time */
             actual_end_time?: string | null;
+        };
+        /** VisitDayRescheduleRequest */
+        VisitDayRescheduleRequest: {
+            /**
+             * New Scheduled Date
+             * Format: date-time
+             * @description The new start time of this visit day (ISO 8601; an offset is converted to UTC). The visit keeps its length.
+             */
+            new_scheduled_date: string;
+            /**
+             * Request Id
+             * @description A client-generated id (a UUID) for this tap. Sending the same id again returns the first result with already_rescheduled true and changes nothing.
+             */
+            request_id?: string | null;
+            /**
+             * Accepted Total Kobo
+             * @description new_amount_kobo from the terms: the price the person saw. A series price never changes when a day moves, so this only guards against a stale screen (409 price_changed).
+             */
+            accepted_total_kobo?: number | null;
+        };
+        /** VisitDayRescheduleResponse */
+        VisitDayRescheduleResponse: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Booking Code */
+            booking_code: string;
+            /** Status */
+            status: string;
+            /**
+             * Already Rescheduled
+             * @description True when this repeated a move already made: nothing changed and the first result is returned again
+             */
+            already_rescheduled: boolean;
+            /** @description The day as it is now (its day_index may have changed) */
+            visit_day: components["schemas"]["SeriesDayRef"];
+            /**
+             * Previous Starts At
+             * Format: date-time
+             */
+            previous_starts_at: string;
+            /** Reschedules Used */
+            reschedules_used: number;
+            /** Reschedules Left */
+            reschedules_left: number;
+            /**
+             * Caregiver Kept
+             * @description Always true: the caregiver stays on the series and is told
+             */
+            caregiver_kept: boolean;
+            price: components["schemas"]["_Price"];
+        };
+        /** VisitDayTermsResponse */
+        VisitDayTermsResponse: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Booking Code */
+            booking_code: string;
+            visit_day: components["schemas"]["SeriesDayRef"];
+            /** Can Reschedule */
+            can_reschedule: boolean;
+            /**
+             * Reason
+             * @description Why not; the same codes as the days list
+             */
+            reason?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Free Hours */
+            free_hours: number;
+            /**
+             * Reschedules Used
+             * @description Reschedules already made of THIS day
+             */
+            reschedules_used: number;
+            /** Reschedules Allowed */
+            reschedules_allowed: number;
+            /** Reschedules Left */
+            reschedules_left: number;
+            /**
+             * Term Start
+             * Format: date
+             */
+            term_start: string;
+            /**
+             * Term End
+             * Format: date
+             */
+            term_end: string;
+            /**
+             * Earliest New Time
+             * Format: date-time
+             */
+            earliest_new_time: string;
+            /**
+             * Latest New Time
+             * Format: date-time
+             */
+            latest_new_time: string;
+            /** Caregiver Assigned */
+            caregiver_assigned: boolean;
+            /** @description Always unchanged for a series: paid and new are the series total, the difference is 0, handling none */
+            price?: components["schemas"]["_Price"] | null;
+            /**
+             * New Time Ok
+             * @description Only when new_scheduled_date was sent. The caregiver's own visits are not checked here, only when the person confirms
+             */
+            new_time_ok?: boolean | null;
+            /**
+             * New Time Reason
+             * @description same_time, new_time_too_soon, new_time_too_far, new_time_outside_series, or another_visit_that_day. caregiver_unavailable is only ever answered when the person confirms (POST), never here
+             */
+            new_time_reason?: string | null;
+            /** New Time Message */
+            new_time_message?: string | null;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
         };
         /** VisitKindOut */
         VisitKindOut: {
@@ -16526,6 +17089,169 @@ export interface operations {
             };
         };
     };
+    list_visit_days_api_v1_booking__booking_id__visit_days_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesDaysResponse"];
+                };
+            };
+            /** @description Not the booker. detail = {code: not_your_booking, message} */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code is booking_not_found or visit_day_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code not_a_series: the booking is a single visit */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_visit_day_terms_api_v1_booking__booking_id__visit_days__day_id__reschedule_terms_get: {
+        parameters: {
+            query?: {
+                /** @description Optional: the time the person picked, to check it before confirming */
+                new_scheduled_date?: string | null;
+            };
+            header?: never;
+            path: {
+                booking_id: string;
+                day_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitDayTermsResponse"];
+                };
+            };
+            /** @description Not the booker. detail = {code: not_your_booking, message} */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code is booking_not_found or visit_day_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code not_a_series */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reschedule_visit_day_api_v1_booking__booking_id__visit_days__day_id__reschedule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+                day_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitDayRescheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitDayRescheduleResponse"];
+                };
+            };
+            /** @description Not the booker. detail = {code: not_your_booking, message} */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code is booking_not_found or visit_day_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code is one of not_a_series, booking_already_cancelled, booking_not_reschedulable, booking_unpaid, series_not_staffed, visit_day_not_reschedulable, reschedule_window_closed, reschedule_limit_reached, caregiver_unavailable, visit_under_way, request_id_reused or price_changed (detail.price holds the quote) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code is one of same_time, new_time_too_soon, new_time_too_far, new_time_outside_series, another_visit_that_day or request_id_too_long */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_catalogue_api_v1_packages_catalogue_get: {
         parameters: {
             query?: never;
@@ -18871,6 +19597,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOrderDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    staffing_queue_api_v1_admin_packages_staffing_queue_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffingQueueOut"];
                 };
             };
             /** @description Validation Error */

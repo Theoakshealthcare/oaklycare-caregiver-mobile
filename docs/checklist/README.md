@@ -3,6 +3,15 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Patient app: care packages, checkout, payment and My packages (2026-12-01, branch `feature/patient-care-packages-checkout`, stacked on browse #90, [SOP](../sop/2026-12-01-patient-care-packages-checkout.md))
+- [x] Checkout: either/or specialist pick, start date, address with a saved position, card or bank transfer; the order is made with an idempotency key and the expected total (never a price); a changed price is shown first and re-keyed
+- [x] Paystack in the system browser, a capped verify poll (10 x 3 s), the return link; paid, waiting, expired, "payment under review" (unmatched charge, money after expiry: no pay button, no refund promise)
+- [x] My packages list and detail (status, pay-within countdown, what was bought, price lines, tasks, address) and a clean place for the care team and visits (nothing invented)
+- [x] Jest on the backend's real captures; walked on the iPhone 17 simulator (screenshots `P2-*` in `docs/captures/patient-packages/`)
+- [ ] **A real Paystack payment, webhook and worker settlement were not exercised** (the paid, expired and under-review states were SQL on the local database; the checkout page reached was Paystack's test mode, closed unpaid)
+- [ ] Device pass: iPhone 16e and Pro Max checkout, Android, the return link, VoiceOver
+- [ ] Care team and visits when the backend has staffing; renewal, cancel and refund screens
+
 ## Patient app: care packages, browse and quote (2026-12-01, branch `feature/patient-care-packages-browse`, [SOP](../sop/2026-12-01-patient-care-packages-browse.md))
 - [x] Two-step questionnaire (who the care is for + 24 tasks in two bottom sheets, then optional conditions); no provider-category question; the backend picks the family
 - [x] Matched plans with the server's reason, three tier cards, term pills with the upfront discount, extras by family, live price and pinned total from `POST /packages/quote` (no price maths on the phone); Combo "final price confirmed at checkout"; hours shown as to be confirmed
@@ -421,6 +430,15 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [x] `packages/api-client` regenerated from backend `oakly/feature/booking-reschedule-fixes` (#89); **re-run `pnpm api:sync` from `develop` once #89 has merged** (the schema also moved for FallGuard v2, see the SOP)
 - [ ] **Not seen on a simulator or phone**: the calendar sheet, the dialogs and the push taps are covered by Jest only. A real device is needed for push delivery and the visual pass
 - [ ] Admin console has no form for the three reschedule settings (`reschedule_free_hours`, `reschedule_max_free`, `reschedule_max_days_ahead`); the backend `GET/PATCH /admin/booking-policy` carries them
+
+## Patient: move one visit of a recurring booking (2026-12-01; backend Theoakshealthcare/backend#104)
+- [x] Patient app: series card on the booking detail ("Visit N of M", View visit days); Visit days sheet; Reschedule this visit (only that visit moves, price unchanged, caregiver stays) ([SOP](../sop/2026-12-01-series-reschedule-app.md))
+- [x] Caregiver app: `booking_visit_day_rescheduled` push (quiet refresh, tap opens bookings) and the "Visit day moved" notice opens the job
+- [x] `packages/api-client` regenerated from backend `feature/series-reschedule`; **re-run `pnpm api:sync` from `develop` after #104 merges**
+- [x] **Seen on the iOS simulator** against the central backend stack: every patient screen above, the refusal of a time the caregiver cannot make, the 12 hour wall, the renumbering after a move (`docs/captures/series-reschedule/`)
+- [x] Shared fixes found there: overlay dim strips stayed white when one dialog replaced another; tall centre dialogs ran past the screen edges
+- [ ] Not seen: Android, a real phone, a real push, the caregiver app on a simulator, the limit-reached refusal
+- [ ] Follow-ups: hide or reword Cancel for a series (the server refuses it); the existing Reschedule dialog's truncated button labels; admin console label for a series' day moves
 
 ## Patient booking form: owner's phone-test feedback (2026-11-29)
 - [x] "What Assistance Do You Need?" multi-select (chips, count, checkable rows, Done); "Common Conditions" multi-select with exclusive "None"; "Other" keeps its typed answer; sent joined with ", " (branch `feature/patient-booking-form`, [SOP](../sop/2026-11-29-patient-booking-form-feedback.md); Jest, tsc, lint)

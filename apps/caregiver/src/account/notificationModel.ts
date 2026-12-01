@@ -39,10 +39,13 @@ export function notificationView(n: CaregiverNotification): NotificationView {
   const received = `Received ${formatVisitTime(n.created_at)}`;
   if (!isOffer) {
     // An informational update (`response: "info"`, e.g. "Visit rescheduled") about a booking that is not theirs any more.
-    const moved = n.notification_type === "booking_update" && response === "info" && !n.booking.caregiver_id;
+    const info = n.notification_type === "booking_update" && response === "info";
+    const moved = info && !n.booking.caregiver_id;
+    // "Visit day moved" (one day of a recurring booking): the booking is still theirs, so the notice opens the job, never an offer.
+    const stillTheirs = info && Boolean(n.booking.caregiver_id);
     return {
       id: n.id, title: n.title, detail: n.message, distance: null, state: null, stateLabel: null,
-      received, isRead: n.is_read, opensAs: moved ? "bookings" : assignedToMe ? "job" : "offer",
+      received, isRead: n.is_read, opensAs: moved ? "bookings" : assignedToMe || stillTheirs ? "job" : "offer",
     };
   }
   const area = [n.booking.patient_city, n.booking.patient_state].filter(Boolean).join(", ");

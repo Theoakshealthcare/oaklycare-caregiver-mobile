@@ -39,9 +39,18 @@ export type ScreenParamLists = {
   PackageStart: undefined;
   PackageConditions: undefined;
   PackagePlans: undefined;
+  /** Where, when and how to pay, then the order is made. */
+  PackageCheckout: undefined;
+  /** Pay for an order and learn the result. `open`: open Paystack as soon as the order is read (from Pay and Pay now). */
+  PackagePayment: { orderId: string; open?: boolean };
+  MyPackages: undefined;
+  PackageOrder: { id: string };
   BookingDetails: { id: string };
   CancelBooking: { id: string };
   RescheduleBooking: { id: string };
+  /** The visits of a recurring booking, and moving ONE of them (`dayId` is the visit's id, never its number). */
+  VisitDays: { id: string };
+  RescheduleVisitDay: { id: string; dayId: string };
   CaregiverDetail: { id: string };
   Chat: { id: string };
   VitalDetail: { kind: VitalKind };
