@@ -32,7 +32,7 @@ const MyPackages: React.FC = () => {
         <QueryError what="your packages" error={orders.error} onRetry={() => void orders.refetch()} />
       ) : orders.data && orders.data.length === 0 ? (
         <View style={{ gap: theme.spacing.md }}>
-          <EmptyState title="You do not have a care package yet" message="A package gives you carers or nurses every weekday for a month or more." />
+          <EmptyState title="You do not have a care package yet" message="A care package is regular care at home from carers or nurses." />
           <Button title="Browse care packages" onPress={browse} />
         </View>
       ) : (

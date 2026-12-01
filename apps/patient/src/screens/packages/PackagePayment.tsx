@@ -91,14 +91,15 @@ const PackagePayment: React.FC<Props> = ({ navigation, route }) => {
 
   // Arriving from "Pay": open the checkout once, as soon as the order has been read.
   useEffect(() => {
-    if (open && order.data && !autoOpened.current) {
+    // Only once the order has been read AGAIN since this screen opened: a copy kept from the detail screen can be older than a payment.
+    if (open && order.data && order.isFetchedAfterMount && !autoOpened.current) {
       autoOpened.current = true;
       const kind = orderKind(order.data);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the checkout once, on arrival; the state it sets is "the browser is open"
       if (kind === "payable") void pay();
       else if (kind === "paid") void check();
     }
-  }, [open, order.data, pay, check]);
+  }, [open, order.data, order.isFetchedAfterMount, pay, check]);
 
   // A browser that cannot report its own close (Android Custom Tabs): ask when the app comes back to the front.
   useEffect(() => {

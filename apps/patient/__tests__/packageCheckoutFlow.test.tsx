@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Linking } from "react-native";
 
+import { session } from "../src/auth";
 import { queryClient } from "../src/api/queryClient";
 import { addressKey } from "../src/domain/visitLocation";
 import { EMPTY_PACKAGE_DRAFT } from "../src/domain/packages";
@@ -95,6 +96,13 @@ describe("care packages: checkout and payment", () => {
     queryClient.clear();
     packagePaymentPolling.intervalMs = 3_000;
     packagePaymentPolling.attempts = 10;
+  });
+
+  it("signing out forgets the checkout form: the care address and position do not wait for the next person on the phone", async () => {
+    await fillPlace();
+    expect(usePackageCheckout.getState().form.address).toBe("12 Placeholder Street");
+    await session.signOut();
+    expect(usePackageCheckout.getState().form).toMatchObject({ address: "", city: "", latitude: null, longitude: null });
   });
 
   it("shows the package and its total, and asks for the address before it makes any order", async () => {

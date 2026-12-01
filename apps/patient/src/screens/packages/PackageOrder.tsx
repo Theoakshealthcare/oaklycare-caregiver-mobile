@@ -91,9 +91,9 @@ const PackageOrder: React.FC<Props> = ({ route }) => {
 
       <Section title="What you bought">
         <DetailRow label="Package" value={o.plan.display_name} />
-        <DetailRow label="Care team" value={providersText(o.plan)} />
+        <DetailRow label="Includes" value={providersText(o.plan)} />
         {visits.map((line) => (
-          <DetailRow key={line} label="Specialist" value={line} />
+          <DetailRow key={line} label="Includes" value={line} />
         ))}
         {o.addons.map((addon) => (
           <DetailRow key={addon.code} label="Extra" value={`${addon.display_name}, ${formatKobo(addon.monthly_price_kobo)} a month`} />
