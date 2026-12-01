@@ -64,12 +64,15 @@ const Fall: React.FC = () => {
               {`Last result · ${last.createdAt ? formatDate(utcIso(last.createdAt)) : ""}`}
             </Text>
             {last.tier ? (
-              <View style={styles.row}>
-                <TierIcon tier={last.tier} size={24} />
-                <Text weight="bold" color={TIER_STYLES[last.tier].color}>
-                  {TIER_STYLES[last.tier].label}
-                </Text>
-              </View>
+              <>
+                <View style={styles.row}>
+                  <TierIcon tier={last.tier} size={24} />
+                  <Text weight="bold" color={TIER_STYLES[last.tier].color}>
+                    {TIER_STYLES[last.tier].label}
+                  </Text>
+                </View>
+                {last.review ? <Text variant="small" weight="bold" color={theme.colors.primary}>{last.review.label}</Text> : null}
+              </>
             ) : (
               <Text weight="bold">Earlier check</Text>
             )}

@@ -109,13 +109,24 @@ const PackageCheckout: React.FC = () => {
     );
   }
   const days = startDateChoices();
+  const hasErrors = Object.values(errors).some(Boolean);
 
   return (
     <AuthPage
       booking
       {...heading}
       gap={20}
-      footer={<Button title={`Pay ${formatKobo(selected.price.total_kobo)}`} onPress={pay} loading={create.isPending} />}
+      footer={
+        <View style={{ gap: theme.spacing.sm }}>
+          {hasErrors ? (
+            // The fields with a problem can be far above the Pay button: say so here, where the finger is.
+            <Text variant="small" center color={theme.colors.secondary} accessibilityRole="alert">
+              Some details are missing. Scroll up to the fields marked in red.
+            </Text>
+          ) : null}
+          <Button title={`Pay ${formatKobo(selected.price.total_kobo)}`} onPress={pay} loading={create.isPending} />
+        </View>
+      }
     >
       <Heading>Your package</Heading>
       <View style={{ gap: theme.spacing.sm }}>

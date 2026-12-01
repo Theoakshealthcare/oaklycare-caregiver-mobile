@@ -22,6 +22,16 @@ function recommendations(raw: unknown): FgRecommendation[] {
   );
 }
 
+/** `result.overridden`: null, or `{ label, tier, original_tier, reviewed_at }`. A review whose tier is not a tier is ignored (the stored tier shows). */
+function parseReview(raw: unknown): { tier: Tier; label: string; reviewedAt: string } | null {
+  if (!isRecord(raw) || typeof raw.tier !== "string" || !TIERS.includes(raw.tier)) return null;
+  return {
+    tier: raw.tier as Tier,
+    label: typeof raw.label === "string" && raw.label.trim() ? raw.label : "Reviewed by your clinician",
+    reviewedAt: typeof raw.reviewed_at === "string" ? raw.reviewed_at : "",
+  };
+}
+
 /**
  * A `FallGuardAssessmentResponse` (a submit answer or a history row) as the app shows it. The tier fields are INSIDE `result`
  * (not at the top level); `result` is null on a row of the retired 24-question screener (kind `legacy`, no tier); an under-60
@@ -37,7 +47,7 @@ export function parseAssessment(raw: unknown): FgAssessment {
     algorithmVersion: strOrNull(raw.algorithm_version),
     contentVersion: strOrNull(raw.content_version),
   };
-  const empty = { tier: null, urgent: false, promptAttention: false, provisional: false, consequenceFlag: false, pharmacistReviewFlag: false, gateReasons: [], topFactors: [], unknownItems: [], redFlagsTriggered: [], topRecommendations: [], allRecommendations: [] };
+  const empty = { tier: null, originalTier: null, review: null, urgent: false, promptAttention: false, provisional: false, consequenceFlag: false, pharmacistReviewFlag: false, gateReasons: [], topFactors: [], unknownItems: [], redFlagsTriggered: [], topRecommendations: [], allRecommendations: [] };
   const result = raw.result;
   if (result === null || result === undefined) return { ...base, ...empty, kind: "legacy" };
   if (!isRecord(result)) throw new FgContractError("result is not an object");
@@ -53,10 +63,14 @@ export function parseAssessment(raw: unknown): FgAssessment {
   if (result.eligible === false) return { ...base, ...empty, ...common, kind: "under60", topRecommendations: [], allRecommendations: [] };
   const tier = result.final_tier;
   if (typeof tier !== "string" || !TIERS.includes(tier)) throw new FgContractError("A scored result has no valid tier");
+  // `final_tier` is always the stored original; `result.overridden` (null or an object) is a clinician's review of it.
+  const review = parseReview(result.overridden);
   return {
     ...common,
     kind: "scored",
-    tier: tier as Tier,
+    tier: review ? review.tier : (tier as Tier),
+    originalTier: tier as Tier,
+    review: review ? { label: review.label, reviewedAt: review.reviewedAt } : null,
     provisional: result.provisional === true || result.incomplete === true,
     consequenceFlag: result.consequence_flag === true,
     pharmacistReviewFlag: result.pharmacist_review_flag === true,

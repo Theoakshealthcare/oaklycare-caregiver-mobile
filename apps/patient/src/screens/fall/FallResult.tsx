@@ -141,7 +141,19 @@ const FallResult: React.FC<Props> = ({ navigation, route }) => {
                 {style.label}
               </Text>
             </View>
+            {assessment.review ? (
+              <Text weight="bold" color={theme.colors.primary} maxFontSizeMultiplier={2}>
+                {assessment.review.label}
+              </Text>
+            ) : null}
             <Text maxFontSizeMultiplier={2}>{messages[tierMessageKey(tier)]}</Text>
+            {assessment.review && assessment.originalTier ? (
+              <Text variant="small" color={theme.colors.textLight} maxFontSizeMultiplier={2}>
+                {assessment.originalTier === tier
+                  ? "A clinician looked at your result and kept this level."
+                  : `Your answers gave ${TIER_STYLES[assessment.originalTier].label.toLowerCase()}. A clinician changed it to ${style.label.toLowerCase()}.`}
+              </Text>
+            ) : null}
             {assessment.provisional ? (
               <Text weight="bold" color={theme.colors.warningText} maxFontSizeMultiplier={2}>
                 {messages["provisional.label"]}

@@ -100,7 +100,8 @@ export function usePushEffects(): void {
           .catch(() => undefined)
           .then(() => client.invalidateQueries({ queryKey: notificationKeys.all }));
       }
-      navigation.navigate(tap.destination === "chat" ? "Chat" : "BookingDetails", { id: tap.bookingId });
+      if (tap.destination === "fallguard_result") navigation.navigate("FallResult", { assessmentId: tap.assessmentId });
+      else navigation.navigate(tap.destination === "chat" ? "Chat" : "BookingDetails", { id: tap.bookingId });
     };
 
     const tokenListener = Notifications.addPushTokenListener(onDevicePushToken);

@@ -167,6 +167,7 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [ ] Onboarding slide still says "Fall Predictor – Predict. Prevent. Protect." (SR-6 bans "predicts"; owner's Figma copy)
 
 - [x] FallGuard tier override, carer side (2026-12-01, branch `feature/fallguard-override-carer`, [SOP](../sop/2026-12-01-fallguard-override-carer.md); needs backend `feature/fallguard-override`, migration `0050`): a FallGuard button on Client profile for a trained clinician, the review screen (level, reason, note, plain confirmation, refusals), and the training switch on the console caregiver page; api-client regenerated. **Sim-verified on an iPhone 17 Pro** (`docs/captures/fallguard-override/`) and the console in the browser; **not seen:** small and large iPhones, Android, the under-60 state on a phone
+- [x] FallGuard tier override, patient side (2026-12-01, branch `feature/fallguard-override-patient`, [SOP](../sop/2026-12-01-fallguard-override-patient.md); needs backend `feature/fallguard-override`, migration `0050`): "Reviewed by your clinician" label and the reviewed tier on the result, history and FallGuard home, the notice and push open the result; api-client regenerated. **Sim-verified on an iPhone 17 Pro** (`docs/captures/fallguard-override/`); **not seen:** small and large iPhones, Android, a real push
 
 ## Patient app parity with Figma, slice 4: profile, vitals and FallGuard (2026-11-24)
 - [x] Profile Settings, Edit Profile (photo upload, gender, age, Update Password row, toast), Account and Data, Contact Us; Vitals home (Download Report, History & Insights), manual-entry sheets (glucose in mg/dL or mmol/L with three boxes, sleep pickers, BP row), "<Vital> Monitoring" pages, History & Insights, report success page; FallGuard intro, questions (sections, progress bar, "Score : N" from the server), result; branch `feat/patient-profile-vitals-parity` ([SOP](../sop/2026-11-24-patient-profile-vitals-fallguard-parity.md)); **Jest only: the simulator was busy, so the visual pass is pending; nothing seen on Android or a real phone**
@@ -479,7 +480,7 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [x] Refusal codes `visit_day_*` mapped by code
 - [x] Jest on the new model and the screen; existing suites unchanged and green; tsc and ESLint clean
 - [ ] Device pass (nothing creates a series yet, so it needs a seeded series)
-- [ ] Series drop-out wording and button; per-day schedule list; patient app hides Cancel for a series; admin console day list
+- [ ] Series drop-out wording and button; per-day schedule list; ~~patient app hides Cancel for a series~~ (done 2026-12-02, [sim pass SP-01](../sop/2026-12-02-sim-pass-patient.md)); admin console day list
 
 ## Caregiver: held payout account on the wallet (2026-12-01; needs backend `feature/bank-decision-notifications`)
 - [x] Wallet banner for a held payout account (`pending` = being checked, `rejected` = not accepted, add an account in your own name) with the money waiting ([SOP](../sop/2026-12-01-held-payout-wallet.md))
@@ -489,3 +490,9 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [x] Simulator pass: matched, pending, rejected, approved on iPhone 17 Pro; rejected wallet on iPhone 16e and 17 Pro Max (`docs/captures/held-payout/`)
 - [ ] A tap on a real OS notification and a real device push (not possible on the simulator without notification permission)
 - [ ] Android
+
+## Patient app: simulator pass (2026-12-02, branch `fix/patient-sim-pass-1`)
+- [x] Every patient screen walked on iPhone 17 Pro and the main ones on iPhone 16e against a local API with seeded data ([SOP](sop/2026-12-02-sim-pass-patient.md), screenshots `docs/captures/sim-pass-patient/`); no screen broken, no sample data
+- [x] Fixed: no Cancel on a recurring booking (Contact support instead), package visit shows no ₦0 amount, package checkout says when details are missing, Contact Us capital, Urgent / report screens colour the status bar strips, whole-booking reschedule buttons visible
+- [ ] Owner decisions: FallGuard v2 score shown or not (SP-07), Delete Account wording (SP-08), what a paid booking with no caregiver found tells the patient (SP-09), sign-up terms wording (SP-10)
+- [ ] Not verified: real Paystack, real push, Android, VoiceOver, a real phone, a 375 pt phone, FallGuard Part B/C and submit through the app, package payment return screen

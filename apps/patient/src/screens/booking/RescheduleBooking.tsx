@@ -209,20 +209,21 @@ const RescheduleBooking: React.FC<Props> = ({ navigation, route }) => {
             If nobody accepts, our team will match one for you. This uses one of your free reschedules, and any cancellation fee counts from the new time.
           </Text>
         </Card>
-        <View style={styles.buttons}>
-          <Button title="Keep current time" variant="outline" onPress={close} disabled={reschedule.isPending} style={styles.button} />
-          <Button title="Confirm new time" loading={reschedule.isPending} disabled={!ready} onPress={confirm} style={styles.button} />
-        </View>
         <ErrorDialog visible={dialog !== null} title="Could not reschedule" message={dialog?.message ?? ""} onClose={() => setDialog(null)} />
         {dialog?.support ? <Button title="Contact support" variant="outline" onPress={toSupport} /> : null}
       </ScrollView>
+      {/* Outside the scroll area, as on the visit-day sheet: the buttons must not sit cut off below the fold, and the labels are short enough to fit side by side. */}
+      <View style={styles.buttons}>
+        <Button title="Keep time" variant="outline" onPress={close} disabled={reschedule.isPending} style={styles.button} />
+        <Button title="Confirm move" loading={reschedule.isPending} disabled={!ready} onPress={confirm} style={styles.button} />
+      </View>
     </Overlay>
   );
 };
 
 const styles = StyleSheet.create({
   close: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm, alignSelf: "flex-start" },
-  dialogBody: { gap: theme.spacing.md },
+  dialogBody: { gap: theme.spacing.md, paddingBottom: theme.spacing.md },
   art: { alignItems: "center", justifyContent: "center", height: 96 },
   success: { transform: [{ scale: 0.5 }] },
   buttons: { flexDirection: "row", gap: theme.spacing.sm },

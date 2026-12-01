@@ -52,6 +52,7 @@ export function toBooking(b: BookingResponse): Booking {
         ? { count: b.reschedule_count, left: b.reschedules_left, canReschedule: b.can_reschedule }
         : null,
     series: seriesOf(b),
+    inPackage: Boolean(b.package),
   };
 }
 

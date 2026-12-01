@@ -14,6 +14,8 @@ export interface AppNotification {
   read: boolean;
   /** The booking this notice is about, when it points at one the app can open. */
   bookingId: string | null;
+  /** The FallGuard result this notice is about ("a clinician reviewed your result"), when it points at one. */
+  fallguardAssessmentId: string | null;
 }
 
 type NotificationOut = Schemas["NotificationOut"];
@@ -25,6 +27,13 @@ export function bookingIdOf(data: unknown): string | null {
   return target === "booking_detail" && typeof bookingId === "string" && bookingId.length > 0 ? bookingId : null;
 }
 
+/** Only `target: "fallguard_result"` with a string `assessment_id` opens a FallGuard result. The feed row has no booking id. */
+export function fallguardAssessmentIdOf(data: unknown): string | null {
+  if (!data || typeof data !== "object") return null;
+  const { target, assessment_id: id } = data as { target?: unknown; assessment_id?: unknown };
+  return target === "fallguard_result" && typeof id === "string" && id.length > 0 ? id : null;
+}
+
 export function toNotification(item: NotificationOut): AppNotification {
   return {
     id: item.id,
@@ -34,16 +43,19 @@ export function toNotification(item: NotificationOut): AppNotification {
     createdAt: utcIso(item.created_at),
     read: item.read_at !== null && item.read_at !== undefined,
     bookingId: bookingIdOf(item.data),
+    fallguardAssessmentId: fallguardAssessmentIdOf(item.data),
   };
 }
 
 /** What a tap on a push carries. Unlike the feed row, `type` and the notification id live INSIDE `data` here. */
-export interface PushTap {
-  bookingId: string;
-  notificationId: string | null;
-  /** Where the tap goes: the booking's details sheet, or (a new chat message) that booking's chat. */
-  destination: "booking" | "chat";
-}
+export type PushTap =
+  | {
+      destination: "booking" | "chat";
+      bookingId: string;
+      notificationId: string | null;
+    }
+  /** "A clinician has reviewed your result": opens that FallGuard result. */
+  | { destination: "fallguard_result"; assessmentId: string; notificationId: string | null };
 
 /**
  * A chat message push is `{ type: "chat_message", booking_id }` (no `target`) and opens that booking's chat. Everything else
@@ -56,6 +68,8 @@ export function parsePushTap(data: unknown): PushTap | null {
   if (type === "chat_message" && typeof chatBookingId === "string" && chatBookingId.length > 0) {
     return { bookingId: chatBookingId, notificationId: id, destination: "chat" };
   }
+  const assessmentId = fallguardAssessmentIdOf(data);
+  if (assessmentId) return { destination: "fallguard_result", assessmentId, notificationId: id };
   const bookingId = bookingIdOf(data);
   if (!bookingId) return null;
   return { bookingId, notificationId: id, destination: "booking" };
