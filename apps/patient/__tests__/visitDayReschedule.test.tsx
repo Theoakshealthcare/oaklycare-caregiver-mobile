@@ -70,6 +70,7 @@ const openDays = async (setup: Setup = {}) => {
   const rendered = await open(setup);
   await fireEvent.press(await screen.findByRole("button", { name: "View visit days" }));
   await screen.findByText("Only the visit you choose moves. Your other visits stay as they are.");
+  await screen.findByText("Visit 1"); // the sheet opens on "Loading…": wait for the days (a slow runner needs this)
   return rendered;
 };
 const openScreen = async (setup: Setup = {}, title: string | null = "Reschedule this visit") => {
