@@ -104,7 +104,7 @@ export function AdminUsers() {
                       <div className="text-xs text-muted-foreground">{row.email}</div>
                     </td>
                     <td className="px-3 py-2">{row.roles.map(roleLabel).join(", ") || "—"}</td>
-                    <td className="px-3 py-2"><StatusBadge value={row.status === "active" ? "approved" : row.status === "disabled" ? "suspended" : "pending"} /></td>
+                    <td className="px-3 py-2"><AdminStatus status={row.status} /></td>
                     <td className="px-3 py-2 whitespace-nowrap">{formatWat(row.last_login_at)}</td>
                     <td className="px-3 py-2">
                       <div className="flex justify-end gap-2">
@@ -366,4 +366,11 @@ function EditRolesForm({
       <RoleChecklist value={roles} onChange={setRoles} />
     </ConfirmActionDialog>
   );
+}
+
+/** An admin account's state. The tones are borrowed from the caregiver statuses; the words are the account's own. */
+function AdminStatus({ status }: { status: string }) {
+  if (status === "active") return <StatusBadge value="approved" label="Active" />;
+  if (status === "disabled") return <StatusBadge value="suspended" label="Disabled" />;
+  return <StatusBadge value="pending" label={status === "invited" ? "Invited" : humanize(status)} />;
 }

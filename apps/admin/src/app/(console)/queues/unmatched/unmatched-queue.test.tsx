@@ -52,6 +52,8 @@ describe("UnmatchedQueue", () => {
     expect(rowU).toHaveTextContent("₦55,000");
     expect(screen.getByRole("row", { name: /SLA00001/ })).toHaveTextContent("Still dispatching past the 30-minute target.");
     expect(screen.getByRole("row", { name: /SLA00001/ })).toHaveTextContent("2 d");
+    expect(screen.getByRole("row", { name: /SLA00001/ })).toHaveTextContent("SLA breached");
+    expect(screen.getByRole("option", { name: "SLA breached" })).toHaveValue("sla_breached");
     const rows = screen.getAllByRole("row").map((r) => r.textContent ?? "");
     expect(rows[1]).toContain("ADDR0001");
     expect(rows[2]).toContain("12FF3CB2");
