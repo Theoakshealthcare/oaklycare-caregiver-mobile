@@ -39,7 +39,8 @@ export interface RecordedCall {
   body: unknown;
 }
 
-type Reply = { status: number; body?: unknown; headers?: Record<string, string> };
+/** `raw` is sent as is (a PDF, a CSV) with the headers given; `body` is sent as JSON. */
+type Reply = { status: number; body?: unknown; raw?: string; headers?: Record<string, string> };
 type Handler = (call: RecordedCall) => Reply | Promise<Reply>;
 
 /** Routes the global fetch mock by "METHOD /path". Returns the list of calls it has served. */
@@ -59,7 +60,8 @@ export function routeFetch(routes: Record<string, Handler>): RecordedCall[] {
     calls.push(call);
     const handler = routes[`${call.method} ${call.path}`];
     if (!handler) throw new TypeError(`unrouted ${call.method} ${call.path}`);
-    const { status, body, headers } = await handler(call);
+    const { status, body, raw, headers } = await handler(call);
+    if (raw !== undefined) return new Response(raw, { status, headers });
     return new Response(body === undefined ? null : JSON.stringify(body), {
       status,
       headers: { "Content-Type": "application/json", ...headers },
