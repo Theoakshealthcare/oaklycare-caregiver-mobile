@@ -113,7 +113,8 @@ const PackageCancel: React.FC<Props> = ({ route }) => {
       {p.message ? <Text>{p.message}</Text> : null}
       {paid ? (
         <PaidBreakdown p={p} />
-      ) : (
+      ) : p.message ? null : (
+        // An unpaid order: the server's own sentence (above) already says nothing is charged; this is only its fallback.
         <Card>
           <Text variant="small">Nothing has been paid for this package, so nothing is charged or refunded.</Text>
         </Card>

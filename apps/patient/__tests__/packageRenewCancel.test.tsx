@@ -247,6 +247,22 @@ describe("My package: cancel", () => {
     view.unmount();
   });
 
+  it("an unpaid order says once that nothing is charged (the server's sentence), with no refund working", async () => {
+    // Shape from the backend's preview for an unpaid order (care_package_cancel.preview, kind "unpaid"); seen live on the simulator.
+    const o = order("pc-011-order-before-cancel");
+    const unpaid = { can_cancel: true, kind: "unpaid", effective_on: "2026-12-02", refund_kobo: 0, needs_approval: false,
+      message: "This order is not paid, so cancelling it only closes it. Nothing is charged." };
+    const { view } = await openOrder(o, { [`GET /api/v1/packages/orders/${o.id}/cancellation-preview`]: () => ({ status: 200, body: unpaid }) });
+    await press("Cancel package");
+    expect(await screen.findByText(unpaid.message)).toBeTruthy();
+    expect(screen.queryByText(/Nothing has been paid for this package/)).toBeNull();
+    expect(screen.queryByText("What happens")).toBeNull();
+    await press("Cancel package");
+    expect(await screen.findByText("This order will be closed. Nothing is charged.")).toBeTruthy();
+    await press("No, keep it");
+    view.unmount();
+  });
+
   it("keep my package goes back without cancelling", async () => {
     const o = order("pc-011-order-before-cancel");
     const { calls: all, view } = await openOrder(o, { [`GET /api/v1/packages/orders/${o.id}/cancellation-preview`]: preview("pc-012-preview-in-month-two") });
