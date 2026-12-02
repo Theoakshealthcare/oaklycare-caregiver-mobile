@@ -17,9 +17,11 @@ import {
   closeRefund,
   differentAmountFromError,
   invalidateRefunds,
+  isPackageRefund,
   nairaInput,
   parseNaira,
   refundDetailKey,
+  refundSubject,
   rejectRefund,
   requestRefund,
   resolveRefund,
@@ -30,10 +32,10 @@ import {
 
 type Dialog = "approve" | "reject" | "retry" | "bank_details" | "switch_to_wallet" | "close" | "resolve" | null;
 
-/** "₦20,000 for booking 780212EB": every confirmation names the money and the booking. */
+/** "₦20,000 for booking 780212EB" or "… for package PKG-…": every confirmation names the money and what it is for. */
 function describe(r: RefundDetail) {
   const amount = r.amount_naira ?? r.suggested_amount_naira;
-  return `${amount === null ? "a refund" : formatNairaValue(amount)} for booking ${r.booking_code ?? "—"}`;
+  return `${amount === null ? "a refund" : formatNairaValue(amount)} for ${refundSubject(r)}`;
 }
 
 const LABELS: Record<Exclude<Dialog, null>, string> = {
@@ -80,6 +82,7 @@ export function RefundActions({ refund, onDone }: { refund: RefundDetail; onDone
   );
   const has = (a: string) => (actions as string[]).includes(a);
   const who = `refund of ${describe(refund)}`;
+  const subject = isPackageRefund(refund) ? "order" : "booking";
 
   return (
     <div className="flex flex-wrap justify-end gap-2">
@@ -103,7 +106,7 @@ export function RefundActions({ refund, onDone }: { refund: RefundDetail; onDone
           open
           onOpenChange={close}
           title={`Reject ${who}?`}
-          sideEffects="Rejecting is final. No money moves, and the booking can be refunded again."
+          sideEffects={`Rejecting is final. No money moves, and the ${subject} can be refunded again.`}
           confirmLabel="Reject refund"
           destructive
           reasonLabel="Reason for rejecting"
@@ -142,7 +145,7 @@ export function RefundActions({ refund, onDone }: { refund: RefundDetail; onDone
           open
           onOpenChange={close}
           title={`Close ${who}?`}
-          sideEffects="Oakly first asks Paystack whether the last attempt really failed. The money stays with Oakly, the refund is closed for good and the booking can be refunded again."
+          sideEffects={`Oakly first asks Paystack whether the last attempt really failed. The money stays with Oakly, the refund is closed for good and the ${subject} can be refunded again.`}
           confirmLabel="Close refund"
           destructive
           reasonLabel="Reason for closing"
@@ -204,13 +207,14 @@ function ApproveDialog({
   const value = parseNaira(amount);
   const withinMax = value !== null && value <= max + 1e-9;
   const preview = refund.take_back_preview_naira ?? 0;
-  const canTakeBack = refund.booking.completed && preview > 0;
+  // A package order's refund has no `booking` and no caregiver take-back (cancel guide 3.2).
+  const canTakeBack = refund.booking?.completed === true && preview > 0;
   const valid = withinMax && (!takeBack || takeBackReason.trim().length > 0);
   return (
     <ConfirmActionDialog
       open
       onOpenChange={onOpenChange}
-      title={`Approve refund for booking ${refund.booking_code ?? "—"}?`}
+      title={`Approve refund for ${refundSubject(refund)}?`}
       sideEffects="Approving does not send the money. The send job sends it to Paystack within about a minute and Paystack's answer finishes it. You can approve less than suggested, never more than the most you are allowed."
       confirmLabel="Approve refund"
       extraValid={valid}

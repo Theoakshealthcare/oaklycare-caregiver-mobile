@@ -571,3 +571,25 @@ export const STAFFING = {
   "limit": 25,
   "offset": 0
 } as const;
+
+/** Capture 027 (backend docs/fe-captures/patient-care-package-cancel/, cancel guide 3.1), verbatim: the admin order detail's `cancellation`, `refund_kobo` and `cancelled_by_admin_id` after a cancel. */
+export const ORDER_CANCELLED_FIELDS = {
+  "status": "cancelled",
+  "cancellation": {
+    "cancelled_at": "2026-12-01T23:12:31.312569",
+    "effective_on": "2026-12-02",
+    "months_used": 0,
+    "reason": "Patient phoned to cancel",
+    "cancelled_by": "admin",
+    "refund": {
+      "status": "pending_approval",
+      "suggested_kobo": 65500000,
+      "approved_kobo": null,
+      "refunded_kobo": 0,
+      "requested_at": "2026-12-01T23:12:31.338391",
+      "processed_at": null
+    }
+  },
+  "refund_kobo": 0,
+  "cancelled_by_admin_id": "f69292aa-310e-46ae-8e62-95e7e27df427"
+};

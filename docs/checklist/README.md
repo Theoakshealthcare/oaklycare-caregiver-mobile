@@ -3,6 +3,15 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Care package renewal and cancel screens (2026-12-02, branch `feature/package-renew-cancel-screens`, [SOP](../sop/2026-12-02-package-renew-cancel-screens.md); needs backend #115 and #116)
+- [x] Patient: renewal card on My package (pay the renewal with its price change and last day to pay; renewed; renew again after an unpaid renewal ran out; not renewable), the renewal order's own "Renewal" section
+- [x] Patient: cancel screen with the server's preview and the suggested refund's working, confirm dialog, blocked and refused states (`renewal_paid` opens the renewal), Cancellation section with the refund status; package notices and pushes open the package
+- [x] Admin: package refunds in the existing refund list and detail (Order section, approve unchanged, no take-back); read-only Cancellation on the package order page
+- [x] api-client regenerated from backend `develop`; Jest and Vitest on the backend's live captures
+- [x] Simulator walk on the iPhone 17 Pro (notices, renew again, time to renew, renewed, cancel before start, refund on its way) and the admin refund queue, detail, approve and order page in a browser at 1440 and 820 px; screenshots `docs/captures/package-renew-cancel/`; four fixes from the walk
+- [x] 375 pt phone check (iPhone 13 mini): list, cancelled with refund on its way, renewed, blocked cancel, renewal order, unpaid cancel preview, time to renew; screenshots `30`-`37`; one fix (duplicate "nothing is charged")
+- [ ] Renew with another tier or term; admin cancel for a patient; manual refund request after expiry
+
 ## Patient app: FallGuard "Download PDF" and "Share" (2026-12-02, branch `feature/fallguard-pdf-share`, [SOP](../sop/2026-12-02-fallguard-pdf-share.md))
 - [x] Download PDF (folder picker, then the server's PDF written there, "Saved <file> to <folder>") and Share (share sheet, temporary file deleted after, no success claim) on a new and a reopened result; file name `oakly-fallguard-<Lagos date>.pdf`; busy and error states; no buttons on an earlier check
 - [x] Jest (9 new tests) and a live capture of the endpoint (`docs/captures/fallguard-pdf/pdf-endpoint-live.json`)

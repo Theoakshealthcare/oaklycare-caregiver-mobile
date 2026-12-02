@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { CANDIDATES } from "@/test/booking-fixtures";
 import { jsonResponse, stubFetch, withAuth } from "@/test/helpers";
-import { CATALOGUE, ORDER_DETAIL, STAFFING } from "@/test/package-fixtures";
+import { CATALOGUE, ORDER_CANCELLED_FIELDS, ORDER_DETAIL, STAFFING } from "@/test/package-fixtures";
 
 import { CatalogueView } from "./catalogue/catalogue";
 import { OrderView } from "./orders/order-detail";
@@ -277,6 +277,36 @@ describe("Package order detail", () => {
     render(withAuth(READER, <OrderView id={ORDER_DETAIL.id} />));
     expect(await screen.findByText(/There are no positions yet/)).toBeInTheDocument();
     expect(screen.getByText(/the order is not paid yet/)).toBeInTheDocument();
+  });
+
+  it("shows a read-only cancellation section with the refund request (capture 027), and no cancel button", async () => {
+    stubFetch({ [`GET ${path}`]: () => jsonResponse({ ...ORDER_DETAIL, ...ORDER_CANCELLED_FIELDS }) });
+    render(withAuth([...READER, "bookings.cancel"], <OrderView id={ORDER_DETAIL.id} />));
+    const section = await screen.findByRole("region", { name: "Cancellation" });
+    expect(section).toHaveTextContent("Cancelled byAdmin");
+    expect(section).toHaveTextContent("ReasonPatient phoned to cancel");
+    expect(section).toHaveTextContent("Care ends2 Dec 2026");
+    expect(section).toHaveTextContent("Months used0");
+    expect(section).toHaveTextContent("Pending approval");
+    expect(section).toHaveTextContent("Suggested₦655,000");
+    expect(section).toHaveTextContent("ApprovedNot approved yet");
+    expect(section).toHaveTextContent("Refunded so far₦0");
+    expect(within(section).queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /cancel/i })).not.toBeInTheDocument();
+  });
+
+  it("says nothing was refundable when the cancellation has no refund, and shows no section on a running order", async () => {
+    stubFetch({
+      [`GET ${path}`]: () =>
+        jsonResponse({ ...ORDER_DETAIL, ...ORDER_CANCELLED_FIELDS, cancellation: { ...ORDER_CANCELLED_FIELDS.cancellation, refund: null } }),
+    });
+    const { unmount } = render(withAuth(READER, <OrderView id={ORDER_DETAIL.id} />));
+    expect(await screen.findByRole("region", { name: "Cancellation" })).toHaveTextContent("Nothing was refundable");
+    unmount();
+    stubFetch({ [`GET ${path}`]: () => jsonResponse(ORDER_DETAIL) });
+    render(withAuth(READER, <OrderView id={ORDER_DETAIL.id} />));
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("region", { name: "Cancellation" })).not.toBeInTheDocument();
   });
 
   it("shows an error with a retry when the order can't be loaded", async () => {

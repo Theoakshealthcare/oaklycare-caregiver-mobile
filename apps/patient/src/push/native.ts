@@ -101,6 +101,7 @@ export function usePushEffects(): void {
           .then(() => client.invalidateQueries({ queryKey: notificationKeys.all }));
       }
       if (tap.destination === "fallguard_result") navigation.navigate("FallResult", { assessmentId: tap.assessmentId });
+      else if (tap.destination === "package_order") navigation.navigate("PackageOrder", { id: tap.orderId });
       else navigation.navigate(tap.destination === "chat" ? "Chat" : "BookingDetails", { id: tap.bookingId });
     };
 

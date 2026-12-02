@@ -45,6 +45,8 @@ export type ScreenParamLists = {
   PackagePayment: { orderId: string; open?: boolean };
   MyPackages: undefined;
   PackageOrder: { id: string };
+  /** Cancel a package: the server's preview (when care ends, the refund it suggests), an optional reason, confirm. */
+  PackageCancel: { id: string };
   BookingDetails: { id: string };
   CancelBooking: { id: string };
   RescheduleBooking: { id: string };

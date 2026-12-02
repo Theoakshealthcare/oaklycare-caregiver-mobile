@@ -2,6 +2,7 @@ import type { Schemas } from "@oakly/api-client";
 
 import { api } from "@/src/api/client";
 import { unwrap } from "@/src/api/unwrap";
+import type { CancelPreview } from "@/src/domain/packageLifecycle";
 import type { CreatedPackageOrder, OrderVerify, PackageOrder } from "@/src/domain/packageOrders";
 import type { PaymentChannel } from "@/src/domain/paymentMethods";
 
@@ -32,5 +33,22 @@ export const packageOrdersService = {
   /** Asks the server to check with Paystack and settle the order if it was paid. Asking again, or after the webhook, changes nothing. */
   async verify(id: string): Promise<OrderVerify> {
     return unwrap(api.POST("/api/v1/packages/orders/{order_id}/verify-payment", { params: { path: { order_id: id } } }));
+  },
+
+  /**
+   * `GET /packages/orders/{id}/cancellation-preview`: read-only. When care ends, the months used and unused, the suggested refund and
+   * its working, or `can_cancel: false` with `blocked_code` / `blocked_message`. 404 `order_not_found` for another patient's order.
+   */
+  async cancellationPreview(id: string): Promise<CancelPreview> {
+    return unwrap(api.GET("/api/v1/packages/orders/{order_id}/cancellation-preview", { params: { path: { order_id: id } } }));
+  },
+
+  /**
+   * `POST /packages/orders/{id}/cancel`: care ends with the month that has started; a refund REQUEST is raised for a person to approve.
+   * Idempotent (`outcome: "already_cancelled"` on a repeat). 409 `nothing_to_cancel` / `order_not_cancellable` / `renewal_paid`
+   * (with `renewal_order_id`), 503 `payment_check_unavailable` (nothing changed).
+   */
+  async cancel(id: string, reason: string | null): Promise<Schemas["CancelResultOut"]> {
+    return unwrap(api.POST("/api/v1/packages/orders/{order_id}/cancel", { params: { path: { order_id: id } }, body: reason ? { reason } : {} }));
   },
 };
