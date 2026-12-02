@@ -24,6 +24,7 @@ const Notifications: React.FC = () => {
     if (!n.read) markRead.mutate(n.id);
     if (n.bookingId) navigation.navigate("BookingDetails", { id: n.bookingId });
     else if (n.fallguardAssessmentId) navigation.navigate("FallResult", { assessmentId: n.fallguardAssessmentId });
+    else if (n.packageOrderId) navigation.navigate("PackageOrder", { id: n.packageOrderId });
   };
 
   return (

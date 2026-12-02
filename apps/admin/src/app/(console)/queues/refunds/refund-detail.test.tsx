@@ -4,7 +4,18 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { RefundDetail } from "@/lib/refunds";
 import { jsonResponse, stubFetch, withAuth } from "@/test/helpers";
-import { ATTEMPT, COMPLETED, FAILED, NEEDS_ATTENTION, NEEDS_REVIEW, REFUND_ID, makeDetail } from "@/test/refund-fixtures";
+import {
+  ATTEMPT,
+  COMPLETED,
+  FAILED,
+  NEEDS_ATTENTION,
+  NEEDS_REVIEW,
+  PACKAGE_APPROVED,
+  PACKAGE_APPROVE_OWN_REQUEST,
+  PACKAGE_DETAIL,
+  REFUND_ID,
+  makeDetail,
+} from "@/test/refund-fixtures";
 
 import { RefundView } from "./refund-detail";
 
@@ -253,7 +264,7 @@ describe("RefundView", () => {
       const done = makeDetail({ status: "approved", amount_naira: 55000.0, destination: "original_method", available_actions: [] });
       const calls = stubFetch({ [GET]: serve(makeDetail({ needs_super_admin: false, max_approvable_naira: 55000.0 })), [post("approve")]: serve(done) });
       render(withAuth(SUPER, <RefundView id={REFUND_ID} />));
-      expect(makeDetail().booking!.channel).toBe("app");
+      expect(makeDetail().booking?.channel).toBe("app");
       await user.click(await screen.findByRole("button", { name: /^Approve/ }));
       const dialog = await screen.findByRole("dialog");
       expect(within(dialog).queryByLabelText(/Oakly wallet/)).not.toBeInTheDocument();
@@ -531,5 +542,81 @@ describe("RefundView", () => {
     await user.click(within(dialog).getByRole("button", { name: "Retry refund" }));
     await within(dialog).findByRole("alert");
     expect(await screen.findByText("Needs review")).toBeInTheDocument();
+  });
+
+  describe("care package order refund (cancel guide 3.2)", () => {
+    const PKG_GET = `GET /api/v1/admin/refunds/${PACKAGE_DETAIL.id}`;
+    const pkgPost = (action: string) => `POST /api/v1/admin/refunds/${PACKAGE_DETAIL.id}/${action}`;
+
+    it("renders the order section from capture 017 instead of the booking one, without crashing on booking: null", async () => {
+      stubFetch({ [PKG_GET]: serve(PACKAGE_DETAIL) });
+      render(withAuth(SUPER, <RefundView id={PACKAGE_DETAIL.id} />));
+      expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Refund for package PKG-NENTBD7G");
+      expect(screen.queryByRole("region", { name: "Booking" })).not.toBeInTheDocument();
+      const order = screen.getByRole("region", { name: "Order" });
+      expect(within(order).getByRole("link", { name: "PKG-NENTBD7G" })).toHaveAttribute("href", `/packages/orders/${PACKAGE_DETAIL.order_id}`);
+      expect(order).toHaveTextContent("Cancelled");
+      expect(order).toHaveTextContent("PlanCarers Gold");
+      expect(order).toHaveTextContent("Term3 months");
+      expect(order).toHaveTextContent("Months used2");
+      expect(order).toHaveTextContent("Care ends6 Dec 2026");
+      expect(order).toHaveTextContent("Cancelled byPatient");
+      expect(order).toHaveTextContent("Cancel reasonMoving abroad");
+      expect(order).toHaveTextContent("Paid₦655,000");
+      expect(order).toHaveTextContent("Committed to refunds₦0");
+      expect(order).toHaveTextContent("Still refundable₦655,000");
+      expect(order).toHaveTextContent("Paystack fee₦250");
+      expect(order).toHaveTextContent("Months a carer workedmonth 1, month 2");
+      const amount = screen.getByRole("region", { name: "Amount" });
+      expect(amount).toHaveTextContent("Suggested₦215,000");
+      expect(amount).toHaveTextContent(PACKAGE_DETAIL.suggestion_why);
+      expect(amount).toHaveTextContent("Finance limit₦50,000 per order, cumulative");
+      expect(screen.getByRole("region", { name: "Notes" })).toHaveTextContent(PACKAGE_DETAIL.note!);
+      expect(screen.queryByRole("region", { name: "Caregiver take-back" })).not.toBeInTheDocument();
+      expect(document.body.innerHTML).not.toContain("/bookings/");
+    });
+
+    it("approves through the same endpoint with no take-back offered, and swaps in the approved refund (capture 018)", async () => {
+      const user = userEvent.setup();
+      const calls = stubFetch({ [PKG_GET]: serve(PACKAGE_DETAIL), [pkgPost("approve")]: serve(PACKAGE_APPROVED) });
+      render(withAuth(SUPER, <RefundView id={PACKAGE_DETAIL.id} />));
+      await user.click(await screen.findByRole("button", { name: /^Approve/ }));
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveTextContent("Approve refund for package PKG-NENTBD7G?");
+      expect(within(dialog).getByLabelText(/Amount to refund/)).toHaveValue("215000");
+      expect(within(dialog).queryByLabelText(/caregiver's share/)).not.toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Approve refund" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(calls.find((c) => c.key === pkgPost("approve"))?.body).toEqual({
+        amount_naira: 215000,
+        destination: "original_method",
+        take_back_from_caregiver: false,
+      });
+      expect(await screen.findByRole("status")).toHaveTextContent("Approved ₦215,000 for package PKG-NENTBD7G.");
+      expect(screen.getByRole("region", { name: "Order" })).toHaveTextContent("Still refundable₦440,000");
+    });
+
+    it("shows the 403 for approving a refund you raised (capture 028) verbatim, as for a booking refund", async () => {
+      const user = userEvent.setup();
+      stubFetch({
+        [PKG_GET]: serve(PACKAGE_DETAIL),
+        [pkgPost("approve")]: () => jsonResponse(PACKAGE_APPROVE_OWN_REQUEST, { status: 403 }),
+      });
+      render(withAuth(SUPER, <RefundView id={PACKAGE_DETAIL.id} />));
+      await user.click(await screen.findByRole("button", { name: /^Approve/ }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Approve refund" }));
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("You raised this refund, so someone else must approve it.");
+    });
+
+    it("names the order, not a booking, when rejecting", async () => {
+      const user = userEvent.setup();
+      stubFetch({ [PKG_GET]: serve(PACKAGE_DETAIL) });
+      render(withAuth(SUPER, <RefundView id={PACKAGE_DETAIL.id} />));
+      await user.click(await screen.findByRole("button", { name: /^Reject/ }));
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveTextContent("Reject refund of ₦215,000 for package PKG-NENTBD7G?");
+      expect(dialog).toHaveTextContent("the order can be refunded again");
+    });
   });
 });

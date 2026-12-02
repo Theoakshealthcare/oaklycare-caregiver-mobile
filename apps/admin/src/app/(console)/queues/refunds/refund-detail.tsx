@@ -12,14 +12,16 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { errorMessage } from "@/lib/api";
-import { formatNairaValue, formatWat, humanize } from "@/lib/format";
+import { formatNairaValue, formatWat, formatWatDate, humanize } from "@/lib/format";
 import {
   type RefundDetail,
   STATUS_HINT,
   fetchRefund,
   isInFlight,
+  isPackageRefund,
   isTerminal,
   refundDetailKey,
+  refundSubject,
   shownAmount,
 } from "@/lib/refunds";
 
@@ -76,6 +78,7 @@ export function RefundView({ id }: { id: string }) {
   const r = refund.data;
   const terminal = isTerminal(r.status);
   const raisedByMe = r.requested_by !== null && r.requested_by === admin?.id;
+  const pkg = isPackageRefund(r);
   const approveMissingForMe = r.status === "pending_approval" && raisedByMe && !r.available_actions.includes("approve");
 
   return (
@@ -84,7 +87,7 @@ export function RefundView({ id }: { id: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
-            Refund for booking {r.booking_code ?? "—"} <StatusBadge value={r.status} />
+            Refund for {refundSubject(r)} <StatusBadge value={r.status} />
           </h1>
           <p className="text-sm text-muted-foreground">
             {humanize(r.reason_code)} · {r.origin === "staff" ? "raised by staff" : "raised by the system"} · created{" "}
@@ -156,30 +159,15 @@ export function RefundView({ id }: { id: string }) {
             {!terminal && r.status === "pending_approval" ? (
               <Row label="You can approve up to">{formatNairaValue(r.max_approvable_naira)}</Row>
             ) : null}
-            <Row label="Finance limit">{formatNairaValue(r.limit_naira)} per booking, cumulative</Row>
+            <Row label="Finance limit">
+              {formatNairaValue(r.limit_naira)} per {pkg ? "order" : "booking"}, cumulative
+            </Row>
             {r.processed_at ? <Row label="Processed">{formatWat(r.processed_at)}</Row> : null}
             {r.approved_at ? <Row label="Approved">{formatWat(r.approved_at)}</Row> : null}
           </dl>
         </Section>
 
-        {r.booking ? (
-          <BookingSection refund={r} booking={r.booking} />
-        ) : (
-          // A care package order's refund (backend slice 8) has no booking: the order is what was paid for
-          <Section title="Care package order">
-            <dl className="grid gap-2">
-              <Row label="Order">
-                {r.order_id ? (
-                  <Link href={`/packages/orders/${r.order_id}`} className="underline underline-offset-4">
-                    {r.order_code ?? r.order_id}
-                  </Link>
-                ) : (
-                  "Not linked"
-                )}
-              </Row>
-            </dl>
-          </Section>
-        )}
+        {r.booking ? <BookingSection refund={r} booking={r.booking} /> : r.order ? <OrderSection refund={r} order={r.order} /> : null}
       </div>
 
       <TakeBack refund={r} />
@@ -190,32 +178,80 @@ export function RefundView({ id }: { id: string }) {
   );
 }
 
-/** The booking a refund is for: what was paid, what is committed, the cancellation fee and how far the visit got. */
-function BookingSection({ refund: r, booking: b }: { refund: RefundDetail; booking: NonNullable<RefundDetail["booking"]> }) {
+type BookingContext = NonNullable<RefundDetail["booking"]>;
+type OrderContext = NonNullable<RefundDetail["order"]>;
+
+function BookingSection({ refund: r, booking }: { refund: RefundDetail; booking: BookingContext }) {
   return (
     <Section title="Booking">
       <dl className="grid gap-2">
         <Row label="Booking">
           <Link href={`/bookings/${r.booking_id}`} className="underline underline-offset-4">
-            {b.code ?? r.booking_id}
+            {booking.code ?? r.booking_id}
           </Link>{" "}
-          <StatusBadge value={b.status} />
+          <StatusBadge value={booking.status} />
         </Row>
-        <Row label="Channel">{humanize(b.channel)}</Row>
-        <Row label="Paid">{formatNairaValue(b.total_naira)}</Row>
-        <Row label="Committed to refunds">{formatNairaValue(b.refunded_naira)}</Row>
-        <Row label="Still refundable">{formatNairaValue(b.refundable_naira)}</Row>
+        <Row label="Channel">{humanize(booking.channel)}</Row>
+        <Row label="Paid">{formatNairaValue(booking.total_naira)}</Row>
+        <Row label="Committed to refunds">{formatNairaValue(booking.refunded_naira)}</Row>
+        <Row label="Still refundable">{formatNairaValue(booking.refundable_naira)}</Row>
         <Row label="Paystack fee">
-          {b.paystack_fee_naira === null ? "Not recorded" : formatNairaValue(b.paystack_fee_naira)}
+          {booking.paystack_fee_naira === null ? "Not recorded" : formatNairaValue(booking.paystack_fee_naira)}
           <span className="block text-xs text-muted-foreground">Oakly absorbs it: the family gets the whole refund.</span>
         </Row>
-        {b.cancel_fee_tier ? (
+        {booking.cancel_fee_tier ? (
           <Row label="Cancellation fee">
-            {humanize(b.cancel_fee_tier)}
-            {b.cancel_fee_naira !== null ? `, ${formatNairaValue(b.cancel_fee_naira)}` : ""}
+            {humanize(booking.cancel_fee_tier)}
+            {booking.cancel_fee_naira !== null ? `, ${formatNairaValue(booking.cancel_fee_naira)}` : ""}
           </Row>
         ) : null}
-        <Row label="Visit">{b.completed ? "Completed" : b.caregiver_arrived ? "Caregiver arrived" : b.caregiver_assigned ? "Caregiver assigned" : "No caregiver"}</Row>
+        <Row label="Visit">{booking.completed ? "Completed" : booking.caregiver_arrived ? "Caregiver arrived" : booking.caregiver_assigned ? "Caregiver assigned" : "No caregiver"}</Row>
+      </dl>
+    </Section>
+  );
+}
+
+/**
+ * A care package order's refund (cancel guide 3.2): `order` replaces `booking`. There is no caregiver take-back and
+ * no wallet for it; the `note` and `suggestion_why` carry the working of the suggested amount.
+ */
+function OrderSection({ refund: r, order }: { refund: RefundDetail; order: OrderContext }) {
+  return (
+    <Section title="Order">
+      <dl className="grid gap-2">
+        <Row label="Order">
+          {r.order_id ? (
+            <Link href={`/packages/orders/${r.order_id}`} className="underline underline-offset-4">
+              {order.code}
+            </Link>
+          ) : (
+            order.code
+          )}{" "}
+          <StatusBadge value={order.status} />
+        </Row>
+        <Row label="Plan">{order.plan}</Row>
+        <Row label="Term">
+          {order.term_months} {order.term_months === 1 ? "month" : "months"}
+        </Row>
+        <Row label="Months used">
+          {order.months_used === null ? "—" : order.months_used}
+          <span className="block text-xs text-muted-foreground">Months that had started when it was cancelled: used, never refunded.</span>
+        </Row>
+        <Row label="Care ends">{formatWatDate(order.cancel_effective_on)}</Row>
+        <Row label="Cancelled by">{humanize(order.cancelled_by)}</Row>
+        <Row label="Cancel reason">{order.cancel_reason ?? "—"}</Row>
+        <Row label="Paid">{formatNairaValue(order.total_naira)}</Row>
+        <Row label="Committed to refunds">{formatNairaValue(order.refunded_naira)}</Row>
+        <Row label="Still refundable">{formatNairaValue(order.refundable_naira)}</Row>
+        <Row label="Paystack fee">
+          {order.paystack_fee_naira === null ? "Not recorded" : formatNairaValue(order.paystack_fee_naira)}
+        </Row>
+        <Row label="Months a carer worked">
+          {order.staffed_months.length === 0 ? "None" : order.staffed_months.map((m) => `month ${m}`).join(", ")}
+          {order.staffed_months.length > 0 ? (
+            <span className="block text-xs text-muted-foreground">Look at these before approving more than the unused months.</span>
+          ) : null}
+        </Row>
       </dl>
     </Section>
   );
@@ -224,7 +260,9 @@ function BookingSection({ refund: r, booking: b }: { refund: RefundDetail; booki
 /** The take-back preview for a refund of a completed visit, and what was agreed and collected afterwards. */
 function TakeBack({ refund: r }: { refund: RefundDetail }) {
   const preview = r.take_back_preview_naira;
-  if (!r.booking?.completed && !r.take_back_from_caregiver) return null;
+  // A package order's refund has no caregiver take-back (cancel guide 3.2).
+  if (!r.booking) return null;
+  if (!r.booking.completed && !r.take_back_from_caregiver) return null;
   return (
     <Section title="Caregiver take-back">
       <dl className="grid gap-2">

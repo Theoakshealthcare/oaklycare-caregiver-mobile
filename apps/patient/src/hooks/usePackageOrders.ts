@@ -40,3 +40,33 @@ export function useCreatePackageOrder() {
     },
   });
 }
+
+/** The cancel preview, read fresh each time the cancel screen opens (the months used change at a month's turn). */
+export function useCancellationPreview(id: string) {
+  return useQuery({ queryKey: [...queryKeys.packageOrder(id), "cancellation-preview"], queryFn: () => packageOrdersService.cancellationPreview(id), staleTime: 0 });
+}
+
+/** Cancels the order; the answer is the whole order, so the package screen shows the cancellation at once. */
+export function useCancelPackageOrder(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (reason: string | null) => packageOrdersService.cancel(id, reason),
+    onSuccess: (result) => {
+      client.setQueryData(queryKeys.packageOrder(id), result.order);
+      void client.invalidateQueries({ queryKey: queryKeys.packageOrders, exact: true });
+    },
+  });
+}
+
+/** Renews a running package as it is (`renews_order_id`); the package and its new renewal are read again afterwards. */
+export function useRenewPackageOrder(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: packageOrdersService.create,
+    onSuccess: (order: CreatedPackageOrder) => {
+      client.setQueryData(queryKeys.packageOrder(order.id), order);
+      void client.invalidateQueries({ queryKey: queryKeys.packageOrder(id), exact: true });
+      void client.invalidateQueries({ queryKey: queryKeys.packageOrders, exact: true });
+    },
+  });
+}
