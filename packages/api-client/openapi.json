@@ -5763,7 +5763,7 @@
               "schema": {
                 "anyOf": [
                   {
-                    "$ref": "#/components/schemas/app__schemas__care_package__CancelIn"
+                    "$ref": "#/components/schemas/PackageCancelIn"
                   },
                   {
                     "type": "null"
@@ -11521,7 +11521,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__admin_booking__CancelIn"
+                "$ref": "#/components/schemas/CancelIn"
               }
             }
           }
@@ -22261,6 +22261,56 @@
         ],
         "title": "CancelBookingResponse"
       },
+      "CancelIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason"
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "patient_request",
+              "no_supply",
+              "caregiver_no_show",
+              "safety",
+              "duplicate",
+              "other"
+            ],
+            "title": "Reason Code"
+          },
+          "refund": {
+            "type": "string",
+            "enum": [
+              "full",
+              "partial",
+              "none"
+            ],
+            "title": "Refund"
+          },
+          "refund_amount_kobo": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Amount Kobo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "reason_code",
+          "refund"
+        ],
+        "title": "CancelIn"
+      },
       "CancelPolicyOut": {
         "properties": {
           "free_hours": {
@@ -32187,6 +32237,26 @@
         ],
         "title": "OrderVerifyOut"
       },
+      "PackageCancelIn": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "why (optional for the patient)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PackageCancelIn"
+      },
       "PackageLabelOut": {
         "properties": {
           "order_id": {
@@ -41189,56 +41259,6 @@
         ],
         "title": "_Price"
       },
-      "app__schemas__admin_booking__CancelIn": {
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 2000,
-            "title": "Reason"
-          },
-          "reason_code": {
-            "type": "string",
-            "enum": [
-              "patient_request",
-              "no_supply",
-              "caregiver_no_show",
-              "safety",
-              "duplicate",
-              "other"
-            ],
-            "title": "Reason Code"
-          },
-          "refund": {
-            "type": "string",
-            "enum": [
-              "full",
-              "partial",
-              "none"
-            ],
-            "title": "Refund"
-          },
-          "refund_amount_kobo": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "exclusiveMinimum": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Refund Amount Kobo"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "reason",
-          "reason_code",
-          "refund"
-        ],
-        "title": "CancelIn"
-      },
       "app__schemas__admin_booking__CandidateList": {
         "properties": {
           "items": {
@@ -41423,26 +41443,6 @@
           "created_at"
         ],
         "title": "AttemptOut"
-      },
-      "app__schemas__care_package__CancelIn": {
-        "properties": {
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason",
-            "description": "why (optional for the patient)"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "CancelIn"
       },
       "app__schemas__care_package__PriceOut": {
         "properties": {

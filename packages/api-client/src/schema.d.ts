@@ -7454,6 +7454,23 @@ export interface components {
             caregiver_assigned: boolean;
             refund?: components["schemas"]["RefundSummary"] | null;
         };
+        /** CancelIn */
+        CancelIn: {
+            /** Reason */
+            reason: string;
+            /**
+             * Reason Code
+             * @enum {string}
+             */
+            reason_code: "patient_request" | "no_supply" | "caregiver_no_show" | "safety" | "duplicate" | "other";
+            /**
+             * Refund
+             * @enum {string}
+             */
+            refund: "full" | "partial" | "none";
+            /** Refund Amount Kobo */
+            refund_amount_kobo?: number | null;
+        };
         /** CancelPolicyOut */
         CancelPolicyOut: {
             /**
@@ -11229,6 +11246,14 @@ export interface components {
             outcome: string;
             order: components["schemas"]["OrderOut"];
         };
+        /** PackageCancelIn */
+        PackageCancelIn: {
+            /**
+             * Reason
+             * @description why (optional for the patient)
+             */
+            reason?: string | null;
+        };
         /**
          * PackageLabelOut
          * @description The care package slot or visit a child booking staffs (null for every ordinary booking). A slot's child has ``slot_id`` and
@@ -14826,23 +14851,6 @@ export interface components {
             /** Credit Kobo */
             credit_kobo: number;
         };
-        /** CancelIn */
-        app__schemas__admin_booking__CancelIn: {
-            /** Reason */
-            reason: string;
-            /**
-             * Reason Code
-             * @enum {string}
-             */
-            reason_code: "patient_request" | "no_supply" | "caregiver_no_show" | "safety" | "duplicate" | "other";
-            /**
-             * Refund
-             * @enum {string}
-             */
-            refund: "full" | "partial" | "none";
-            /** Refund Amount Kobo */
-            refund_amount_kobo?: number | null;
-        };
         /** CandidateList */
         app__schemas__admin_booking__CandidateList: {
             /** Items */
@@ -14902,14 +14910,6 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-        };
-        /** CancelIn */
-        app__schemas__care_package__CancelIn: {
-            /**
-             * Reason
-             * @description why (optional for the patient)
-             */
-            reason?: string | null;
         };
         /** PriceOut */
         app__schemas__care_package__PriceOut: {
@@ -19169,7 +19169,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["app__schemas__care_package__CancelIn"] | null;
+                "application/json": components["schemas"]["PackageCancelIn"] | null;
             };
         };
         responses: {
@@ -22760,7 +22760,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__schemas__admin_booking__CancelIn"];
+                "application/json": components["schemas"]["CancelIn"];
             };
         };
         responses: {
