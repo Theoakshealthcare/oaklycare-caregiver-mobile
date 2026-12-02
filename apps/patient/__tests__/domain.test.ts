@@ -3,6 +3,7 @@ import {
   canTrack,
   isActive,
   needsPayment,
+  noCaregiverFound,
   refundText,
   showsVisitCode,
   statusLabel,
@@ -46,6 +47,11 @@ describe("domain helpers", () => {
     expect(label("pending", "dispatching")).toBe("Looking for a caregiver");
     expect(label("pending", null)).toBe("Looking for a caregiver");
     expect(label("pending", "unmatched")).toBe("No caregiver found yet");
+    // SP-09: only a PAID pending booking whose search ended gets the "money is safe" card
+    expect(noCaregiverFound({ status: "pending", dispatchState: "unmatched", paymentStatus: "paid" })).toBe(true);
+    expect(noCaregiverFound({ status: "pending", dispatchState: "dispatching", paymentStatus: "paid" })).toBe(false);
+    expect(noCaregiverFound({ status: "cancelled", dispatchState: "unmatched", paymentStatus: "paid" })).toBe(false);
+    expect(noCaregiverFound({ status: "pending", dispatchState: "unmatched", paymentStatus: "pending" })).toBe(false);
     expect(label("pending", null, "pending")).toBe("Payment pending");
     expect(label("accepted", "matched")).toBe("Caregiver assigned");
     expect(label("en_route", "matched")).toBe("Caregiver is on the way");
@@ -82,11 +88,11 @@ describe("domain helpers", () => {
     expect(toLocalDate("2026-11-07", "14:00").getHours()).toBe(14);
   });
 
-  it("writes a slot the way Figma does: 'March 20th 10:00 am'", () => {
-    expect(formatSlot("2026-03-20", "10:00")).toBe("March 20th 10:00 am");
-    expect(formatSlot("2026-11-01", "20:00")).toBe("November 1st 8:00 pm");
-    expect(formatSlot("2026-11-12", "12:00")).toBe("November 12th 12:00 pm");
-    expect(formatSlot("2026-11-23", "")).toBe("November 23rd");
+  it("writes a slot in the app's one date format, as lists and details do: '20 Mar 2026, 10:00 AM' (SP-12)", () => {
+    expect(formatSlot("2026-03-20", "10:00")).toBe("20 Mar 2026, 10:00 AM");
+    expect(formatSlot("2026-11-01", "20:00")).toBe("1 Nov 2026, 8:00 PM");
+    expect(formatSlot("2026-11-12", "12:00")).toBe("12 Nov 2026, 12:00 PM");
+    expect(formatSlot("2026-11-23", "")).toBe("23 Nov 2026");
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "31st"]);
   });
 

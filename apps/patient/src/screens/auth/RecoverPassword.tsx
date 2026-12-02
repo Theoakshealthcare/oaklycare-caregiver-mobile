@@ -47,7 +47,7 @@ const RecoverPassword: React.FC = () => {
         autoComplete="email"
         error={error}
       />
-      <Button title="Send Recovery Link" onPress={submit} loading={request.isPending} />
+      <Button title="Send Recovery Code" onPress={submit} loading={request.isPending} />
       <ErrorDialog visible={dialog !== null} message={dialog ?? ""} onClose={() => setDialog(null)} />
     </AuthPage>
   );

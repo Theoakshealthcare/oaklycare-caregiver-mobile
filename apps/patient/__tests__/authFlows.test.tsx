@@ -241,10 +241,10 @@ describe("auth flows", () => {
         "POST /api/v1/auth/password-recovery": () => ({ status: 200, body: { message: "Password recovery email sent" } }),
       });
       await press("Forgot Password");
-      await press("Send Recovery Link");
+      await press("Send Recovery Code");
       expect(await screen.findByText("Email is required")).toBeTruthy();
       await type("Email Address", "nobody@example.com");
-      await press("Send Recovery Link");
+      await press("Send Recovery Code");
       expect(await screen.findByText(/Enter the OTP code sent to your mail, nobody@example.com/)).toBeTruthy();
       expect(screen.getByLabelText("Reset code")).toBeTruthy();
       expect(calls.find((c) => c.path === "/api/v1/auth/password-recovery")?.body).toEqual({ email: "nobody@example.com" });
@@ -259,7 +259,7 @@ describe("auth flows", () => {
       });
       await press("Forgot Password");
       await type("Email Address", " ada.placeholder@example.com ");
-      await press("Send Recovery Link");
+      await press("Send Recovery Code");
       await screen.findByText(/Enter the OTP code sent to your mail/);
       return rig;
     }
@@ -386,7 +386,7 @@ describe("auth flows", () => {
       });
       await press("Forgot Password");
       await type("Email Address", "ada.placeholder@example.com");
-      await press("Send Recovery Link");
+      await press("Send Recovery Code");
       expect(await screen.findByText("Can't reach Oakly. Check your internet connection and try again.")).toBeTruthy();
       view.unmount();
     });

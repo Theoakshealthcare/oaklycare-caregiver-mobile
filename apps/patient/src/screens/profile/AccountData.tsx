@@ -14,6 +14,14 @@ import { theme } from "@/src/constants/theme";
 import { authService } from "@/src/services/auth.service";
 
 /** "Account and Data" (Figma): Delete Account, then Logout in coral. Logout still asks first (audit P1-09), which the design does not show. */
+/**
+ * What a deletion removes and what it keeps (owner's interim wording, 2026-12-02, SP-08; PENDING LEGAL APPROVAL). It used to say
+ * "all your data will be deleted", which promised more than the server does: the kept records are listed in the backend SOP
+ * `docs/sop/2026-10-07-account-deletion.md` ("What stays after a deletion").
+ */
+export const DELETE_ACCOUNT_TEXT =
+  "Your profile and personal details are removed. Records we must keep by law, such as payments and FallGuard assessments, are kept for their legal period and then deleted.";
+
 const AccountData: React.FC = () => {
   const [confirming, setConfirming] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -57,7 +65,7 @@ const AccountData: React.FC = () => {
         onClose={() => setConfirming(false)}
         compact
         title="Are you sure you want to Delete Account"
-        subtitle="Once you delete your account all your data will be deleted."
+        subtitle={DELETE_ACCOUNT_TEXT}
       >
         {problem ? (
           <Text color={theme.colors.secondary} center accessibilityRole="alert">

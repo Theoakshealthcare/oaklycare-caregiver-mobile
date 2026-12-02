@@ -31,7 +31,7 @@ interface Props {
 }
 
 /**
- * The calendar field of Figma ("March 20th 10:00 am", calendar icon). Tapping opens a sheet with a month grid (days before today
+ * The calendar field of Figma (calendar icon; the text is the app's one format, "20 Mar 2026, 10:00 AM", SP-12). Tapping opens a sheet with a month grid (days before today
  * cannot be chosen), a row of start times (today's earlier ones cannot be chosen) and Done. Drawn with plain views, so it needs no
  * native date picker module. The choice is kept inside the sheet until Done.
  */
