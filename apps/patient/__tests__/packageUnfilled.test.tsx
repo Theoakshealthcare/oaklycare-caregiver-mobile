@@ -84,7 +84,7 @@ describe("a place nobody fills, the rules", () => {
     const cancelled = capture("pu-010-cancel-place").body.unfilled.positions[1];
     expect(positionLines(cancelled)).toEqual({
       heading: "Carer place 2: cancelled",
-      sentence: "You cancelled this place. Oakly is reviewing its refund and will tell you when it is sent.",
+      sentence: "This place was cancelled. Oakly is reviewing its refund and will tell you when it is sent.",
     });
   });
 
@@ -145,7 +145,7 @@ describe("My package: a place nobody fills", () => {
     await waitFor(() => expect(calls(all, "POST", `/api/v1/packages/orders/${o.id}/slots/90ff76eb-6602-47b7-bdbb-dca02c752a27/cancel`)).toHaveLength(1));
     expect(calls(all, "POST", `/api/v1/packages/orders/${o.id}/slots/90ff76eb-6602-47b7-bdbb-dca02c752a27/cancel`)[0].body).toEqual({ reason: "Waited too long" });
     expect(await screen.findByText("Carer place 2: cancelled")).toBeTruthy();
-    expect(screen.getByText("You cancelled this place. Oakly is reviewing its refund and will tell you when it is sent.")).toBeTruthy();
+    expect(screen.getByText("This place was cancelled. Oakly is reviewing its refund and will tell you when it is sent.")).toBeTruthy();
     expect(screen.queryByText(/refunded/i)).toBeNull();
     // The end date can move back: the order is read again.
     await waitFor(() => expect(calls(all, "GET", `/api/v1/packages/orders/${o.id}`).length).toBeGreaterThan(1));

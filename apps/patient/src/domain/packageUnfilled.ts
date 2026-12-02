@@ -63,7 +63,7 @@ export function positionLines(p: UnfilledPosition, whole?: Pick<UnfilledWholeOrd
   if (p.position_cancelled_at) {
     return {
       heading: `${name}: cancelled`,
-      sentence: "You cancelled this place. Oakly is reviewing its refund and will tell you when it is sent.",
+      sentence: "This place was cancelled. Oakly is reviewing its refund and will tell you when it is sent.",
     };
   }
   if (!p.never_filled) return null;
