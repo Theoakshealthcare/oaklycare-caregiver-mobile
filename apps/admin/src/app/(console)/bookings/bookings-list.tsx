@@ -194,7 +194,7 @@ export function BookingsList() {
         <EmptyState title="No bookings match these filters" hint="Clear a filter or widen the dates." />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-card">
+          <div className="relative overflow-x-auto rounded-lg border bg-card">
             <table className="w-full min-w-[72rem] text-left text-sm">
               <caption className="sr-only">Bookings</caption>
               <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">

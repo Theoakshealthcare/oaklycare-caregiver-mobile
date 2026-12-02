@@ -30,9 +30,23 @@ const TONES: Record<string, Tone> = {
   succeeded: "success",
   passed: "success",
   needs_review: "danger",
+  missed: "danger",
 };
 
-/** Status as text plus a tone, so state is never conveyed by colour alone. */
-export function StatusBadge({ value }: { value: string | null | undefined }) {
-  return <Badge tone={(value && TONES[value]) || "neutral"}>{humanize(value)}</Badge>;
+/** Values whose plain humanized form reads wrong (an acronym, say). */
+const LABELS: Record<string, string> = {
+  sla_breached: "SLA breached",
+};
+
+/** The text a status value is shown as, in a badge or a filter option. */
+export function statusLabel(value: string | null | undefined): string {
+  return (value && LABELS[value]) || humanize(value);
+}
+
+/**
+ * Status as text plus a tone, so state is never conveyed by colour alone. `label` overrides the text when the tone is borrowed
+ * from another status (an admin account is "Active" with the tone of "approved").
+ */
+export function StatusBadge({ value, label }: { value: string | null | undefined; label?: string }) {
+  return <Badge tone={(value && TONES[value]) || "neutral"}>{label ?? statusLabel(value)}</Badge>;
 }

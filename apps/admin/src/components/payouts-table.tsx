@@ -1,6 +1,6 @@
 import { StatusBadge } from "@/components/status-badge";
 import { PayoutActions } from "@/components/payout-actions";
-import { formatNaira, formatWat } from "@/lib/format";
+import { formatNaira, formatPayoutDay, formatWat } from "@/lib/format";
 import type { Payout } from "@/lib/payouts";
 
 /** What the admin needs to see on a payout: why it is stuck, what was recovered, and the attempt trail. */
@@ -51,7 +51,7 @@ export function PayoutsTable({
   onDone?: (notice: string) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
+    <div className="relative overflow-x-auto rounded-lg border bg-card">
       <table className="w-full min-w-[60rem] text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">
@@ -80,7 +80,7 @@ export function PayoutsTable({
                   </div>
                 ) : null}
               </td>
-              <td className="px-3 py-2 whitespace-nowrap">{p.batch_period ?? "—"}</td>
+              <td className="px-3 py-2 whitespace-nowrap">{formatPayoutDay(p.batch_period)}</td>
               <td className="px-3 py-2 text-right whitespace-nowrap">{formatNaira(p.amount_kobo)}</td>
               <td className="px-3 py-2">
                 <StatusBadge value={p.status} />

@@ -37,7 +37,7 @@ describe("BatchView", () => {
   it("shows the batch with its payouts, naira totals and per-status counts", async () => {
     stubFetch({ [`GET ${PATH}`]: () => jsonResponse(makeBatchDetail([A, B, C])) });
     render(withAuth(SUPER, <BatchView id={BATCH_ID} />));
-    expect(await screen.findByRole("heading", { name: /Batch 2026-10-19/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Batch 19 Oct 2026/ })).toBeInTheDocument();
     expect(screen.getByText(/3 payouts · ₦50,000/)).toBeInTheDocument();
     expect(screen.getByText("3 pending approval")).toBeInTheDocument();
     expect(screen.getByRole("row", { name: /Placeholder Failing/ })).toHaveTextContent("₦30,000");
@@ -190,7 +190,7 @@ describe("BatchView", () => {
   it("hides every money action from an admin without payouts.execute (a reader)", async () => {
     stubFetch({ [`GET ${PATH}`]: () => jsonResponse(makeBatchDetail([A, B])) });
     render(withAuth(READER, <BatchView id={BATCH_ID} />));
-    await screen.findByRole("heading", { name: /Batch 2026-10-19/ });
+    await screen.findByRole("heading", { name: /Batch 19 Oct 2026/ });
     expect(screen.queryByRole("button", { name: /Approve batch|Cancel batch/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Cancel/ })).not.toBeInTheDocument();
   });
@@ -200,7 +200,7 @@ describe("BatchView", () => {
       [`GET ${PATH}`]: () => jsonResponse(makeBatchDetail([{ ...A, status: "processing" }], { status: "approved", approval_reason: "Totals checked" })),
     });
     render(withAuth(SUPER, <BatchView id={BATCH_ID} />));
-    await screen.findByRole("heading", { name: /Batch 2026-10-19/ });
+    await screen.findByRole("heading", { name: /Batch 19 Oct 2026/ });
     expect(screen.getByText("Approved: Totals checked")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve batch" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel batch" })).not.toBeInTheDocument();

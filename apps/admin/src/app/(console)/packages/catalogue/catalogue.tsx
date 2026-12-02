@@ -146,7 +146,7 @@ function EditButton({ label, mayEdit, onClick }: { label: string; mayEdit: boole
 }
 
 const th = "px-3 py-2";
-const tableWrap = "overflow-x-auto rounded-lg border bg-card";
+const tableWrap = "relative overflow-x-auto rounded-lg border bg-card";
 const thead = "border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground";
 
 function Plans({ cat, mayEdit, onEdit }: { cat: Catalogue; mayEdit: boolean; onEdit: (p: PlanItem) => void }) {

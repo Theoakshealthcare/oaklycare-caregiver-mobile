@@ -6,12 +6,12 @@ import * as React from "react";
 
 import { PatientCell } from "@/components/booking-cells";
 import { Pager } from "@/components/pager";
-import { StatusBadge } from "@/components/status-badge";
+import { StatusBadge, statusLabel } from "@/components/status-badge";
 import { Select } from "@/components/ui/input";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { errorMessage } from "@/lib/api";
 import { BOOKINGS_KEY, PAGE_SIZE, QUEUE_REASONS, type QueueReason, fetchUnmatched } from "@/lib/bookings";
-import { formatMinutes, formatNaira, formatWat, humanize } from "@/lib/format";
+import { formatMinutes, formatNaira, formatWat } from "@/lib/format";
 
 const EXPLANATIONS: Record<QueueReason, string> = {
   address_check: "Paid but held: the map pin is a city-centre placeholder. Dispatch has not started.",
@@ -50,7 +50,7 @@ export function UnmatchedQueue() {
           <option value="">All</option>
           {QUEUE_REASONS.map((r) => (
             <option key={r} value={r}>
-              {humanize(r)}
+              {statusLabel(r)}
             </option>
           ))}
         </Select>
@@ -71,7 +71,7 @@ export function UnmatchedQueue() {
         <EmptyState title="Nothing is waiting" hint="Every paid booking has a caregiver or is still within its first 30 minutes of dispatch." />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-card">
+          <div className="relative overflow-x-auto rounded-lg border bg-card">
             <table className="w-full min-w-[60rem] text-left text-sm">
               <caption className="sr-only">Unmatched bookings</caption>
               <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">

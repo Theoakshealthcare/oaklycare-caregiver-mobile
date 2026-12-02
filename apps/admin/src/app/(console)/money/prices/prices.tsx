@@ -462,7 +462,7 @@ function History({ query }: { query: { isPending: boolean; isError: boolean; dat
       {versions.length === 0 ? (
         <p className="text-sm text-muted-foreground">No versions yet.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-muted-foreground">

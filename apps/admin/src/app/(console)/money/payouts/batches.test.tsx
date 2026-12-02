@@ -35,10 +35,10 @@ describe("PayoutBatches", () => {
   it("lists batches with count, total in naira and a link to the detail", async () => {
     stubFetch({ "GET /api/v1/admin/payouts/batches": () => jsonResponse({ items: [BATCH], total: 1 }) });
     render(withAuth(["payments.read"], <PayoutBatches />));
-    const row = await screen.findByRole("row", { name: /2026-10-19/ });
+    const row = await screen.findByRole("row", { name: /19 Oct 2026/ });
     expect(within(row).getByText("₦50,000")).toBeInTheDocument();
     expect(within(row).getByText("3")).toBeInTheDocument();
-    expect(within(row).getByRole("link", { name: "2026-10-19" })).toHaveAttribute("href", `/money/payouts/batches/${BATCH.id}`);
+    expect(within(row).getByRole("link", { name: "19 Oct 2026" })).toHaveAttribute("href", `/money/payouts/batches/${BATCH.id}`);
     expect(within(row).getByText("Pending approval")).toBeInTheDocument();
   });
 
@@ -46,7 +46,7 @@ describe("PayoutBatches", () => {
     const user = userEvent.setup();
     const calls = stubFetch({ "GET /api/v1/admin/payouts/batches": () => jsonResponse({ items: [BATCH], total: 1 }) });
     render(withAuth(["payments.read"], <PayoutBatches />));
-    await screen.findByRole("row", { name: /2026-10-19/ });
+    await screen.findByRole("row", { name: /19 Oct 2026/ });
     await user.selectOptions(screen.getByLabelText("Status"), "approved");
     await waitFor(() => expect(calls.some((c) => c.search.includes("status=approved"))).toBe(true));
     expect(calls.at(-1)?.search).toContain("offset=0");

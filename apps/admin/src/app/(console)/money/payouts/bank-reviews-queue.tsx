@@ -93,7 +93,7 @@ export function BankReviewsQueue() {
         <EmptyState {...EMPTY[status]} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-card">
+          <div className="relative overflow-x-auto rounded-lg border bg-card">
             <table className="w-full min-w-[60rem] text-left text-sm">
               <caption className="sr-only">{`${humanize(status)} account name reviews`}</caption>
               <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">

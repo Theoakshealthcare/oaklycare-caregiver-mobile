@@ -173,7 +173,7 @@ function PayForm({ pay, notice, setNotice }: { pay: PayItem; notice: Notice | nu
         <p className="text-xs text-muted-foreground">
           For each plan, each position is paid this per month. {changed ? "The column on the right shows your new weights." : "Change a weight to see the new pay beside the current pay."}
         </p>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left text-sm">
             <caption className="sr-only">Provider pay per plan</caption>
             <thead>

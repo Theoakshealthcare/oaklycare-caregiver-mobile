@@ -142,7 +142,7 @@ export function CareAlertsQueue() {
         <EmptyState title="No alerts here" hint="Nothing matches these filters. New alerts appear on their own while this page is open." />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-card">
+          <div className="relative overflow-x-auto rounded-lg border bg-card">
             <table className="w-full min-w-[64rem] text-left text-sm">
               <caption className="sr-only">Care alerts</caption>
               <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">

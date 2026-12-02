@@ -82,7 +82,7 @@ export function AdminUsers() {
       ) : list.data.length === 0 ? (
         <EmptyState title="No other admins yet" hint="Invite a teammate to give them access." />
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-card">
+        <div className="relative overflow-x-auto rounded-lg border bg-card">
           <table className="w-full min-w-[48rem] text-left text-sm">
             <caption className="sr-only">Admin users</caption>
             <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">
@@ -104,7 +104,7 @@ export function AdminUsers() {
                       <div className="text-xs text-muted-foreground">{row.email}</div>
                     </td>
                     <td className="px-3 py-2">{row.roles.map(roleLabel).join(", ") || "—"}</td>
-                    <td className="px-3 py-2"><StatusBadge value={row.status === "active" ? "approved" : row.status === "disabled" ? "suspended" : "pending"} /></td>
+                    <td className="px-3 py-2"><AdminStatus status={row.status} /></td>
                     <td className="px-3 py-2 whitespace-nowrap">{formatWat(row.last_login_at)}</td>
                     <td className="px-3 py-2">
                       <div className="flex justify-end gap-2">
@@ -366,4 +366,11 @@ function EditRolesForm({
       <RoleChecklist value={roles} onChange={setRoles} />
     </ConfirmActionDialog>
   );
+}
+
+/** An admin account's state. The tones are borrowed from the caregiver statuses; the words are the account's own. */
+function AdminStatus({ status }: { status: string }) {
+  if (status === "active") return <StatusBadge value="approved" label="Active" />;
+  if (status === "disabled") return <StatusBadge value="suspended" label="Disabled" />;
+  return <StatusBadge value="pending" label={status === "invited" ? "Invited" : humanize(status)} />;
 }

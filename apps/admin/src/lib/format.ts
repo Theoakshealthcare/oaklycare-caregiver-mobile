@@ -33,6 +33,12 @@ export function formatWatDate(value: string | Date | null | undefined): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: WAT, day: "numeric", month: "short", year: "numeric" }).format(d);
 }
 
+/** A payout batch's day ("2027-01-13", the batch's `period_key`) as "13 Jan 2027"; anything else is shown as it is. */
+export function formatPayoutDay(periodKey: string | null | undefined): string {
+  if (!periodKey) return "—";
+  return /^\d{4}-\d{2}-\d{2}$/.test(periodKey) ? formatWatDate(periodKey) : periodKey;
+}
+
 /** Kobo (integer) to "₦44,000" or "₦44,000.50". */
 export function formatNaira(kobo: number | null | undefined): string {
   if (kobo === null || kobo === undefined || !Number.isFinite(kobo)) return "—";

@@ -32,7 +32,10 @@ describe("caregiver detail: FallGuard training", () => {
     render(withAuth(DECIDER, <ApplicationDetailView id={NEEDS_REVIEW_ID} />));
     const box = await screen.findByTestId("fallguard-training");
     expect(box).toHaveTextContent("FallGuard training: not done");
-    expect(screen.getByTestId("fallguard-blocked")).toHaveTextContent(BEFORE.blocked_message ?? "");
+    // The API words the reason for the caregiver; the console words it for the admin (blocked_by not_trained here).
+    expect(BEFORE.blocked_by).toBe("not_trained");
+    expect(screen.getByTestId("fallguard-blocked")).toHaveTextContent("They need FallGuard training from Oakly first.");
+    expect(screen.getByTestId("fallguard-blocked")).not.toHaveTextContent(/\bYou\b/);
     expect(screen.getByRole("button", { name: "Mark FallGuard training done" })).toBeInTheDocument();
   });
 
@@ -51,7 +54,7 @@ describe("caregiver detail: FallGuard training", () => {
   it("offers to remove training once it is done, and says the person can review when everything is in place", async () => {
     stubFetch({ [GET]: () => jsonResponse(withTraining({ ...TRAINED, can_review_results: true, clinical_roles: ["nurse"], blocked_by: null, blocked_message: null })) });
     render(withAuth(DECIDER, <ApplicationDetailView id={NEEDS_REVIEW_ID} />));
-    expect(await screen.findByTestId("fallguard-can-review")).toHaveTextContent("Can review clients' FallGuard risk levels (as nurse).");
+    expect(await screen.findByTestId("fallguard-can-review")).toHaveTextContent("Can review clients' FallGuard risk levels (as Nurse).");
     expect(screen.getByRole("button", { name: "Remove FallGuard training" })).toBeInTheDocument();
   });
 

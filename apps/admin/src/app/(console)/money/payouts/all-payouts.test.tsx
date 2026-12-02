@@ -100,7 +100,7 @@ describe("AllPayouts", () => {
       render(withAuth(SUPER, <AllPayouts />));
       await user.click(within(await rowOf(/Placeholder Paid/)).getByRole("button", { name: /^Cancel/ }));
       const dialog = await screen.findByRole("dialog");
-      expect(dialog).toHaveTextContent("Cancel payout of ₦12,000 to Placeholder Paid (batch 2026-10-19)?");
+      expect(dialog).toHaveTextContent("Cancel payout of ₦12,000 to Placeholder Paid (batch 19 Oct 2026)?");
       await user.type(within(dialog).getByLabelText(/Reason for cancelling/), "Caregiver asked us to hold this payout");
       await user.click(within(dialog).getByRole("button", { name: "Cancel payout" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

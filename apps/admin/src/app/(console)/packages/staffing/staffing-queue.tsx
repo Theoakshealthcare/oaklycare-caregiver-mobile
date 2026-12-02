@@ -90,7 +90,7 @@ export function StaffingQueue() {
         )
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-card">
+          <div className="relative overflow-x-auto rounded-lg border bg-card">
             <table className="w-full min-w-[64rem] text-left text-sm">
               <caption className="sr-only">Package positions that need a caregiver</caption>
               <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">
