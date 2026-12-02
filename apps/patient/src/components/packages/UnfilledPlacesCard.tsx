@@ -23,6 +23,8 @@ const UnfilledPlacesCard: React.FC<{ order: PackageOrder }> = ({ order }) => {
   // A package cancelled (or ended) meanwhile keeps its last places in the cache: they no longer apply.
   if (!mayHaveUnfilledPlaces(order)) return null;
   if (unfilled.isError && !unfilled.data) {
+    // Only worth an error when the order itself says a place waited; otherwise there is most likely nothing to show.
+    if (order.extension_days === 0 && order.staffing === "full") return null;
     return <QueryError what="your carer places" error={unfilled.error} onRetry={() => void unfilled.refetch()} />;
   }
   const u = unfilled.data;
@@ -31,7 +33,7 @@ const UnfilledPlacesCard: React.FC<{ order: PackageOrder }> = ({ order }) => {
   const extension = extensionSentence(u);
   const whole = wholeOrderSentence(u.whole_order);
   const lines = u.positions.flatMap((p) => {
-    const l = positionLines(p);
+    const l = positionLines(p, u.whole_order);
     return l ? [{ p, ...l }] : [];
   });
 

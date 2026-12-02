@@ -21,10 +21,12 @@ export const daysText = (n: number): string => `${n} ${n === 1 ? "day" : "days"}
 /** "Carer place 2". */
 export const placeName = (p: Pick<UnfilledPosition, "provider_kind" | "ordinal">): string => `${capitalise(kindWord(p.provider_kind))} place ${p.ordinal}`;
 
-/** The places can only be read on a running, paid package that is not cancelled; it is worth reading when one may be waiting. */
-export function mayHaveUnfilledPlaces(o: Pick<PackageOrder, "status" | "payment_status" | "cancellation" | "staffing" | "extension_days">): boolean {
-  if (o.status !== "active" || o.payment_status !== "paid" || o.cancellation) return false;
-  return (o.extension_days ?? 0) > 0 || o.staffing !== "full";
+/**
+ * The places are read on every running, paid package that is not cancelled (guide 4: re-read them when My package opens). The order
+ * alone cannot say: a place the patient cancelled leaves it "fully staffed" with no extension, yet its refund is still being reviewed.
+ */
+export function mayHaveUnfilledPlaces(o: Pick<PackageOrder, "status" | "payment_status" | "cancellation">): boolean {
+  return o.status === "active" && o.payment_status === "paid" && !o.cancellation;
 }
 
 /** Guide 2.2: show the card when the term moved or a place has never been taken (a cancelled one included: its refund is reviewed). */
@@ -52,8 +54,11 @@ export function extensionSentence(u: Pick<Unfilled, "extension_days" | "ends_on"
   );
 }
 
-/** What one place card line says: a heading and a sentence. Null for a place someone took (the care team section shows it). */
-export function positionLines(p: UnfilledPosition): { heading: string; sentence: string } | null {
+/**
+ * What one place card line says: a heading and a sentence. Null for a place someone took (the care team section shows it). `whole` is
+ * the whole-package option: the last empty place (`last_position`) can only go with the whole package, which may itself be waiting.
+ */
+export function positionLines(p: UnfilledPosition, whole?: Pick<UnfilledWholeOrder, "can_cancel" | "blocked_code">): { heading: string; sentence: string } | null {
   const name = placeName(p);
   if (p.position_cancelled_at) {
     return {
@@ -64,7 +69,7 @@ export function positionLines(p: UnfilledPosition): { heading: string; sentence:
   if (!p.never_filled) return null;
   const waited =
     p.unstaffed_days > 0
-      ? `Nobody has taken this place yet (${daysText(p.unstaffed_days)} so far). We are on it, and your package runs one day longer for every day it waits, at no cost to you.`
+      ? `Nobody has taken this place yet (${daysText(p.unstaffed_days)} so far). We are still looking.`
       : "We are still offering this place to carers.";
   let next = "";
   if (p.can_cancel && p.refund_kobo != null) {
@@ -73,6 +78,10 @@ export function positionLines(p: UnfilledPosition): { heading: string; sentence:
     next = ` If it is still unfilled on ${formatDay(p.cancel_opens_on)}, you can cancel it and get its share of the price back.`;
   } else if (p.blocked_code === "refund_in_progress") {
     next = " You can cancel this place once the refund we are reviewing for this package is done.";
+  } else if (p.blocked_code === "last_position" && whole?.blocked_code === "refund_in_progress") {
+    next = " It is your last place, so it can only be cancelled with the whole package, once the refund we are reviewing for this package is done.";
+  } else if (p.blocked_code === "last_position" && whole?.can_cancel) {
+    next = " It is your last place, so it can only be cancelled with the whole package (below).";
   }
   return { heading: `${name}: still unfilled`, sentence: waited + next };
 }

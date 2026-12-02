@@ -216,7 +216,8 @@ function SlotRuleNotes({ s }: { s: OrderSlot }) {
   else if (s.month_index === 1 && s.status !== "void") lines.push("Never taken");
   if (s.unstaffed_days > 0) lines.push(`Waited ${s.unstaffed_days} ${s.unstaffed_days === 1 ? "day" : "days"}`);
   if (s.unstaffed_alerted_at) lines.push(`Alerted ${formatWat(s.unstaffed_alerted_at)}`);
-  if (s.makeup_days > 0) {
+  // A voided slot's make-up will never be worked: the column keeps the number, the page does not show it.
+  if (s.makeup_days > 0 && s.status !== "void") {
     lines.push(
       `Make-up: ${s.makeup_days} ${s.makeup_days === 1 ? "day" : "days"}${s.makeup_pay_kobo > 0 ? `, ${formatNaira(s.makeup_pay_kobo)} pay added` : ", no pay added"}`,
     );

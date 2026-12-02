@@ -81,7 +81,7 @@ export const SLOT_STATUS_HINT: Record<string, string> = {
 export const UNFILLED_BLOCKED: Record<string, string> = {
   slot_filled: "A caregiver took it",
   option_not_open: "Not yet: the option opens later",
-  last_position: "The only place left: cancel the whole package",
+  last_position: "The only place left: only the whole package can be cancelled",
   refund_in_progress: "Another refund of this order is being reviewed",
   already_cancelled: "Already cancelled",
   order_cancelled: "The order is cancelled",

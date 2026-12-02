@@ -73,8 +73,7 @@ export function useRenewPackageOrder(id: string) {
 }
 
 /**
- * The places of a running package nobody has taken (unfilled guide, 2.2), read when the order may have one: the term moved, or not
- * every place is taken. Read fresh each time the screen comes to the front; the server recounts twice an hour, so nothing to poll.
+ * The places of a running package nobody has taken (unfilled guide, 2.2), read for every running paid package. Read fresh each time the screen comes to the front; the server recounts twice an hour, so nothing to poll.
  */
 export function useUnfilledSlots(order: PackageOrder | undefined) {
   const focused = useIsFocused();

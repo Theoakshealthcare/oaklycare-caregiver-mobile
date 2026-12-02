@@ -129,6 +129,31 @@ describe("Package order: places nobody took", () => {
     expect(calls.find((c) => c.key === `POST ${path}/cancel-unfilled`)!.body).toEqual({ reason: "Nobody came" });
   });
 
+  it("after a place is cancelled, says the last place goes only with the whole package, which waits for the refund", async () => {
+    // Seen on the simulator pass (order with both places empty, one cancelled by an admin): the server answers place 2
+    // `last_position` and the whole package `refund_in_progress`. Edited from the captured view to that state.
+    const [p1, p2] = UNFILLED_EVERY_PLACE.positions;
+    const after = {
+      ...UNFILLED_EVERY_PLACE,
+      positions: [
+        { ...p1, status: "void", position_cancelled_at: "2026-12-02T11:51:00", can_cancel: false, blocked_code: "already_cancelled", refund_kobo: null },
+        { ...p2, can_cancel: false, blocked_code: "last_position", refund_kobo: null },
+      ],
+      whole_order: { ...UNFILLED_EVERY_PLACE.whole_order, can_cancel: false, blocked_code: "refund_in_progress", refund_kobo: null },
+    };
+    const id = UNFILLED_EVERY_PLACE.order_id;
+    const path = `${API}/orders/${id}`;
+    const voided = ORDER_MAKEUP.slots.map((s, i) => (i === 0 ? { ...s, status: "void", position_cancelled_at: "2026-12-02T11:51:00" } : s));
+    stubFetch({ [`GET ${path}`]: () => jsonResponse({ ...ORDER_MAKEUP, id, slots: voided }), [`GET ${path}/unfilled-slots`]: () => jsonResponse(after) });
+    render(withAuth(CANCELLER, <OrderView id={id} />));
+    const card = within(await screen.findByRole("region", { name: "Places nobody has taken" }));
+    expect(await card.findByText("The only place left: only the whole package can be cancelled")).toBeInTheDocument();
+    expect(card.getByText(/The whole package can't be cancelled under this rule now: another refund of this order is being reviewed\./)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Cancel (carer|the whole)/ })).not.toBeInTheDocument();
+    // The voided slot's make-up will never be worked: not shown; the live one keeps its line.
+    expect(within(screen.getByRole("table", { name: "Positions in month 1" })).getAllByText("Make-up: 6 days, no pay added")).toHaveLength(1);
+  });
+
   it("reads nothing more on an order that was never alerted or extended", async () => {
     const quiet = { ...ORDER_EXTENDED, extension_days: 0, slots: ORDER_EXTENDED.slots.map((s) => ({ ...s, unstaffed_alerted_at: null })) };
     const calls = stubFetch({ [`GET ${ORDER}`]: () => jsonResponse(quiet) });

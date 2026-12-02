@@ -152,9 +152,10 @@ export function UnfilledCard({ o, onDone }: { o: OrderDetail; onDone: (notice: s
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 p-3 text-sm">
               <p>
                 Nobody ever took any place. Cancelling the whole package suggests a refund of{" "}
-                <strong>{formatNaira(whole.refund_kobo ?? 0)}</strong> ({whole.months_used ?? 0} started{" "}
-                {whole.months_used === 1 ? "month" : "months"} kept at {formatNaira(whole.monthly_list_kobo ?? 0)} a month without the
-                places; care ends {formatWatDate(whole.effective_on)}).
+                <strong>{formatNaira(whole.refund_kobo ?? 0)}</strong>{" "}
+                {(whole.monthly_list_kobo ?? 0) > 0
+                  ? `(Oakly keeps ${formatNaira(whole.monthly_list_kobo ?? 0)} a month for the ${whole.months_used ?? 0} started ${whole.months_used === 1 ? "month" : "months"}: the visits and extras that are not these places; care ends ${formatWatDate(whole.effective_on)}).`
+                  : `(nothing is kept: the package is only these places; care ends ${formatWatDate(whole.effective_on)}).`}
               </p>
               {mayCancel ? (
                 <Button size="sm" variant="destructive" onClick={() => setPending({ kind: "whole" })}>
@@ -162,6 +163,11 @@ export function UnfilledCard({ o, onDone }: { o: OrderDetail; onDone: (notice: s
                 </Button>
               ) : null}
             </div>
+          ) : null}
+          {whole && !whole.can_cancel && whole.blocked_code && whole.blocked_code !== "slot_filled" ? (
+            <p className="text-sm text-muted-foreground">
+              The whole package can&apos;t be cancelled under this rule now: {(UNFILLED_BLOCKED[whole.blocked_code] ?? whole.blocked_code).toLowerCase()}.
+            </p>
           ) : null}
           {!mayCancel && (whole?.can_cancel || u.positions.some((p) => p.can_cancel)) ? (
             <p className="text-xs text-muted-foreground">Cancelling a place for the patient needs the bookings.cancel permission.</p>

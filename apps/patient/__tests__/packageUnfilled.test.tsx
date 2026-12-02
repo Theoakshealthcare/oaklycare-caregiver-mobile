@@ -68,13 +68,19 @@ describe("a place nobody fills, the rules", () => {
     expect(positionLines(waiting)).toEqual({
       heading: "Carer place 2: still unfilled",
       sentence:
-        "Nobody has taken this place yet (20 days so far). We are on it, and your package runs one day longer for every day it waits, at no cost to you. You can keep waiting, or cancel this place and get up to ₦255,000 back, once Oakly approves it.",
+        "Nobody has taken this place yet (20 days so far). We are still looking. You can keep waiting, or cancel this place and get up to ₦255,000 back, once Oakly approves it.",
     });
     const early = capture("pu-018-patient-unfilled-first-week").body.positions[0];
     expect(positionLines(early)?.sentence).toMatch(/If it is still unfilled on 10 Dec 2026, you can cancel it and get its share of the price back\.$/);
     expect(positionLines({ ...waiting, can_cancel: false, refund_kobo: null, blocked_code: "refund_in_progress" })?.sentence).toMatch(
       /once the refund we are reviewing for this package is done\.$/,
     );
+    // The last empty place goes only with the whole package; while a refund is reviewed, that waits too.
+    const last = { ...waiting, can_cancel: false, refund_kobo: null, blocked_code: "last_position" };
+    expect(positionLines(last, { can_cancel: false, blocked_code: "refund_in_progress" })?.sentence).toMatch(
+      /It is your last place, so it can only be cancelled with the whole package, once the refund we are reviewing for this package is done\.$/,
+    );
+    expect(positionLines(last, { can_cancel: true, blocked_code: null })?.sentence).toMatch(/only be cancelled with the whole package \(below\)\.$/);
     const cancelled = capture("pu-010-cancel-place").body.unfilled.positions[1];
     expect(positionLines(cancelled)).toEqual({
       heading: "Carer place 2: cancelled",
@@ -89,10 +95,11 @@ describe("a place nobody fills, the rules", () => {
     );
   });
 
-  it("reads the places only on a running paid package that may have one", () => {
+  it("reads the places on every running paid package, and never on a cancelled or unpaid one", () => {
     const o = order("pu-002-patient-order-extended");
     expect(mayHaveUnfilledPlaces(o)).toBe(true);
-    expect(mayHaveUnfilledPlaces({ ...o, extension_days: 0, staffing: "full" })).toBe(false);
+    // A place cancelled earlier leaves the order fully staffed with no extension: still read, its refund is being reviewed.
+    expect(mayHaveUnfilledPlaces({ ...o, extension_days: 0, staffing: "full" })).toBe(true);
     expect(mayHaveUnfilledPlaces({ ...o, status: "cancelled" })).toBe(false);
     expect(mayHaveUnfilledPlaces({ ...o, payment_status: "pending" })).toBe(false);
   });
@@ -111,6 +118,8 @@ describe("My package: a place nobody fills", () => {
   it("shows the longer end date and the waiting place; cancelling it shows the refund, confirms, and comes back to 'reviewing'", async () => {
     let cancelled = false;
     const { calls: all, view } = await openOrder(o, {
+      // After the cancel the order reads as the server then says: fully staffed, no extension (place 2 is void).
+      [`GET /api/v1/packages/orders/${o.id}`]: () => ({ status: 200, body: cancelled ? { ...o, staffing: "full", extension_days: 0, ends_on: "2027-02-09" } : o }),
       [UNFILLED]: () => (cancelled ? { status: 200, body: capture("pu-010-cancel-place").body.unfilled } : capture("pu-003-patient-unfilled-slots")),
       [`POST /api/v1/packages/orders/${o.id}/slots/90ff76eb-6602-47b7-bdbb-dca02c752a27/cancel`]: () => {
         cancelled = true;
