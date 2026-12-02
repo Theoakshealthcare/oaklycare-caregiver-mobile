@@ -11,7 +11,12 @@ import Button from "@/src/components/ui/button"
 import KeyboardScrollView from "@/src/components/ui/keyboard-scroll-view"
 import StepIndicator, { ONBOARDING_STEP } from "@/src/components/ui/step-indicator"
 import Select from "@/src/components/ui/select"
-import RoleLicenceBlock, { rolesNeedingDocuments, type LicenceDetails } from "@/src/components/setup/RoleLicenceBlock"
+import RoleLicenceBlock, {
+  missingLicenceMessage,
+  rolesMissingLicence,
+  rolesNeedingDocuments,
+  type LicenceDetails,
+} from "@/src/components/setup/RoleLicenceBlock"
 import HeaderBack from "@/src/components/back/HeaderBack"
 import { globalStyles, FORM_PADDING } from "@/src/constants/styles"
 import Navigation from "@/src/hooks/use-navigation"
@@ -21,7 +26,7 @@ import {
   type DocumentUploadResponse,
   type PickedFile,
 } from "@/src/services/caregiver.service"
-import { useCaregiverProfile, useFormOptions } from "@/src/hooks/queries"
+import { useCaregiverProfile, useFormOptions, useMyDocuments } from "@/src/hooks/queries"
 import { messageForError } from "@/src/api/errors"
 import { queryKeys } from "@/src/api/keys"
 import { kycEnabled } from "@/src/identity/config"
@@ -30,6 +35,7 @@ const CaregiverSetupStep2 = () => {
   const { navigation } = Navigation()
   const queryClient = useQueryClient()
   const { data: formOptions } = useFormOptions()
+  const myDocuments = useMyDocuments()
   const { data: profile } = useCaregiverProfile()
 
   const [formData, setFormData] = useState({
@@ -74,6 +80,7 @@ const CaregiverSetupStep2 = () => {
     },
     onSuccess: async (doc, { role }) => {
       setUploadedFiles((prev) => ({ ...prev, [role]: [...(prev[role] ?? []), doc] }))
+      if (errors[`licence_${role}`]) setErrors((prev) => ({ ...prev, [`licence_${role}`]: "" }))
       await queryClient.invalidateQueries({ queryKey: queryKeys.myDocuments })
       Alert.alert("Uploaded", "Your document was uploaded. An admin will review it.")
     },
@@ -108,6 +115,12 @@ const CaregiverSetupStep2 = () => {
     if (!formData.preferred_work_hours) newErrors.preferred_work_hours = "Preferred work hours are required"
     if (applyingAs.length === 0) newErrors.applying_as = "Select at least one role"
     if (formData.service_areas.length === 0) newErrors.service_areas = "At least one service area is required"
+    // CG-J (owner 2026-12-02): each chosen role that needs a licence has one before Save (the API accepted it without, and the
+    // under-review screen then said "Not uploaded yet" with no way to fix it)
+    const chosenRoles = rolesNeedingDocuments(applyingAs, formOptions?.roles ?? [])
+    for (const role of rolesMissingLicence(chosenRoles, uploadedFiles, myDocuments.data?.documents)) {
+      newErrors[`licence_${role.value}`] = missingLicenceMessage(role)
+    }
     setErrors(newErrors)
     if (Object.keys(newErrors).length === 0) save.mutate({ ...formData, applying_as: applyingAs as CaregiverProfileStep2["applying_as"] })
   }
@@ -180,6 +193,7 @@ const CaregiverSetupStep2 = () => {
                 uploadedNames={(uploadedFiles[role.value] ?? []).map((file) => file.document_name)}
                 uploading={uploadingRole === role.value}
                 onUpload={() => void handleFileUpload(role.value)}
+                error={errors[`licence_${role.value}`] || undefined}
               />
             ))}
 

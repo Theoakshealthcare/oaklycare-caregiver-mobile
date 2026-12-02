@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { screen } from "@testing-library/react-native";
 import React from "react";
 import { Alert } from "react-native";
 
@@ -38,49 +38,17 @@ describe("AI Note Taker (DP1-17)", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it("voice off: the title has no stray comma and there is no orb or Voice to text pill", async () => {
+  it("voice off (CG-Q): the page is 'Visit notes', with no mic, orb or Voice to text pill, and never asks for the microphone", async () => {
     await render();
-    expect(screen.getByText("AI Notetaker")).toBeTruthy();
+    expect(screen.getByText("Visit notes")).toBeTruthy();
+    expect(screen.queryByText("AI Notetaker")).toBeNull();
+    expect(screen.getByText("Write your notes for this visit.")).toBeTruthy();
+    expect(screen.queryByTestId("mic-button")).toBeNull();
     expect(screen.queryByTestId("ai-orb")).toBeNull();
     expect(screen.queryByText("Voice to text")).toBeNull();
-  });
-
-  it("does not ask for the microphone when the screen opens", async () => {
-    await render();
+    expect(screen.queryByText(/Record or write notes with AI analysis|Voice recordings are not transcribed/)).toBeNull();
     expect(mockPermission).not.toHaveBeenCalled();
-  });
-
-  it("asks when the mic is tapped, then shows a recording indicator with a timer", async () => {
-    jest.useFakeTimers();
-    await render();
-    await act(async () => {
-      fireEvent.press(screen.getByTestId("mic-button"));
-    });
-    expect(mockPermission).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(screen.getByTestId("recording-indicator")).toBeTruthy());
-    expect(screen.getByTestId("recording-timer")).toHaveTextContent("Recording 00:00");
-    await act(async () => {
-      await jest.advanceTimersByTimeAsync(3000);
-    });
-    expect(screen.getByTestId("recording-timer")).toHaveTextContent("Recording 00:03");
-    jest.useRealTimers();
-  });
-
-  it("a refused microphone says so and never starts recording", async () => {
-    mockPermission.mockResolvedValue({ granted: false });
-    await render();
-    await act(async () => {
-      fireEvent.press(screen.getByTestId("mic-button"));
-    });
     expect(mockRecord).not.toHaveBeenCalled();
-    expect(Alert.alert).toHaveBeenCalledWith("Microphone is off", expect.stringContaining("type your note"), expect.any(Array));
-    expect(screen.queryByTestId("recording-indicator")).toBeNull();
-  });
-
-  it("the subtitle no longer promises AI analysis of recordings", async () => {
-    await render();
-    expect(screen.queryByText(/Record or write notes with AI analysis/)).toBeNull();
-    expect(screen.getByText(/Voice recordings are not transcribed yet/)).toBeTruthy();
   });
 
   it("explains an empty Previous Notes list, and hides the text once there is a note", async () => {

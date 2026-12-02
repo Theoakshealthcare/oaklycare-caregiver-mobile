@@ -62,6 +62,10 @@ import type { ScreenParamLists } from "@/src/navigation/Navigations"
 export const NOTES_CLOSED = "Notes for this visit are closed."
 export const NOTES_GONE = "These notes are no longer available."
 
+/** The page with voice notes off (CG-Q, owner 2026-12-02): typed notes only, so it is not called "AI Notetaker". */
+export const VISIT_NOTES_TITLE = "Visit notes"
+export const VISIT_NOTES_SUBTITLE = "Write your notes for this visit."
+
 const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> = ({ route }) => {
   const { bookingId } = route.params
 
@@ -427,11 +431,11 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
 
           <View style={{ marginVertical: "5%" }}>
             <Text variant="page" weight="bold">
-              AI Notetaker
+              {voiceOn ? "AI Notetaker" : VISIT_NOTES_TITLE}
             </Text>
             {voiceOn ? null : (
               <Text variant="body" color={theme.colors.textLight}>
-                Write notes for this visit. Voice recordings are not transcribed yet.
+                {VISIT_NOTES_SUBTITLE}
               </Text>
             )}
             {voiceNotesMode() === "fake" ? (
@@ -627,31 +631,8 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
               </Text>
             ) : null}
 
-            {/* Recording Controls: the typed screen keeps its round mic; with voice notes on the Voice to text pill above replaces it */}
-            {voiceOn || closed ? null : (
-              <View style={[globalStyles.row, { justifyContent: "center" }]}>
-                <TouchableOpacity
-                  testID="mic-button"
-                  accessibilityRole="button"
-                  accessibilityLabel={isRecording ? "Stop recording" : "Start recording"}
-                  accessibilityState={{ disabled: false }}
-                  onPress={isRecording ? stopRecording : startRecording}
-                  style={{
-                    width: 80,
-                    height: 80,
-                    borderRadius: 40,
-                    backgroundColor: isRecording ? theme.colors.error : theme.colors.primary,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    marginRight: 20,
-                  }}
-                >
-                  <Feather name={isRecording ? "square" : "mic"} size={32} color={theme.colors.white} />
-                </TouchableOpacity>
-              </View>
-            )}
-
-            {voiceOn ? null : recordingIndicator}
+            {/* CG-Q (owner 2026-12-02): with voice notes off there is no mic at all (it recorded audio that was then thrown away, so
+                a carer could dictate for minutes and lose it); with voice notes on the Voice to text pill above is the recorder. */}
           </View>
           )}
 

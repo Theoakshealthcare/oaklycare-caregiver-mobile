@@ -13,9 +13,12 @@ import { monthName } from "@/src/wallet/walletModel";
 
 type Props = StackScreenProps<ScreenParamLists, "PayslipDownloaded">;
 
-/** "April Payslip Downloaded Successfully": the words of the Figma frame (its stray space before the full stop is not copied). */
-export const payslipTitle = (month: string) => `${monthName(month)} Payslip Downloaded Successfully`;
-export const PAYSLIP_BODY = "Your Payslip has been downloaded successfully.";
+/**
+ * "April Payslip Ready". Figma said "Downloaded Successfully", but the share sheet does not say whether the person saved the file,
+ * so the page only says it was made (CG-X, owner 2026-12-02) and how to get it again.
+ */
+export const payslipTitle = (month: string) => `${monthName(month)} Payslip Ready`;
+export const PAYSLIP_BODY = "Your payslip PDF opened in the share menu. If you closed it without saving, tap Download Payslip again.";
 
 /** The page that confirms a payslip was made, after the share sheet closes. Close returns to the Earning Payment list. */
 const PayslipDownloaded: React.FC<Props> = ({ route }) => {

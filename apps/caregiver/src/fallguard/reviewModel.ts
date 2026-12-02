@@ -52,6 +52,11 @@ export interface ClientResult {
   lowestAllowedTier: Tier | null;
   urgent: boolean;
   provisional: boolean;
+  /**
+   * The server's Part B score, for the clinician only (SP-07, owner 2026-12-02: the patient sees the level and sentence, never a
+   * number). Null when the result carries none (an under-60 result, an older server). Never worked out on the phone.
+   */
+  score: number | null;
   why: string[];
   reviews: ReviewRow[];
   reasons: ReasonChoice[];
@@ -114,6 +119,7 @@ export function parseClientResult(raw: unknown): ClientResult {
     lowestAllowedTier: tierOf(raw.lowest_allowed_tier),
     urgent: raw.urgent === true,
     provisional: raw.provisional === true,
+    score: typeof raw.score === "number" && Number.isFinite(raw.score) ? raw.score : null,
     why: Array.isArray(raw.why) ? raw.why.filter((l): l is string => typeof l === "string") : [],
     reviews: Array.isArray(raw.overrides) ? raw.overrides.flatMap((o) => parseReview(o) ?? []) : [],
     reasons,

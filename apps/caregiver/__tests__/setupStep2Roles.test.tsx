@@ -59,8 +59,18 @@ beforeEach(async () => {
   jest.spyOn(authService, "getMe").mockResolvedValue({ user_type: "caregiver", is_verified: true } as never);
   jest.spyOn(caregiverService, "getFormOptions").mockResolvedValue(options);
   jest.spyOn(caregiverService, "getProfile").mockResolvedValue(profile(null));
+  jest.spyOn(caregiverService, "getMyDocuments").mockResolvedValue({ documents: [], requirements: [] } as never);
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 });
+
+/** The server already holds a licence for these roles (uploaded in an earlier session), in `GET /caregiver/documents` shape. */
+const serverLicences = (...roles: string[]) =>
+  jest.spyOn(caregiverService, "getMyDocuments").mockResolvedValue({
+    documents: roles.map((role, i) => ({
+      id: `d${i}`, document_type: "license", document_name: `${role}.pdf`, service_type: role, verification_status: "pending", uploaded_at: "2026-12-02T09:00:00",
+    })),
+    requirements: [],
+  } as never);
 afterEach(async () => {
   jest.restoreAllMocks();
   mockNavigate.mockClear();
@@ -110,6 +120,7 @@ describe("setup step 2: I apply as", () => {
   });
 
   it("sends the chosen roles as applying_as, with the other step 2 fields", async () => {
+    serverLicences("nurse");
     const save = jest.spyOn(caregiverService, "updateProfileStep2").mockResolvedValue({} as never);
     await renderWithClient(<CaregiverSetupStep2 />);
     await fillTheRest();
@@ -140,6 +151,7 @@ describe("setup step 2: I apply as", () => {
 
   it("a saved value counts as chosen: the field does not block Save & Continue", async () => {
     jest.spyOn(caregiverService, "getProfile").mockResolvedValue(profile(["physiotherapist"]));
+    serverLicences("physiotherapist");
     const save = jest.spyOn(caregiverService, "updateProfileStep2").mockResolvedValue({} as never);
     await renderWithClient(<CaregiverSetupStep2 />);
     await screen.findByText("Physiotherapist");
@@ -180,6 +192,43 @@ describe("setup step 2: documents per role", () => {
       }),
     );
     expect(await screen.findByText("✓ l.pdf")).toBeTruthy();
+  });
+});
+
+describe("setup step 2: a required licence blocks Save (CG-J)", () => {
+  it("names each chosen role that has no licence yet, sends nothing, and an upload clears the message", async () => {
+    jest.spyOn(caregiverService, "getProfile").mockResolvedValue(profile(["physiotherapist", "caregiver"]));
+    const save = jest.spyOn(caregiverService, "updateProfileStep2").mockResolvedValue({} as never);
+    const picker = jest.requireMock("expo-document-picker").getDocumentAsync as jest.Mock;
+    picker.mockResolvedValue({ canceled: false, assets: [{ uri: "file:///c/l.pdf", name: "l.pdf", mimeType: "application/pdf" }] });
+    jest.spyOn(caregiverService, "uploadDocument").mockResolvedValue({ id: "d1", document_name: "l.pdf" } as never);
+    await renderWithClient(<CaregiverSetupStep2 />);
+    await screen.findByTestId("licence-physiotherapist");
+    await fillTheRest();
+    await fireEvent.press(screen.getByText("Save & Continue"));
+    expect(await screen.findByText("Upload your Physiotherapy practising licence to apply as Physiotherapist.")).toBeTruthy();
+    expect(screen.queryByTestId("licence-error-caregiver")).toBeNull(); // a carer's certificate is optional
+    expect(save).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId("upload-physiotherapist"));
+    await waitFor(() => expect(screen.queryByTestId("licence-error-physiotherapist")).toBeNull());
+    await fireEvent.press(screen.getByText("Save & Continue"));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  });
+
+  it("a refused licence from an earlier session does not count", async () => {
+    jest.spyOn(caregiverService, "getProfile").mockResolvedValue(profile(["nurse"]));
+    jest.spyOn(caregiverService, "getMyDocuments").mockResolvedValue({
+      documents: [{ id: "d1", document_type: "license", document_name: "old.pdf", service_type: "nurse", verification_status: "rejected", uploaded_at: "2026-12-01T09:00:00" }],
+      requirements: [],
+    } as never);
+    const save = jest.spyOn(caregiverService, "updateProfileStep2").mockResolvedValue({} as never);
+    await renderWithClient(<CaregiverSetupStep2 />);
+    await screen.findByTestId("licence-nurse");
+    await fillTheRest();
+    await fireEvent.press(screen.getByText("Save & Continue"));
+    expect(await screen.findByText("Upload your Nursing practising licence to apply as Nurse.")).toBeTruthy();
+    expect(save).not.toHaveBeenCalled();
   });
 });
 
