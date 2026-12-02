@@ -61,13 +61,19 @@
 
 | Check | Result |
 |---|---|
-| Patient Jest | `packageRenewCancel`, `careTeamScreen`, `myPackages`, `notifications`, `push`, `packageOrdersDomain`: 71 passed. |
+| Patient Jest | `packageRenewCancel` (18), `careTeamScreen`, `myPackages`, `notifications`, `push`, `packageOrdersDomain`; after the `Input` change also `fallguard`, `bookingFlows`, `trackingChat`: all pass. |
 | Admin Vitest | the touched refund, package and booking-actions files: 110 passed. |
 | Typecheck, lint | `pnpm typecheck` (all apps) clean; eslint clean on every touched patient file; `pnpm --filter admin lint` clean. |
-| Simulator / browser | See the PR. |
+| Simulator (iPhone 17 Pro, iOS 26.2) | Against a local API (backend `develop` `682c6d3`, scratch DB seeded by the backend's own `capture_care_package_renewal` and `_cancel` scripts, fake Paystack). **Simulated:** one order's dates were moved into its renewal window with a DB update (as the backend capture does). Walked: the renewal notices open the package (`01`); an expired renewal points back to its package (`03`); Renew again makes a new renewal live and the card shows the next term, total, last day to pay, price line and "nothing is charged" (`04`, `05`); Renewed (`06`); the cancel preview of a not-yet-started package (`08`), reason typed (`09`), confirm dialog (`10`), cancelled with "We are reviewing your refund" (`12`); after the admin approval, "Your refund is on its way" with the approved amount (`13`). |
+| Admin console (Playwright, 1440 px and 820 px) | Signed in as Finance and Super Admin (placeholder admins; MFA codes served to the browser by a local helper, never printed). The patient's refund is in the existing queue as "Package PKG-…" (`20`); the detail shows the Order section and the existing Finance limit (₦170,000 needs a Super Admin) (`21`); the Super Admin's approve dialog has no take-back (`22`); approved to the original payment method (`23`); the order page's Cancellation section (`24`); no horizontal overflow at 820 px (`25`). |
+| Found on the simulator, fixed | An expired renewal said "start a new one" (`02`): it now offers "Go to your current package". Before the term starts the preview said "Care ends <today>" and "The month that has started is not refunded" (`07`), the dialog and the Cancellation section said "care continues until <today>" (`11`): all now say care had not started. A multiline field only focused on a tap on its first line: the shared `Input` now fills its box (cancel reason, booking notes, FallGuard text answers). Tests added for each. |
+| Not seen | The 375 pt phone (iPhone 13 mini access not granted in time); "Renew and pay" opening Paystack (the fake hands out a real `checkout.paystack.com` link, not opened); the paid-renewal block (`renewal_paid`) and "can't be renewed as it is" on a device (Jest only); the refund reaching `succeeded` (needs the send job and Paystack's webhook); Android. |
 
 ## Follow-ups
 
+- The 375 pt phone check (iPhone 13 mini).
+- The keyboard covers most of a multiline field near the bottom of a screen (the typed line stays visible); the shared scroll view does not scroll the field up. App-wide, not this change.
+- The backend sends `effective_on` = today for a cancel before the term starts; the admin Order section shows it as "Care ends" next to "Months used 0". Consider showing it only when a month was used.
 - Renew with another tier or term (the checkout with `renews_order_id`).
 - Admin cancel for a patient (`POST /admin/packages/orders/{id}/cancel`) and the manual refund request for a payment after expiry.
 - The resolve dialog and the shared refund-rules box still say "booking".

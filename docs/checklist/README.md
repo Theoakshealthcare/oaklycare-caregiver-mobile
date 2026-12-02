@@ -8,7 +8,8 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [x] Patient: cancel screen with the server's preview and the suggested refund's working, confirm dialog, blocked and refused states (`renewal_paid` opens the renewal), Cancellation section with the refund status; package notices and pushes open the package
 - [x] Admin: package refunds in the existing refund list and detail (Order section, approve unchanged, no take-back); read-only Cancellation on the package order page
 - [x] api-client regenerated from backend `develop`; Jest and Vitest on the backend's live captures
-- [ ] Simulator walk (iPhone 17 Pro and 375 pt) and the admin pages in a browser, screenshots in `docs/captures/package-renew-cancel/`
+- [x] Simulator walk on the iPhone 17 Pro (notices, renew again, time to renew, renewed, cancel before start, refund on its way) and the admin refund queue, detail, approve and order page in a browser at 1440 and 820 px; screenshots `docs/captures/package-renew-cancel/`; four fixes from the walk
+- [ ] 375 pt phone check (iPhone 13 mini)
 - [ ] Renew with another tier or term; admin cancel for a patient; manual refund request after expiry
 
 ## Admin console: verification pass (2026-12-02, branch `fix/admin-verification-pass-1`, [SOP](../sop/2026-12-02-verification-pass-admin.md))
