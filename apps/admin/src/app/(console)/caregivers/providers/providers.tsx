@@ -107,15 +107,18 @@ function RoleRuleRow({ role, editable, onSaved }: { role: ProviderRole; editable
   const [label, setLabel] = React.useState(role.licence_label);
   const [busy, setBusy] = React.useState(false);
   const [message, setMessage] = React.useState<string | null>(null);
+  const [saved, setSaved] = React.useState(false);
   const dirty = required !== role.licence_required || label.trim() !== role.licence_label;
   const id = React.useId();
 
   async function save() {
     setBusy(true);
     setMessage(null);
+    setSaved(false);
     try {
       await updateProviderRole(role.service_type, { licence_required: required, licence_label: label.trim() });
       await onSaved();
+      setSaved(true);
     } catch (error) {
       setMessage(errorMessage(error instanceof Error ? { detail: error.message } : error, "We couldn't save this rule."));
     } finally {
@@ -127,17 +130,22 @@ function RoleRuleRow({ role, editable, onSaved }: { role: ProviderRole; editable
     <div data-testid={`rule-${role.service_type}`} className="flex flex-wrap items-center gap-3 rounded-md border p-3">
       <span className="w-48 text-sm font-medium">{roleLabel(role.service_type)}</span>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={required} disabled={!editable} onChange={(e) => setRequired(e.target.checked)} />
+        <input type="checkbox" checked={required} disabled={!editable} onChange={(e) => { setRequired(e.target.checked); setSaved(false); }} />
         Licence required
       </label>
       <label htmlFor={id} className="sr-only">
         Licence document name for {roleLabel(role.service_type)}
       </label>
-      <Input id={id} className="w-80" value={label} maxLength={80} disabled={!editable} onChange={(e) => setLabel(e.target.value)} />
+      <Input id={id} className="w-80" value={label} maxLength={80} disabled={!editable} onChange={(e) => { setLabel(e.target.value); setSaved(false); }} />
       {editable ? (
         <Button size="sm" disabled={!dirty || busy || label.trim() === ""} onClick={() => void save()}>
           Save
         </Button>
+      ) : null}
+      {saved ? (
+        <span role="status" className="text-sm text-muted-foreground">
+          Saved.
+        </span>
       ) : null}
       {message ? (
         <span role="alert" className="text-sm text-destructive">

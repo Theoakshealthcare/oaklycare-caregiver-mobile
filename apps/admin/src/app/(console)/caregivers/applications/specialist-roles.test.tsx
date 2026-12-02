@@ -164,5 +164,6 @@ describe("providers page", () => {
         licence_label: "Care certificate",
       }),
     );
+    expect(await within(rule).findByRole("status")).toHaveTextContent("Saved.");
   });
 });
