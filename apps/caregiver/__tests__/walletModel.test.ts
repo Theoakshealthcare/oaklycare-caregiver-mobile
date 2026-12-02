@@ -136,6 +136,11 @@ describe("earning transactions in plain English", () => {
   it("held", () => {
     expect(transactionView({ ...e, status: "held" })).toMatchObject({ statusLabel: "Under review", tone: "pending" });
   });
+  it("does not repeat a reference the title already shows (sim pass CG-W)", () => {
+    // Seen on the simulator: "Visit VTGNARSC" over a second line "VTGNARSC".
+    expect(transactionView({ ...e, status: "successful", reference: "71DC62E0" }).subtitle).toBe("");
+    expect(transactionView({ ...e, status: "successful", reference: "PAY-123" }).subtitle).toBe("PAY-123");
+  });
   it("successful earning is available", () => {
     expect(transactionView({ ...e, status: "successful" })).toMatchObject({ statusLabel: "Available", tone: "success", amount: "+₦55,000.00" });
   });

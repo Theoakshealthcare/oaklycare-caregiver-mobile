@@ -82,21 +82,20 @@ export function transactionView(tx: CaregiverTransaction): TransactionView {
   const status = table[tx.status] ?? { label: tx.status, tone: "pending" as Tone };
   const earningTitle = tx.type === "late_cancel_compensation" ? "Late cancellation compensation" : "Visit earning";
   const waiting = tx.status === "pending_clearance" && tx.available_at ? availableFromText(tx.available_at) : "";
+  // Historic withdrawals are only requested: Oakly now sends payouts weekly.
+  const title = isWithdrawal ? (tx.status === "pending" ? "Withdrawal requested" : "Withdrawal") : (tx.narration ?? earningTitle);
+  // The narration is usually "Visit <booking code>" and the reference is that same code: do not print it twice.
+  const reference = tx.reference && !title.includes(tx.reference) ? tx.reference : "";
   return {
     id: tx.id,
-    // Historic withdrawals are only requested: Oakly now sends payouts weekly.
-    title: isWithdrawal
-      ? tx.status === "pending"
-        ? "Withdrawal requested"
-        : "Withdrawal"
-      : (tx.narration ?? earningTitle),
+    title,
     subtitle: isWithdrawal
       ? [tx.bank_name, tx.account_number].filter(Boolean).join(" ")
       : waiting
         ? `Available from ${waiting}`
         : tx.status === "held"
           ? "Oakly is reviewing this visit before it is paid"
-          : (tx.reference ?? ""),
+          : reference,
     amount: `${isWithdrawal ? "-" : "+"}${formatKobo(tx.amount)}`,
     statusLabel: status.label,
     tone: status.tone,
