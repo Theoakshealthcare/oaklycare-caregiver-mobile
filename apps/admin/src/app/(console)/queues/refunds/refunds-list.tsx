@@ -20,6 +20,9 @@ import {
   STATUS_FILTERS,
   type StatusFilter,
   fetchRefunds,
+  isPackageRefund,
+  refundSubject,
+  refundSubjectHref,
   shownAmount,
 } from "@/lib/refunds";
 
@@ -92,7 +95,7 @@ export function RefundsList() {
               <caption className="sr-only">Refunds</caption>
               <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">Booking</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Booking or package</th>
                   <th scope="col" className="px-3 py-2 font-medium">Status</th>
                   <th scope="col" className="px-3 py-2 font-medium">Amount</th>
                   <th scope="col" className="px-3 py-2 font-medium">Reason</th>
@@ -102,10 +105,10 @@ export function RefundsList() {
               </thead>
               <tbody>
                 {list.data.items.map((r) => (
-                  <tr key={r.id} aria-label={`Refund for booking ${r.booking_code ?? r.id}`} className="border-b last:border-0 align-top">
+                  <tr key={r.id} aria-label={`Refund for ${refundSubject(r)}`} className="border-b last:border-0 align-top">
                     <td className="px-3 py-2 font-medium">
-                      <Link href={`/bookings/${r.booking_id}`} className="underline-offset-4 hover:underline">
-                        {r.booking_code ?? "—"}
+                      <Link href={refundSubjectHref(r)} className="underline-offset-4 hover:underline">
+                        {isPackageRefund(r) ? `Package ${r.order_code ?? "—"}` : (r.booking_code ?? "—")}
                       </Link>
                     </td>
                     <td className="px-3 py-2">
@@ -128,7 +131,7 @@ export function RefundsList() {
                     <td className="px-3 py-2 whitespace-nowrap">{formatWat(r.created_at)}</td>
                     <td className="px-3 py-2 text-right">
                       <Link href={`/queues/refunds/${r.id}`} className="underline-offset-4 hover:underline">
-                        View<span className="sr-only"> refund for booking {r.booking_code ?? r.id}</span>
+                        View<span className="sr-only"> refund for {refundSubject(r)}</span>
                       </Link>
                     </td>
                   </tr>

@@ -105,6 +105,22 @@ export function invalidateRefunds(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ queryKey: REFUNDS_KEY });
 }
 
+/**
+ * A care package order's refund (backend #116, cancel guide 3.2): `booking_id` and `booking_code` are null and
+ * `order_id` / `order_code` are set; in the detail `booking` is null and `order` takes its place.
+ */
+export const isPackageRefund = (r: Pick<Refund, "booking_id" | "order_id">) => r.booking_id === null && !!r.order_id;
+
+/** What a refund is for, in words: "booking 780212EB" or "package PKG-NENTBD7G". */
+export function refundSubject(r: Pick<Refund, "booking_id" | "booking_code" | "order_id" | "order_code">) {
+  return isPackageRefund(r) ? `package ${r.order_code ?? "—"}` : `booking ${r.booking_code ?? "—"}`;
+}
+
+/** The page a refund's subject lives on: the booking, or the package order. */
+export function refundSubjectHref(r: Pick<Refund, "booking_id" | "order_id">) {
+  return isPackageRefund(r) ? `/packages/orders/${r.order_id}` : `/bookings/${r.booking_id}`;
+}
+
 /** The amount shown for a refund: what was approved, else the suggestion (or nothing: a person must enter it). */
 export const shownAmount = (r: Pick<Refund, "amount_naira" | "suggested_amount_naira">) =>
   r.amount_naira ?? r.suggested_amount_naira;

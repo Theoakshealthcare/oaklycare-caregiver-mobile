@@ -69,7 +69,8 @@ describe("Your care team, on the My package detail", () => {
     const { view } = await open(order("ps-016-get-order-unfilled"));
     expect(screen.getAllByText("Arranging your carer")).toHaveLength(2);
     expect(screen.getAllByText(/A member of our team is sorting it out for you/)).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: /refund|cancel/i })).toBeNull();
+    // The care team offers no refund or cancel of its own; the package-wide "Cancel package" (backend #116) is a separate action.
+    expect(screen.queryByRole("button", { name: /refund|cancel(?! package$)/i })).toBeNull();
     view.unmount();
   });
 

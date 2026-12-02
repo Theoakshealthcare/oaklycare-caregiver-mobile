@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { jsonResponse, stubFetch, withAuth } from "@/test/helpers";
-import { BOOKING_ID, makeDetail, makeRefund } from "@/test/refund-fixtures";
+import { BOOKING_ID, PACKAGE_REFUND, makeDetail, makeRefund } from "@/test/refund-fixtures";
 
 import { RefundsList } from "./refunds-list";
 
@@ -77,6 +77,22 @@ describe("RefundsList", () => {
     const flagged = await rowOf(/E819BAF2/);
     expect(flagged).toHaveTextContent("Raised by staff");
     expect(within(flagged).getByText("Flagged for review")).toBeInTheDocument();
+  });
+
+  it("shows a care package refund (capture 016) by its order code, linked to the package order, not a booking", async () => {
+    stubFetch({ [LIST]: list([PENDING, PACKAGE_REFUND]) });
+    render(withAuth(FINANCE, <RefundsList />));
+    const row = await rowOf(/package PKG-NENTBD7G/);
+    const link = within(row).getByRole("link", { name: "Package PKG-NENTBD7G" });
+    expect(link).toHaveAttribute("href", `/packages/orders/${PACKAGE_REFUND.order_id}`);
+    expect(row).toHaveTextContent("₦215,000");
+    expect(row).toHaveTextContent("suggested");
+    expect(row).toHaveTextContent("Cancelled by booker");
+    expect(within(row).getByRole("link", { name: /View/ })).toHaveAttribute("href", `/queues/refunds/${PACKAGE_REFUND.id}`);
+    expect(within(row).queryByRole("link", { name: /bookings/ })).not.toBeInTheDocument();
+    expect(row.innerHTML).not.toContain("/bookings/");
+    // The booking row next to it is unchanged.
+    expect(within(await rowOf(/booking 780212EB/)).getByRole("link", { name: "780212EB" })).toHaveAttribute("href", `/bookings/${BOOKING_ID}`);
   });
 
   it("says a refund with no suggested amount needs a person to enter one", async () => {

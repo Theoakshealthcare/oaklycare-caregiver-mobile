@@ -2,7 +2,9 @@ import type { StackScreenProps } from "@react-navigation/stack";
 import type React from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import CancellationSection from "@/src/components/packages/CancellationSection";
 import CareTeamSection from "@/src/components/packages/CareTeamSection";
+import RenewalCard from "@/src/components/packages/RenewalCard";
 import Button from "@/src/components/ui/button";
 import { Card, Chip, DetailRow } from "@/src/components/ui/card";
 import QueryError from "@/src/components/ui/query-error";
@@ -10,6 +12,7 @@ import Screen from "@/src/components/ui/screen";
 import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
 import { formatDateTime } from "@/src/domain/format";
+import { priceChangeSentence } from "@/src/domain/packageLifecycle";
 import { formatDay, kindSentence, KIND_LABEL, KIND_TONE, labelsFor, orderKind, orderTermText, orderTotalText, payWithinText, providersText, visitLines } from "@/src/domain/packageOrders";
 import { utcIso } from "@/src/domain/dates";
 import { formatKobo } from "@/src/domain/packages";
@@ -89,6 +92,18 @@ const PackageOrder: React.FC<Props> = ({ route }) => {
         {kind === "expired" || kind === "cancelled" ? <Button title="Start a new package" onPress={startNew} /> : null}
       </Card>
 
+      <RenewalCard order={o} />
+
+      {o.cancellation ? <CancellationSection cancellation={o.cancellation} /> : null}
+
+      {o.renewal_of ? (
+        <Section title="Renewal">
+          <DetailRow label="Continues" value={o.renewal_of.order_code} />
+          <DetailRow label="Starts" value={`${formatDay(o.starts_on)}, the day after your current package ends`} />
+          <Text variant="small">{priceChangeSentence(o.renewal_of)}</Text>
+        </Section>
+      ) : null}
+
       <Section title="What you bought">
         <DetailRow label="Package" value={o.plan.display_name} />
         <DetailRow label="Includes" value={providersText(o.plan)} />
@@ -115,6 +130,10 @@ const PackageOrder: React.FC<Props> = ({ route }) => {
       </Section>
 
       <CareTeamSection order={o} />
+
+      {(kind === "paid" || kind === "payable") && !o.cancellation ? (
+        <Button title="Cancel package" variant="danger" onPress={() => navigation.navigate("PackageCancel", { id: o.id })} />
+      ) : null}
 
       <Section title="Care details">
         <DetailRow label="Tasks" value={tasks.join(", ")} />

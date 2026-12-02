@@ -98,6 +98,8 @@ export function OrderView({ id }: { id: string }) {
         </p>
       ) : null}
 
+      {o.cancellation ? <CancellationCard cancellation={o.cancellation} /> : null}
+
       <StaffingCard o={o} onDone={setNotice} />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -192,6 +194,46 @@ function StaffingCard({ o, onDone }: { o: OrderDetail; onDone: (n: string) => vo
         />
       ) : null}
     </Section>
+  );
+}
+
+type Cancellation = NonNullable<OrderDetail["cancellation"]>;
+
+/**
+ * Read only (cancel guide 2.3 / 3.1): when the order was cancelled and what its refund request is doing. The refund is
+ * approved or rejected in the refunds queue like any other; this shape carries no refund id to link to.
+ */
+function CancellationCard({ cancellation: c }: { cancellation: Cancellation }) {
+  const refund = c.refund;
+  return (
+    <section aria-label="Cancellation" className="grid content-start gap-2 rounded-lg border p-4">
+      <h2 className="text-base font-semibold">Cancellation</h2>
+      <dl className="grid gap-1.5">
+        <Row label="Cancelled">{formatWat(c.cancelled_at)}</Row>
+        <Row label="Cancelled by">{humanize(c.cancelled_by)}</Row>
+        <Row label="Reason">{c.reason ?? "—"}</Row>
+        <Row label="Care ends">{formatWatDate(c.effective_on)}</Row>
+        <Row label="Months used">{c.months_used === null ? "—" : c.months_used}</Row>
+      </dl>
+      <h3 className="text-sm font-medium">Refund</h3>
+      {refund ? (
+        <dl className="grid gap-1.5">
+          <Row label="Status">
+            <StatusBadge value={refund.status} />
+          </Row>
+          <Row label="Suggested">{refund.suggested_kobo === null ? "—" : formatNaira(refund.suggested_kobo)}</Row>
+          <Row label="Approved">{refund.approved_kobo === null ? "Not approved yet" : formatNaira(refund.approved_kobo)}</Row>
+          <Row label="Refunded so far">{formatNaira(refund.refunded_kobo)}</Row>
+          <Row label="Requested">{formatWat(refund.requested_at)}</Row>
+          <Row label="Processed">{formatWat(refund.processed_at)}</Row>
+        </dl>
+      ) : (
+        <p className="text-sm text-muted-foreground">Nothing was refundable, so no refund was requested.</p>
+      )}
+      {refund ? (
+        <p className="text-xs text-muted-foreground">It is approved or rejected in the refunds queue, like any refund.</p>
+      ) : null}
+    </section>
   );
 }
 
