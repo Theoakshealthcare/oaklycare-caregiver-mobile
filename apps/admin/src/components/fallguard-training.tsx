@@ -6,8 +6,20 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { errorMessage } from "@/lib/api";
-import type { FallguardTraining as Training } from "@/lib/caregivers";
+import { type FallguardTraining as Training, roleLabel } from "@/lib/caregivers";
 import { formatWat } from "@/lib/format";
+
+/**
+ * Why this caregiver cannot review yet, in words for the admin. The API's `blocked_message` is written to the caregiver ("Your
+ * Oakly account is not approved yet."), so the console says it in the third person and falls back to it only for a reason it
+ * does not know.
+ */
+const BLOCKED_FOR_ADMIN: Record<string, string> = {
+  not_approved: "This caregiver's account is not approved yet.",
+  not_a_clinician: "Only approved nurses, physiotherapists and doctors can review a FallGuard result.",
+  licence_not_verified: "Their professional licence has to be verified first.",
+  not_trained: "They need FallGuard training from Oakly first.",
+};
 
 /**
  * The FallGuard training switch. A trained, approved nurse, physiotherapist or doctor with a verified licence may review the
@@ -49,11 +61,12 @@ export function FallguardTrainingControl({
       </p>
       {training.can_review_results ? (
         <p data-testid="fallguard-can-review" className="text-muted-foreground">
-          Can review clients&apos; FallGuard risk levels (as {training.clinical_roles.join(", ")}).
+          Can review clients&apos; FallGuard risk levels (as {training.clinical_roles.map(roleLabel).join(", ")}).
         </p>
       ) : (
         <p data-testid="fallguard-blocked" className="text-muted-foreground">
-          Cannot review FallGuard results yet. {training.blocked_message ?? ""}
+          Cannot review FallGuard results yet.{" "}
+          {(training.blocked_by && BLOCKED_FOR_ADMIN[training.blocked_by]) ?? training.blocked_message ?? ""}
         </p>
       )}
       {editable ? (
