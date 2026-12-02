@@ -204,7 +204,7 @@ function ApproveDialog({
   const value = parseNaira(amount);
   const withinMax = value !== null && value <= max + 1e-9;
   const preview = refund.take_back_preview_naira ?? 0;
-  const canTakeBack = refund.booking.completed && preview > 0;
+  const canTakeBack = refund.booking?.completed === true && preview > 0;
   const valid = withinMax && (!takeBack || takeBackReason.trim().length > 0);
   return (
     <ConfirmActionDialog

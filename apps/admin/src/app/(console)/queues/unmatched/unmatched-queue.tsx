@@ -6,6 +6,7 @@ import * as React from "react";
 
 import { PatientCell } from "@/components/booking-cells";
 import { Pager } from "@/components/pager";
+import { PendingOfferNote } from "@/components/pending-offer";
 import { StatusBadge, statusLabel } from "@/components/status-badge";
 import { Select } from "@/components/ui/input";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
@@ -94,6 +95,7 @@ export function UnmatchedQueue() {
                     <td className="px-3 py-2">
                       <StatusBadge value={b.queue_reason} />
                       <p className="mt-1 max-w-xs text-xs text-muted-foreground">{EXPLANATIONS[b.queue_reason]}</p>
+                      {b.pending_offer ? <PendingOfferNote offer={b.pending_offer} /> : null}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">{formatMinutes(b.waiting_minutes)}</td>
                     <td className="px-3 py-2 whitespace-nowrap">{formatWat(b.scheduled_date)}</td>

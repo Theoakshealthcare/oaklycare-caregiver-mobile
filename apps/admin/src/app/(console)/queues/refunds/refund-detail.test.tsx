@@ -253,7 +253,7 @@ describe("RefundView", () => {
       const done = makeDetail({ status: "approved", amount_naira: 55000.0, destination: "original_method", available_actions: [] });
       const calls = stubFetch({ [GET]: serve(makeDetail({ needs_super_admin: false, max_approvable_naira: 55000.0 })), [post("approve")]: serve(done) });
       render(withAuth(SUPER, <RefundView id={REFUND_ID} />));
-      expect(makeDetail().booking.channel).toBe("app");
+      expect(makeDetail().booking!.channel).toBe("app");
       await user.click(await screen.findByRole("button", { name: /^Approve/ }));
       const dialog = await screen.findByRole("dialog");
       expect(within(dialog).queryByLabelText(/Oakly wallet/)).not.toBeInTheDocument();
@@ -398,7 +398,7 @@ describe("RefundView", () => {
 
     it("switches an app booker's failed refund to the wallet (Super Admin) with no body", async () => {
       const user = userEvent.setup();
-      const failedApp = { ...FAILED, available_actions: ["retry", "switch_to_wallet", "close"] as RefundDetail["available_actions"], booking: { ...FAILED.booking, channel: "app" } };
+      const failedApp = { ...FAILED, available_actions: ["retry", "switch_to_wallet", "close"] as RefundDetail["available_actions"], booking: { ...FAILED.booking!, channel: "app" } };
       const calls = stubFetch({
         [GET]: serve(failedApp),
         [post("switch-to-wallet")]: serve({ ...failedApp, status: "succeeded", destination: "wallet", available_actions: [] }),

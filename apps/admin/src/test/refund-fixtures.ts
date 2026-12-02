@@ -83,7 +83,7 @@ export const FAILED = makeDetail({
   failure_reason: "Paystack reported the refund as failed",
   attempts: [ATTEMPT],
   available_actions: ["retry", "close"],
-  booking: { ...makeDetail().booking, channel: "whatsapp", refunded_naira: 55000.0, refundable_naira: 0.0 },
+  booking: { ...makeDetail().booking!, channel: "whatsapp", refunded_naira: 55000.0, refundable_naira: 0.0 },
 });
 
 /** Capture 365: a completed visit with the take-back preview. */
@@ -92,7 +92,7 @@ export const COMPLETED = makeDetail({
   max_approvable_naira: 50000.0,
   needs_super_admin: false,
   take_back_preview_naira: 14545.45,
-  booking: { ...makeDetail().booking, code: "A18FA979", status: "completed", caregiver_assigned: true, caregiver_arrived: true, completed: true },
+  booking: { ...makeDetail().booking!, code: "A18FA979", status: "completed", caregiver_assigned: true, caregiver_arrived: true, completed: true },
 });
 
 /** Capture 352 / 358: waiting for the family's bank details; holder fields are null for roles without access. */

@@ -162,31 +162,24 @@ export function RefundView({ id }: { id: string }) {
           </dl>
         </Section>
 
-        <Section title="Booking">
-          <dl className="grid gap-2">
-            <Row label="Booking">
-              <Link href={`/bookings/${r.booking_id}`} className="underline underline-offset-4">
-                {r.booking.code ?? r.booking_id}
-              </Link>{" "}
-              <StatusBadge value={r.booking.status} />
-            </Row>
-            <Row label="Channel">{humanize(r.booking.channel)}</Row>
-            <Row label="Paid">{formatNairaValue(r.booking.total_naira)}</Row>
-            <Row label="Committed to refunds">{formatNairaValue(r.booking.refunded_naira)}</Row>
-            <Row label="Still refundable">{formatNairaValue(r.booking.refundable_naira)}</Row>
-            <Row label="Paystack fee">
-              {r.booking.paystack_fee_naira === null ? "Not recorded" : formatNairaValue(r.booking.paystack_fee_naira)}
-              <span className="block text-xs text-muted-foreground">Oakly absorbs it: the family gets the whole refund.</span>
-            </Row>
-            {r.booking.cancel_fee_tier ? (
-              <Row label="Cancellation fee">
-                {humanize(r.booking.cancel_fee_tier)}
-                {r.booking.cancel_fee_naira !== null ? `, ${formatNairaValue(r.booking.cancel_fee_naira)}` : ""}
+        {r.booking ? (
+          <BookingSection refund={r} booking={r.booking} />
+        ) : (
+          // A care package order's refund (backend slice 8) has no booking: the order is what was paid for
+          <Section title="Care package order">
+            <dl className="grid gap-2">
+              <Row label="Order">
+                {r.order_id ? (
+                  <Link href={`/packages/orders/${r.order_id}`} className="underline underline-offset-4">
+                    {r.order_code ?? r.order_id}
+                  </Link>
+                ) : (
+                  "Not linked"
+                )}
               </Row>
-            ) : null}
-            <Row label="Visit">{r.booking.completed ? "Completed" : r.booking.caregiver_arrived ? "Caregiver arrived" : r.booking.caregiver_assigned ? "Caregiver assigned" : "No caregiver"}</Row>
-          </dl>
-        </Section>
+            </dl>
+          </Section>
+        )}
       </div>
 
       <TakeBack refund={r} />
@@ -197,10 +190,41 @@ export function RefundView({ id }: { id: string }) {
   );
 }
 
+/** The booking a refund is for: what was paid, what is committed, the cancellation fee and how far the visit got. */
+function BookingSection({ refund: r, booking: b }: { refund: RefundDetail; booking: NonNullable<RefundDetail["booking"]> }) {
+  return (
+    <Section title="Booking">
+      <dl className="grid gap-2">
+        <Row label="Booking">
+          <Link href={`/bookings/${r.booking_id}`} className="underline underline-offset-4">
+            {b.code ?? r.booking_id}
+          </Link>{" "}
+          <StatusBadge value={b.status} />
+        </Row>
+        <Row label="Channel">{humanize(b.channel)}</Row>
+        <Row label="Paid">{formatNairaValue(b.total_naira)}</Row>
+        <Row label="Committed to refunds">{formatNairaValue(b.refunded_naira)}</Row>
+        <Row label="Still refundable">{formatNairaValue(b.refundable_naira)}</Row>
+        <Row label="Paystack fee">
+          {b.paystack_fee_naira === null ? "Not recorded" : formatNairaValue(b.paystack_fee_naira)}
+          <span className="block text-xs text-muted-foreground">Oakly absorbs it: the family gets the whole refund.</span>
+        </Row>
+        {b.cancel_fee_tier ? (
+          <Row label="Cancellation fee">
+            {humanize(b.cancel_fee_tier)}
+            {b.cancel_fee_naira !== null ? `, ${formatNairaValue(b.cancel_fee_naira)}` : ""}
+          </Row>
+        ) : null}
+        <Row label="Visit">{b.completed ? "Completed" : b.caregiver_arrived ? "Caregiver arrived" : b.caregiver_assigned ? "Caregiver assigned" : "No caregiver"}</Row>
+      </dl>
+    </Section>
+  );
+}
+
 /** The take-back preview for a refund of a completed visit, and what was agreed and collected afterwards. */
 function TakeBack({ refund: r }: { refund: RefundDetail }) {
   const preview = r.take_back_preview_naira;
-  if (!r.booking.completed && !r.take_back_from_caregiver) return null;
+  if (!r.booking?.completed && !r.take_back_from_caregiver) return null;
   return (
     <Section title="Caregiver take-back">
       <dl className="grid gap-2">
