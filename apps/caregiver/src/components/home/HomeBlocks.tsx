@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 
 import Button from "@/src/components/ui/button";
@@ -13,6 +13,10 @@ import { formatDuration, formatVisitTime } from "@/src/utils/dates";
 import { serviceName } from "@/src/utils/labels";
 import { PackageBadges } from "@/src/components/booking/BookingBlocks";
 import { seriesOfferLine } from "@/src/visit/seriesModel";
+
+/** The availability switch when on (see the Switch below): iOS gets its own look, a white knob on a green track. */
+export const AVAILABLE_TRACK = Platform.OS === "ios" ? theme.colors.toast : theme.colors.switchTrack;
+export const AVAILABLE_THUMB = Platform.OS === "ios" ? theme.colors.white : theme.colors.toast;
 
 /** The building blocks of Home, drawn as in the Figma export (screens 8.19.19 and 8.19.29). */
 
@@ -116,9 +120,10 @@ export const WeeklyAvailability: React.FC<{
         value={view.isAvailable}
         disabled={!view.approved || pending}
         onValueChange={onToggle}
-        // Figma: a light grey track with a green knob (grey when off).
-        thumbColor={view.isAvailable ? theme.colors.toast : theme.colors.textLight}
-        trackColor={{ true: theme.colors.switchTrack, false: theme.colors.switchTrack }}
+        // Figma: a light grey track with a green knob (grey when off). On the iOS 26 simulator the on-state knob showed white on
+        // the grey track, which reads as "off" (sim pass CG-U): on iOS "on" is a white knob on a green track instead.
+        thumbColor={view.isAvailable ? AVAILABLE_THUMB : theme.colors.textLight}
+        trackColor={{ true: AVAILABLE_TRACK, false: theme.colors.switchTrack }}
         ios_backgroundColor={theme.colors.switchTrack}
       />
     </View>
