@@ -3,6 +3,7 @@ import { theme } from "@/src/constants/theme";
 import { View, Text, TouchableOpacity, Modal, FlatList, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import FieldLabel from './field-label';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface SelectOption {
   label: string;
@@ -47,6 +48,7 @@ export const Select: React.FC<SelectProps> = ({
   testID,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const insets = useSafeAreaInsets();
 
   const selectedOption = options.find(option => option.value === value);
   const isSelected = (option: SelectOption) => (multiple ? values.includes(option.value) : option.value === value);
@@ -109,7 +111,8 @@ export const Select: React.FC<SelectProps> = ({
         onRequestClose={() => setIsOpen(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          {/* The sheet sits on the bottom edge: keep its last row and the Done button clear of the home indicator. */}
+          <View style={[styles.modalContent, { paddingBottom: insets.bottom }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{label || 'Select Option'}</Text>
               <TouchableOpacity onPress={() => setIsOpen(false)}>
@@ -138,7 +141,7 @@ export const Select: React.FC<SelectProps> = ({
                     {item.label}
                   </Text>
                   {isSelected(item) && (
-                    <Ionicons name="checkmark" size={20} color="#007AFF" />
+                    <Ionicons name="checkmark" size={20} color={theme.colors.primary} />
                   )}
                 </TouchableOpacity>
               )}
@@ -245,7 +248,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   selectedOption: {
-    backgroundColor: '#F0F8FF',
+    backgroundColor: theme.colors.primaryLight,
   },
   optionText: {
     fontSize: theme.sizes.body,
@@ -253,7 +256,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   selectedOptionText: {
-    color: '#007AFF',
+    color: theme.colors.primary,
     fontWeight: '600',
   },
 });
