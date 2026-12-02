@@ -40,7 +40,7 @@ export const FALLGUARD_OPEN_ITEMS = [
   "final consent text (S4 shows the server's DRAFT text; legal approves the final wording and the retention period)",
   "state emergency numbers (only the default 112 exists)",
   "final gate-reason sentences (the server serves a DRAFT; the clinical lead approves or replaces it)",
-  "PDF download, Share and Set reminders (no endpoints)",
+  "Set reminders (no endpoint)",
   "audio read-aloud for each question",
   "Yoruba, Hausa, Igbo and Pidgin strings (English only)",
   "pharmacist review offer (no wording or service; REC-MEDS covers the advice)",
