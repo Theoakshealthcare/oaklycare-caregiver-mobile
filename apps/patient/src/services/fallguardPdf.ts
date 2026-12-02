@@ -48,6 +48,10 @@ export function isPickerCancelled(error: unknown): boolean {
 
 export type SavedPdf = { fileName: string; folder: string };
 
+/** iOS names the root of "On My iPhone" by its internal folder; the person knows it by the name Files shows. */
+const FOLDER_LABELS: Readonly<Record<string, string>> = { "File Provider Storage": "On My iPhone" };
+export const folderLabel = (name: string): string => FOLDER_LABELS[name] ?? name;
+
 /**
  * "Download PDF": asks the person for a folder (Files on iPhone, the folder picker on Android), then fetches the PDF and writes it
  * there. Resolves with where it went, or null when the person closed the picker: only a resolved `SavedPdf` may be called "saved".
@@ -70,7 +74,7 @@ export async function downloadFallguardPdf(assessmentId: string, createdAt: stri
   }
   const file = folder.createFile(freeName(fallguardPdfName(createdAt), taken), "application/pdf");
   file.write(bytes);
-  return { fileName: file.name, folder: folder.name };
+  return { fileName: file.name, folder: folderLabel(folder.name) };
 }
 
 /**

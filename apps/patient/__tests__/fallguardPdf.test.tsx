@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import { queryClient } from "../src/api/queryClient";
-import { fallguardPdfName, freeName, isPickerCancelled } from "../src/services/fallguardPdf";
+import { fallguardPdfName, folderLabel, freeName, isPickerCancelled } from "../src/services/fallguardPdf";
 import { capture } from "../test-utils/captures";
 import { disableCacheGcForTests } from "../test-utils/fakeApi";
 import { renderSignedIn } from "../test-utils/renderApp";
@@ -93,6 +93,12 @@ describe("the PDF file name", () => {
     const name = "oakly-fallguard-2026-12-01.pdf";
     expect(freeName(name, new Set())).toBe(name);
     expect(freeName(name, new Set([name, "oakly-fallguard-2026-12-01-2.pdf"]))).toBe("oakly-fallguard-2026-12-01-3.pdf");
+  });
+
+  it("names the iPhone's own Files folder the way Files shows it", () => {
+    // Seen on the simulator: picking "On My iPhone" gives a folder named "File Provider Storage".
+    expect(folderLabel("File Provider Storage")).toBe("On My iPhone");
+    expect(folderLabel("Download")).toBe("Download");
   });
 
   it("knows a closed folder picker on both platforms", () => {
