@@ -3,6 +3,14 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Care package renewal and cancel screens (2026-12-02, branch `feature/package-renew-cancel-screens`, [SOP](../sop/2026-12-02-package-renew-cancel-screens.md); needs backend #115 and #116)
+- [x] Patient: renewal card on My package (pay the renewal with its price change and last day to pay; renewed; renew again after an unpaid renewal ran out; not renewable), the renewal order's own "Renewal" section
+- [x] Patient: cancel screen with the server's preview and the suggested refund's working, confirm dialog, blocked and refused states (`renewal_paid` opens the renewal), Cancellation section with the refund status; package notices and pushes open the package
+- [x] Admin: package refunds in the existing refund list and detail (Order section, approve unchanged, no take-back); read-only Cancellation on the package order page
+- [x] api-client regenerated from backend `develop`; Jest and Vitest on the backend's live captures
+- [ ] Simulator walk (iPhone 17 Pro and 375 pt) and the admin pages in a browser, screenshots in `docs/captures/package-renew-cancel/`
+- [ ] Renew with another tier or term; admin cancel for a patient; manual refund request after expiry
+
 ## Admin console: verification pass (2026-12-02, branch `fix/admin-verification-pass-1`, [SOP](../sop/2026-12-02-verification-pass-admin.md))
 - [x] Every built page and its dialogs walked in Chromium at 1440 and 820 px as Super Admin, Finance, Operations and Read-only Analyst against a local API (180+ shots in `docs/captures/sim-pass-admin/`)
 - [x] Fixed: recurring booking visit days on the booking page (ADM-07), tables widening the page at tablet width (ADM-10), and 8 Low text/label defects (ADM-01 to ADM-06, ADM-08, ADM-09)
