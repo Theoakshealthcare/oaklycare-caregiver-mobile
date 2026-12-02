@@ -105,7 +105,7 @@ const CaregiverSetupStep2 = () => {
     if (!formData.years_of_experience || formData.years_of_experience < 1) {
       newErrors.years_of_experience = "Years of experience is required"
     }
-    if (!formData.preferred_work_hours) newErrors.preferred_work_hours = "Preferred work hours is required"
+    if (!formData.preferred_work_hours) newErrors.preferred_work_hours = "Preferred work hours are required"
     if (applyingAs.length === 0) newErrors.applying_as = "Select at least one role"
     if (formData.service_areas.length === 0) newErrors.service_areas = "At least one service area is required"
     setErrors(newErrors)

@@ -212,7 +212,7 @@ describe("Template preview", () => {
   it("shows the program, goals, tasks by slot, instructions and the review note", async () => {
     jest.spyOn(carePlansService, "getTemplate").mockResolvedValue(template());
     await renderPreview();
-    expect(await screen.findByTestId("template-program")).toHaveTextContent("30 days program, review every 14 days");
+    expect(await screen.findByTestId("template-program")).toHaveTextContent("30-day program, review every 14 days");
     expect(screen.getByTestId("template-not-reviewed")).toHaveTextContent("Not yet clinically reviewed");
     expect(screen.getByText("Safe mobility and transfers")).toBeTruthy();
     expect(screen.getByText("No falls this month")).toBeTruthy();

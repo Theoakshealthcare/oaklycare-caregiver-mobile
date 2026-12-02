@@ -18,6 +18,7 @@ import {
   shouldRefetchHomeAfterPing,
 } from "../src/home/homeModel";
 import Home from "../src/screens/home/Home";
+import { theme } from "../src/constants/theme";
 import { authService } from "../src/services/auth.service";
 import { bookingService } from "../src/services/booking.service";
 import { notificationService, type CaregiverNotification } from "../src/services/notification.service";
@@ -448,6 +449,16 @@ describe("Home screen", () => {
       .mockResolvedValue({ ...emptyHome, is_available: true, location_updated_at: "2020-01-01T00:00:00" });
     await renderHome();
     expect(await screen.findByText(/your location is out of date/)).toBeTruthy();
+  });
+
+  it("colours the availability track green when on, so iOS 26 (white knob) does not show 'available' as off (sim pass CG-U)", async () => {
+    getHome = jest.spyOn(locationService, "getHome").mockResolvedValue({ ...emptyHome, is_available: true });
+    await renderHome();
+    const toggle = await screen.findByLabelText("Available for visits");
+    // Jest runs as iOS: the on-track is the green, the off-track stays the Figma grey.
+    expect(toggle.props.onTintColor).toBe(theme.colors.toast);
+    expect(toggle.props.thumbTintColor).toBe(theme.colors.white);
+    expect(toggle.props.tintColor).toBe(theme.colors.switchTrack);
   });
 
   it("does not call a location that was never shared 'out of date': asks to allow it instead (DP1-14)", async () => {

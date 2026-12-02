@@ -25,6 +25,22 @@ describe("API error to message mapping", () => {
     );
   });
 
+  it("shows the server's own sentence for any other accept 403, never 'not approved' (sim pass CG-M)", () => {
+    // An approved carer who already holds the other slot of the same care package (seen on the simulator 2026-12-02).
+    const slot = error(403, { detail: "You already hold another slot of this care package" });
+    expect(messageForError(slot, "accept")).toBe("You already hold another slot of this care package.");
+    const declined = error(403, { detail: "You declined this offer" });
+    expect(messageForError(declined, "accept")).toBe("You declined this offer.");
+    const moved = error(403, { detail: "This visit was rescheduled. Open it again to see the new time, if it is offered to you." });
+    expect(messageForError(moved, "accept")).toBe("This visit was rescheduled. Open it again to see the new time, if it is offered to you.");
+  });
+
+  it("keeps the approval message for an accept 403 with no readable detail", () => {
+    expect(messageForError(error(403, {}), "accept")).toBe(
+      "Your profile isn't approved yet. You can accept jobs once an admin approves it.",
+    );
+  });
+
   it("tells apart a job that was never offered to this caregiver", () => {
     const err = error(403, { detail: "You were not offered this booking" });
     expect(messageForError(err, "decline")).toBe("This job is no longer offered to you.");

@@ -35,7 +35,7 @@ describe("Contact", () => {
     expect(screen.getByText("Contact Us")).toBeTruthy();
     expect(screen.getByText("Send an email")).toBeTruthy();
     // Figma says "a email"; the typo is fixed.
-    expect(screen.getByText(`send us an email at ${CONTACT_EMAIL}`)).toBeTruthy();
+    expect(screen.getByText(`Send us an email at ${CONTACT_EMAIL}`)).toBeTruthy();
     expect(CONTACT_EMAIL).toBe("info@theoakshealthcare.com");
     await fireEvent.press(screen.getByText("Send an email"));
     expect(open).toHaveBeenCalledWith(`mailto:${CONTACT_EMAIL}`);

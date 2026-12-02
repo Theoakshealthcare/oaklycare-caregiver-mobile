@@ -44,6 +44,7 @@ export const FALLBACK_MESSAGE = "Something went wrong. Please try again.";
 /** Backend `detail` strings the app maps to its own wording. Matched exactly, never by prefix. */
 const DETAIL = {
   notOfferedThisBooking: "You were not offered this booking",
+  notApprovedToAccept: "Your account is not approved to accept bookings",
   bookingNotPaid: "Booking has not been paid for",
   caregiverRequired: "Access denied. Caregiver account required.",
   notApprovedToChangeAvailability: "Your account is not approved to change availability",
@@ -257,6 +258,9 @@ export function messageForStatus(
   if (context === "accept" || context === "decline") {
     if (status === 403) {
       if (detail === DETAIL.notOfferedThisBooking) return "This job is no longer offered to you.";
+      // The other accept refusals (declined, cancelled, rescheduled, another slot of the same care package held, skill
+      // removed) are sentences written for the caregiver: show them as sent. Only "not approved" gets the app's wording.
+      if (detail && detail !== DETAIL.notApprovedToAccept) return /[.!?]$/.test(detail) ? detail : `${detail}.`;
       return "Your profile isn't approved yet. You can accept jobs once an admin approves it.";
     }
     if (status === 409) {
