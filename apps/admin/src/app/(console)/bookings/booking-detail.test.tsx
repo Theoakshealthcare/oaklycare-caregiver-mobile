@@ -16,8 +16,10 @@ import {
   RESCHEDULE_ROW,
   TWO_RESCHEDULES,
 } from "@/test/booking-fixtures";
+import recurring from "@/test/captures/recurring-booking-detail.json";
 import { SHORT_VISIT } from "@/test/earning-fixtures";
 import { jsonResponse, stubFetch, withAuth } from "@/test/helpers";
+import type { BookingDetail } from "@/lib/bookings";
 
 import { BookingView } from "./booking-detail";
 
@@ -160,7 +162,7 @@ describe("BookingView", () => {
       expect(row.getByText("28 Nov 2026, 23:23 WAT")).toBeInTheDocument(); // new time
       expect(row.getByText("₦44,000 (paid ₦50,000, ₦6,000 less)")).toBeInTheDocument();
       expect(row.getByText("₦6,000")).toBeInTheDocument();
-      expect(row.getByText("None assigned")).toBeInTheDocument();
+      expect(row.getByText("Kept")).toBeInTheDocument();
       expect(row.getByText("Current")).toBeInTheDocument();
       expect(history.getByText(/₦6,000 will be owed to the family for the lower price at the new time/)).toBeInTheDocument();
       expect(history.queryByRole("link", { name: "Open the refund queue" })).not.toBeInTheDocument(); // nothing is queued before completion
@@ -373,6 +375,38 @@ describe("BookingView", () => {
       await screen.findByRole("heading", { level: 1, name: /Booking 12FF3CB2/ });
       await waitFor(() => expect(screen.queryByRole("heading", { level: 2, name: "Caregiver earning" })).not.toBeInTheDocument());
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("recurring visit days", () => {
+    // A real admin detail (backend capture recurring-visits/13): three visit days, day 1 completed by the assigned caregiver.
+    const SERIES = recurring["admin-detail"] as unknown as BookingDetail;
+
+    it("lists every visit day with its status and caregiver, and says the visit card is the current day", async () => {
+      stubFetch({ [`GET ${PATH}`]: () => jsonResponse({ ...SERIES, id: BOOKING_ID }) });
+      render(withAuth(["bookings.read"], <BookingView id={BOOKING_ID} />));
+      const days = await screen.findByRole("table", { name: "Visit days of this recurring booking" });
+      const rows = within(days).getAllByRole("row").slice(1);
+      expect(rows).toHaveLength(3);
+      const [day1, day2] = rows as [HTMLElement, HTMLElement, HTMLElement];
+      expect(within(day1).getByText("Completed")).toBeInTheDocument();
+      expect(within(day1).getByText(SERIES.caregiver?.full_name ?? "")).toBeInTheDocument();
+      expect(within(day2).getByText("Scheduled")).toBeInTheDocument();
+      expect(card("Visit days").getByText(/3 visit days, 1 Jan 2030 to 3 Jan 2030 · 1 completed\. The visit details above are the current day\./)).toBeInTheDocument();
+    });
+
+    it("is not shown for an ordinary booking", async () => {
+      stubFetch({ [`GET ${PATH}`]: () => jsonResponse(makeDetail()) });
+      render(withAuth(["bookings.read"], <BookingView id={BOOKING_ID} />));
+      await screen.findByRole("heading", { level: 2, name: "Visit" });
+      expect(screen.queryByRole("heading", { level: 2, name: "Visit days" })).not.toBeInTheDocument();
+    });
+
+    it("counts moved visit days from the history, not the booking's one-off reschedule count", async () => {
+      stubFetch({ [`GET ${PATH}`]: () => jsonResponse({ ...SERIES, id: BOOKING_ID, reschedule_count: 0, reschedules: [RESCHEDULE_ROW] }) });
+      render(withAuth(["bookings.read"], <BookingView id={BOOKING_ID} />));
+      expect(await screen.findByText(/Visit days moved 1 time by the patient, one day at a time/)).toBeInTheDocument();
+      expect(screen.queryByText(/Rescheduled 0 times/)).not.toBeInTheDocument();
     });
   });
 });

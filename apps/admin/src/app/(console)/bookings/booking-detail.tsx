@@ -15,7 +15,7 @@ import { errorMessage } from "@/lib/api";
 import { type BookingDetail, BOOKINGS_KEY, fetchBooking } from "@/lib/bookings";
 import { cancelTermsSummary } from "@/lib/cancel-terms";
 import { EARNINGS_KEY, EARNINGS_READ, HOLD_KIND_LABEL, TYPE_LABEL, fetchEarnings, holdKind, reasonSummary } from "@/lib/earnings";
-import { formatMinutes, formatNaira, formatWat, humanize } from "@/lib/format";
+import { formatMinutes, formatNaira, formatWat, formatWatDate, humanize } from "@/lib/format";
 import { creditSummary, rowCreditText, rowPriceText } from "@/lib/reschedules";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -93,6 +93,7 @@ export function BookingView({ id }: { id: string }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <VisitCard b={b} />
+        <VisitDaysCard b={b} />
         <PeopleCard b={b} />
         <AddressCard b={b} />
         <ClinicalCard b={b} />
@@ -121,7 +122,7 @@ function VisitCard({ b }: { b: BookingDetail }) {
     <Section title="Visit">
       <dl className="grid gap-1">
         <Row label="Service">{humanize(b.service_type)}</Row>
-        <Row label="Assistance">{b.assistance_type}</Row>
+        <Row label="Assistance">{humanize(b.assistance_type)}</Row>
         <Row label="Booked for">{humanize(b.booking_for)}</Row>
         <Row label="Scheduled">
           {formatWat(b.scheduled_date)} to {formatWat(b.scheduled_end_date)}
@@ -268,6 +269,59 @@ function PriceCard({ b }: { b: BookingDetail }) {
 }
 
 /**
+ * Every visit day of a recurring booking, in date order. The booking's own status and times describe only the CURRENT day, so
+ * without this list an admin cannot see the rest of the series. A day's caregiver is recorded once the day is worked, so a
+ * day still to come shows none. Silent for an ordinary booking (no visit days).
+ */
+function VisitDaysCard({ b }: { b: BookingDetail }) {
+  if (b.visit_days.length === 0) return null;
+  const recipe = b.recurrence as { start_date?: string; end_date?: string } | null | undefined;
+  const done = b.visit_days.filter((d) => d.status === "completed").length;
+  const caregiverOf = (id: string | null | undefined) => {
+    if (!id) return "—";
+    if (b.caregiver && b.caregiver.id === id) return b.caregiver.full_name;
+    return "Another caregiver";
+  };
+  return (
+    <Section title="Visit days">
+      <p className="text-sm">
+        {b.visit_days.length} visit day{b.visit_days.length === 1 ? "" : "s"}
+        {recipe?.start_date && recipe?.end_date ? `, ${formatWatDate(recipe.start_date)} to ${formatWatDate(recipe.end_date)}` : ""}
+        {` · ${done} completed`}. The visit details above are the current day.
+      </p>
+      <table className="w-full text-left text-sm">
+        <caption className="sr-only">Visit days of this recurring booking</caption>
+        <thead>
+          <tr className="text-muted-foreground">
+            <th scope="col">Day</th>
+            <th scope="col">When</th>
+            <th scope="col">Status</th>
+            <th scope="col">Done by</th>
+            <th scope="col">Started</th>
+          </tr>
+        </thead>
+        <tbody>
+          {b.visit_days.map((d) => (
+            <tr key={d.day_index} className="align-top">
+              <td>{d.day_index}</td>
+              <td>
+                {formatWat(d.starts_at)} to{" "}
+                {formatWatDate(d.starts_at) === formatWatDate(d.ends_at) ? formatWat(d.ends_at).split(", ")[1] : formatWat(d.ends_at)}
+              </td>
+              <td>
+                <StatusBadge value={d.status} />
+              </td>
+              <td>{caregiverOf(d.caregiver_id)}</td>
+              <td>{d.actual_start_time ? formatWat(d.actual_start_time) : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Section>
+  );
+}
+
+/**
  * Every time the patient moved this visit, oldest first. Only the newest row's credit counts (each row is priced against the
  * amount originally paid), so the owed amount is the booking's own `reschedule_credit_due_kobo`, never a sum of the rows. Silent
  * when the visit was never rescheduled.
@@ -278,7 +332,9 @@ function RescheduleCard({ b }: { b: BookingDetail }) {
   return (
     <Section title="Reschedules">
       <p className="text-sm">
-        Rescheduled {b.reschedule_count} time{b.reschedule_count === 1 ? "" : "s"} by the patient, free of charge.
+        {b.visit_days.length > 0
+          ? `Visit days moved ${b.reschedules.length} time${b.reschedules.length === 1 ? "" : "s"} by the patient, one day at a time; the series price never changes.`
+          : `Rescheduled ${b.reschedule_count} time${b.reschedule_count === 1 ? "" : "s"} by the patient, free of charge.`}
       </p>
       {summary ? (
         <p role="note" className="rounded-md border border-warning/40 p-3 text-sm">
@@ -313,7 +369,7 @@ function RescheduleCard({ b }: { b: BookingDetail }) {
               <td>{formatWat(r.new_scheduled_date)}</td>
               <td>{rowPriceText(r)}</td>
               <td>{rowCreditText(r)}</td>
-              <td>{r.caregiver_released ? "Released" : "None assigned"}</td>
+              <td>{r.caregiver_released ? "Released" : "Kept"}</td>
               <td>{r.superseded ? "Superseded" : "Current"}</td>
             </tr>
           ))}
