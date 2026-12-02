@@ -13,7 +13,6 @@ import {
   SLOTS,
   daysLabel,
   frequencyLabel,
-  planLength,
 } from "@/src/careplan/carePlanModel";
 import { usePlanTemplate } from "@/src/hooks/useCarePlans";
 import useNavigation from "@/src/hooks/use-navigation";
@@ -58,7 +57,7 @@ const CarePlanTemplate: React.FC<Props> = ({ route }) => {
     <ScreenShell title={template.name} subtitle={template.summary}>
       <View style={{ gap: theme.spacing.sm }}>
         <Text variant="body" testID="template-program">
-          {`${planLength(template.duration_days)} program${template.review_every_days ? `, review every ${template.review_every_days} days` : ""}`}
+          {`${template.duration_days}-day program${template.review_every_days ? `, review every ${template.review_every_days} days` : ""}`}
         </Text>
         <RiskBadge risk={template.default_risk_level} />
         {template.clinical_review_status === "pending" ? (
