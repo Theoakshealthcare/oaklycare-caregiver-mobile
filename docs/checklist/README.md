@@ -3,6 +3,13 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Care package place nobody fills, screens (2026-12-02, branch `feature/package-unfilled-place-screens`, [SOP](../sop/2026-12-02-package-unfilled-place-screens.md); needs backend #117)
+- [x] Patient: "Your carer places" card (the moved end date and why, each empty place, the option date, cancelled place under review, the last place), Ends row with the added days
+- [x] Patient: cancel a place / the whole package: confirm screen with the server's refund, dialog, refusal sentence, back to "Oakly is reviewing"; the whole cancel shows the Cancellation section
+- [x] Admin: Overdue filter and badges on the staffing queue; extension and slot fields on the order page; "Places nobody has taken" with the audited place / whole-package cancel (`bookings.cancel`, hidden otherwise)
+- [x] Simulator walk on the iPhone 17 Pro and the iPhone 13 mini (375 pt), console at 1440 and 820 px, against a local API; screenshots `docs/captures/package-unfilled-place/`; seven fixes from the walk
+- [ ] Patient: the status of a place refund after "Oakly is reviewing" (needs a backend field)
+
 ## Care package renewal and cancel screens (2026-12-02, branch `feature/package-renew-cancel-screens`, [SOP](../sop/2026-12-02-package-renew-cancel-screens.md); needs backend #115 and #116)
 - [x] Patient: renewal card on My package (pay the renewal with its price change and last day to pay; renewed; renew again after an unpaid renewal ran out; not renewable), the renewal order's own "Renewal" section
 - [x] Patient: cancel screen with the server's preview and the suggested refund's working, confirm dialog, blocked and refused states (`renewal_paid` opens the renewal), Cancellation section with the refund status; package notices and pushes open the package
