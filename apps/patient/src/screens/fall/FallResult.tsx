@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 
 import FallHeader from "@/src/components/fall/FallHeader";
 import ReferralView from "@/src/components/fall/ReferralView";
+import ResultPdfActions from "@/src/components/fall/ResultPdfActions";
 import TierIcon from "@/src/components/fall/TierIcon";
 import UrgentFlow from "@/src/components/fall/UrgentFlow";
 import QueryError from "@/src/components/ui/query-error";
@@ -51,7 +52,8 @@ export function whyLines(assessment: FgAssessment, config: FgConfig | undefined)
  * The result (S11). Everything shown is what the server returned: the tier word with its icon and colour, the server's one-sentence
  * meaning, why (gate reasons, then the top factors' `explain` sentences), the actions (top 3, then all), the prompt-attention banner,
  * the provisional label and the disclaimer. The app never computes or softens a tier (SR-3). When the server says `urgent`, the
- * Urgent screen comes first. Download PDF, Share and Set reminders are not built (no endpoints, `todo.ts`).
+ * Urgent screen comes first. Download PDF and Share fetch the server's PDF of this result (`ResultPdfActions`); a check from before
+ * FallGuard 2.0 has no PDF, so it has no buttons. Set reminders is not built (no endpoint, `todo.ts`).
  */
 const FallResult: React.FC<Props> = ({ navigation, route }) => {
   const { assessment: given, assessmentId, fresh } = route.params;
@@ -192,6 +194,8 @@ const FallResult: React.FC<Props> = ({ navigation, route }) => {
         ) : null}
 
         {canBook ? <Button title="Book a nurse visit" onPress={() => navigation.navigate("BookingStep1")} /> : null}
+
+        {tier ? <ResultPdfActions assessmentId={assessment.id} createdAt={assessment.createdAt} /> : null}
 
         <Text variant="small" color={theme.colors.textLight}>
           {messages.disclaimer}

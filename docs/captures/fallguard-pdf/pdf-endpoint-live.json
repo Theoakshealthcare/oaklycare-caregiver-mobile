@@ -1,0 +1,30 @@
+{
+  "note": "Live against a scratch stack (backend develop 682c6d3), 2026-12-02. Placeholder patient; the Bearer token is not recorded.",
+  "pdf_ok": {
+    "request": "GET /api/v1/fallguard/assessments/<assessment_id>/pdf",
+    "status": 200,
+    "headers": {
+      "content-type": "application/pdf",
+      "content-disposition": "attachment; filename=\"fallguard-result-2026-12-02.pdf\"",
+      "cache-control": "no-store"
+    },
+    "first_bytes": "%PDF-1.4",
+    "size_bytes": 24686
+  },
+  "pdf_not_yours": {
+    "request": "GET /api/v1/fallguard/assessments/00000000-0000-4000-8000-000000000000/pdf",
+    "status": 404,
+    "body": {
+      "detail": {
+        "code": "fallguard_assessment_not_found",
+        "message": "That assessment was not found."
+      }
+    }
+  },
+  "pdf_no_token": {
+    "status": 401,
+    "body": {
+      "detail": "Not authenticated"
+    }
+  }
+}
