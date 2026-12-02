@@ -39,8 +39,8 @@
 | `apps/patient/src/screens/fall/FallResult.tsx` | Renders `ResultPdfActions` when the result has a tier; doc comment updated. |
 | `apps/patient/src/domain/fallguard/todo.ts` | "PDF download, Share" removed from the open items (Set reminders stays). |
 | `apps/patient/test-utils/fakeApi.ts` | A reply may carry a `raw` body (a PDF) instead of JSON. |
-| `apps/patient/__tests__/fallguardPdf.test.tsx` | New: 9 tests (file name, free name, picker cancel, download writes the bytes with the patient's token, second download, cancel claims nothing, share deletes the temp file and claims nothing, 404 message, no buttons on an earlier check). |
-| `docs/captures/fallguard-pdf/` | Live capture of the endpoint (`pdf-endpoint-live.json`) and the simulator screenshots. |
+| `apps/patient/__tests__/fallguardPdf.test.tsx` | New: 10 tests (the iOS folder label too) (file name, free name, picker cancel, download writes the bytes with the patient's token, second download, cancel claims nothing, share deletes the temp file and claims nothing, 404 message, no buttons on an earlier check). |
+| `docs/captures/fallguard-pdf/` | Live capture of the endpoint (`pdf-endpoint-live.json`) and the simulator screenshots `01` to `09`. |
 
 ## Verification
 
@@ -49,7 +49,9 @@
 | Jest | `fallguardPdf`, `fallguard`, `fallguardOverride`, `vitals` (the touched area and the shared fake API): 80 passed. |
 | Typecheck, lint | `tsc --noEmit` clean; eslint clean on every touched file. (`expo lint` locally reports two `react-hooks` errors in `useFallguard.ts`, a file this change does not touch, identical on `main`; CI is green on `main`, so this is a local tool difference.) |
 | Endpoint, live | Scratch stack (backend `develop` `682c6d3`): 200 `application/pdf`, `Content-Disposition: attachment; filename="fallguard-result-2026-12-02.pdf"`, `Cache-Control: no-store`, body starts `%PDF-1.4`; someone else's id 404 `fallguard_assessment_not_found`; no token 401. `docs/captures/fallguard-pdf/pdf-endpoint-live.json`. |
-| Simulator | See the table in the PR and the screenshots; anything not walked there is listed under Follow-ups. |
+| Simulator (iPhone 17 Pro, iOS 26.2) | Against a local API (backend `develop` `682c6d3`, scratch DB). A reopened HIGH result shows both buttons (`01`). Download: busy state (`02`); closing the folder picker sends no request (the API log count stayed the same) and says nothing (`03`); choosing On My iPhone writes a real 24,686-byte `%PDF-1.4` file (`05`, checked on the simulator's disk); a second download is saved as `-2` (`06`). Share: the sheet opens on `oakly-fallguard-2026-12-02`, PDF, 25 KB (`07`); closing it says nothing and leaves no PDF in the app's container (`08`). With the API stopped: "Can't reach Oakly. Check your internet connection and try again." (`09`). |
+| Found on the simulator, fixed | The save line said "File Provider Storage" (iOS's internal name for On My iPhone) (`04`); it now says "On My iPhone" (`folderLabel`, test added). |
+| Not seen | The 375 pt phone (iPhone 13 mini access was not granted in time), Android, the 404 `fallguard_no_summary` on a device (an earlier check cannot be made through the API; Jest covers it). |
 
 ## Operate / roll back
 
@@ -57,6 +59,7 @@ Nothing to deploy beyond the app. Revert the PR to remove the buttons; the backe
 
 ## Follow-ups
 
+- The 375 pt phone check (iPhone 13 mini).
 - Android not seen on a device or emulator (the folder picker there is the system's; `createFile` may rename on a clash itself).
 - Under-60 referral has no PDF button: decide whether the referral should be downloadable (the backend may have a summary for it).
 - "Set reminders" is still not built (no endpoint).

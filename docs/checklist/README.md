@@ -6,7 +6,8 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 ## Patient app: FallGuard "Download PDF" and "Share" (2026-12-02, branch `feature/fallguard-pdf-share`, [SOP](../sop/2026-12-02-fallguard-pdf-share.md))
 - [x] Download PDF (folder picker, then the server's PDF written there, "Saved <file> to <folder>") and Share (share sheet, temporary file deleted after, no success claim) on a new and a reopened result; file name `oakly-fallguard-<Lagos date>.pdf`; busy and error states; no buttons on an earlier check
 - [x] Jest (9 new tests) and a live capture of the endpoint (`docs/captures/fallguard-pdf/pdf-endpoint-live.json`)
-- [ ] Simulator walk (iPhone 17 Pro and 375 pt iPhone 13 mini), screenshots in `docs/captures/fallguard-pdf/`
+- [x] Simulator walk on the iPhone 17 Pro against a local API (save to On My iPhone, second save `-2`, picker closed, share sheet, offline error), screenshots `docs/captures/fallguard-pdf/01`-`09`; folder label fixed
+- [ ] 375 pt phone check (iPhone 13 mini)
 - [ ] Not seen: Android; PDF on the under-60 referral (decision); Set reminders (no endpoint)
 
 ## Admin console: verification pass (2026-12-02, branch `fix/admin-verification-pass-1`, [SOP](../sop/2026-12-02-verification-pass-admin.md))
