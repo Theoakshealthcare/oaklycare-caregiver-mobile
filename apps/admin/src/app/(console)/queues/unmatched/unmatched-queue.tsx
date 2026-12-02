@@ -71,7 +71,7 @@ export function UnmatchedQueue() {
         <EmptyState title="Nothing is waiting" hint="Every paid booking has a caregiver or is still within its first 30 minutes of dispatch." />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-card">
+          <div className="relative overflow-x-auto rounded-lg border bg-card">
             <table className="w-full min-w-[60rem] text-left text-sm">
               <caption className="sr-only">Unmatched bookings</caption>
               <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">

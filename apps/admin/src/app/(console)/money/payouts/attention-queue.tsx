@@ -94,7 +94,7 @@ export function Attention() {
         ) : frozen.length === 0 ? (
           <EmptyState title="No frozen caregivers" hint="Every caregiver can be paid." />
         ) : (
-          <div className="overflow-x-auto rounded-lg border bg-card">
+          <div className="relative overflow-x-auto rounded-lg border bg-card">
             <table className="w-full min-w-[52rem] text-left text-sm">
               <caption className="sr-only">Frozen caregivers</caption>
               <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">

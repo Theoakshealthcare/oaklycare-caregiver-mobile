@@ -82,7 +82,7 @@ export function AdminUsers() {
       ) : list.data.length === 0 ? (
         <EmptyState title="No other admins yet" hint="Invite a teammate to give them access." />
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-card">
+        <div className="relative overflow-x-auto rounded-lg border bg-card">
           <table className="w-full min-w-[48rem] text-left text-sm">
             <caption className="sr-only">Admin users</caption>
             <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">

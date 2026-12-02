@@ -85,7 +85,7 @@ export function CarePlansList() {
           hint={filtered ? "Check the name, or clear the filters." : "Plans appear once a nurse or caregiver starts one."}
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="relative overflow-x-auto rounded-lg border">
           <table className="w-full text-left text-sm">
             <thead className="bg-muted text-xs uppercase text-muted-foreground">
               <tr>

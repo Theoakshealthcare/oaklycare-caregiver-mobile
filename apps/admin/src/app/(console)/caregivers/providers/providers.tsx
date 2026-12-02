@@ -45,7 +45,7 @@ export function ProvidersView() {
 
       <section aria-labelledby="specialties-h" className="grid gap-2">
         <h2 id="specialties-h" className="text-base font-semibold">Specialties</h2>
-        <div className="overflow-x-auto rounded-lg border bg-card">
+        <div className="relative overflow-x-auto rounded-lg border bg-card">
           <table className="w-full min-w-[36rem] text-left text-sm">
             <caption className="sr-only">Providers per specialty</caption>
             <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">

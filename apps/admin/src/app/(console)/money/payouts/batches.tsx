@@ -66,7 +66,7 @@ export function PayoutBatches() {
         <EmptyState title="No payout batches" hint="The scheduled job makes a batch on each payout day." />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-card">
+          <div className="relative overflow-x-auto rounded-lg border bg-card">
             <table className="w-full min-w-[44rem] text-left text-sm">
               <caption className="sr-only">Payout batches</caption>
               <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">

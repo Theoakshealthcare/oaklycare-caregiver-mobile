@@ -135,7 +135,7 @@ function StaffingCard({ o, onDone }: { o: OrderDetail; onDone: (n: string) => vo
         months.map((m) => (
           <div key={m} className="grid gap-1">
             <h3 className="text-sm font-medium">Month {m}</h3>
-            <div className="overflow-x-auto rounded-md border">
+            <div className="relative overflow-x-auto rounded-md border">
               <table className="w-full min-w-[40rem] text-left text-sm">
                 <caption className="sr-only">Positions in month {m}</caption>
                 <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">
@@ -259,7 +259,7 @@ function PayTermsCard({ o }: { o: OrderDetail }) {
         {terms.cut_percent}%. Each month: {formatNaira(terms.monthly.pool_kobo)} shared between providers, Oakly keeps{" "}
         {formatNaira(terms.monthly.platform_kobo)} of {formatNaira(terms.monthly.package_kobo)}.
       </p>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">Pay for one month, per position</caption>
           <thead>

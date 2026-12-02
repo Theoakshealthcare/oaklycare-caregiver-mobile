@@ -119,7 +119,7 @@ export function OrdersList() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-card">
+          <div className="relative overflow-x-auto rounded-lg border bg-card">
             <table className="w-full min-w-[56rem] text-left text-sm">
               <caption className="sr-only">Package orders</caption>
               <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">

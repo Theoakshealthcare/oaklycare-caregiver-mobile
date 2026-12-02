@@ -87,7 +87,7 @@ export function RefundsList() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="relative overflow-x-auto rounded-lg border">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Refunds</caption>
               <thead className="border-b bg-muted/40 text-xs text-muted-foreground">

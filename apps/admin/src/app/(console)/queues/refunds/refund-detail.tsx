@@ -251,7 +251,7 @@ function Attempts({ refund: r }: { refund: RefundDetail }) {
       {r.attempts.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing has been sent to Paystack yet.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Attempts to refund through Paystack, oldest first</caption>
             <thead className="border-b text-xs text-muted-foreground">
