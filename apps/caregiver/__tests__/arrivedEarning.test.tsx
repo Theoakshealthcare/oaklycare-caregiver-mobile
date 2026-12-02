@@ -272,6 +272,17 @@ describe("Job Details shows the caregiver's own earning", () => {
     expect(wallet).not.toHaveBeenCalled();
   });
 
+  it("an accepted recurring series: shows the visit day and says the payment covers every day (sim pass CG-V)", async () => {
+    const visit_day = {
+      day_index: 1, starts_at: "2026-12-02T12:30:00Z", ends_at: "2026-12-02T14:30:00Z", status: "scheduled",
+      days_total: 6, days_completed: 0, days_remaining: 6, days_missed: 0,
+    };
+    jest.spyOn(bookingService, "getBooking").mockResolvedValue(booking({ caregiver_earning: 48000, visit_day } as Partial<Booking>));
+    await renderScreen(<BookingDetails {...detailsProps} />);
+    expect(await screen.findByTestId("booking-earning-amount")).toHaveTextContent("₦48,000.00 for 6 visit days");
+    expect(screen.getByTestId("booking-visit-days")).toHaveTextContent("Day 1 of 6 · 0 of 6 days done");
+  });
+
   it("no earning row when the backend sends null (nothing invented)", async () => {
     jest.spyOn(bookingService, "getBooking").mockResolvedValue(booking({ caregiver_earning: null }));
     await renderScreen(<BookingDetails {...detailsProps} />);

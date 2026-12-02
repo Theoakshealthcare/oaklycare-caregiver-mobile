@@ -13,7 +13,7 @@ import { globalStyles } from "@/src/constants/styles";
 import { theme } from "@/src/constants/theme";
 import { useBooking, useBookingEarningRow } from "@/src/hooks/queries";
 import { packageOf, PACKAGE_COMMITMENT } from "@/src/booking/packageModel";
-import { seriesOfferLine } from "@/src/visit/seriesModel";
+import { dayLabel, progressLabel, seriesOfferLine, visitDayOf } from "@/src/visit/seriesModel";
 import { useOfferActions } from "@/src/hooks/useOfferActions";
 import type { ScreenParamLists } from "@/src/navigation/Navigations";
 import type { Booking, Offer } from "@/src/services/booking.service";
@@ -135,6 +135,9 @@ const AssignedDetails: React.FC<{
   const destination = directionsTarget(booking);
   const earning = bookingEarningView(booking, earningRow);
   const pkg = packageOf(booking);
+  // A recurring series carries ONE earning for all its days (backend recurring-visits guide): say so, and show the day.
+  const day = visitDayOf(booking);
+  const seriesDays = day && day.daysTotal > 1 ? day.daysTotal : 0;
   return (
   <>
     <Heading>Service Information</Heading>
@@ -147,13 +150,18 @@ const AssignedDetails: React.FC<{
       {booking.patient_details?.phone_number ? <Row label="Phone" value={booking.patient_details.phone_number} /> : null}
       <Row label="Date & Time" value={formatVisitTime(booking.scheduled_date)} />
       <Row label="Duration" value={formatDuration(booking.duration_hours)} />
+      {day ? <Row label="Visit Days" value={`${dayLabel(day)} · ${progressLabel(day)}`} testID="booking-visit-days" /> : null}
       <Row label="Status" value={bookingStatusLabel(booking.status)} />
       {booking.arrived_at ? <Row label="Arrival" value="Patient told you've arrived" /> : null}
       {booking.condition ? <Row label="Condition" value={booking.condition} /> : null}
       {earning ? (
         // The caregiver's own share, from the backend (never the family's service fee, DP1-15).
         <View testID="booking-earning" style={{ gap: theme.spacing.md }}>
-          <Row label="Payment" value={earning.amount} testID="booking-earning-amount" />
+          <Row
+            label="Payment"
+            value={seriesDays ? `${earning.amount} for ${seriesDays} visit days` : earning.amount}
+            testID="booking-earning-amount"
+          />
           {earning.statusLabel ? (
             <Row
               label="Payment Status"
