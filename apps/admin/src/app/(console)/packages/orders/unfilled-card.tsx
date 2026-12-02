@@ -95,7 +95,7 @@ export function UnfilledCard({ o, onDone }: { o: OrderDetail; onDone: (notice: s
             Oakly is alerted after {days(u.grace_days)}; the patient may cancel a place nobody ever took after {days(u.refund_after_days)}.
           </p>
           <div className="relative overflow-x-auto rounded-md border">
-            <table className="w-full min-w-[52rem] text-left text-sm">
+            <table className="w-full min-w-[44rem] text-left text-sm">
               <caption className="sr-only">Month-1 places and the unfilled rule</caption>
               <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
@@ -113,7 +113,7 @@ export function UnfilledCard({ o, onDone }: { o: OrderDetail; onDone: (notice: s
               <tbody>
                 {u.positions.map((p) => (
                   <tr key={p.slot_id} className="border-b align-top last:border-0">
-                    <td className="px-3 py-2">{providerLabel(p.provider_kind, p.ordinal)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">{providerLabel(p.provider_kind, p.ordinal)}</td>
                     <td className="px-3 py-2">
                       <StatusBadge value={p.status} />
                       {p.position_cancelled_at ? (
@@ -126,7 +126,10 @@ export function UnfilledCard({ o, onDone }: { o: OrderDetail; onDone: (notice: s
                     <td className="px-3 py-2 whitespace-nowrap">{p.alerted_at ? formatWat(p.alerted_at) : "—"}</td>
                     <td className="px-3 py-2">
                       {p.can_cancel ? (
-                        <Badge tone="warning">Open since {formatWatDate(p.cancel_opens_on)}</Badge>
+                        <>
+                          <Badge tone="warning">Open</Badge>
+                          <p className="mt-1 text-xs text-muted-foreground whitespace-nowrap">since {formatWatDate(p.cancel_opens_on)}</p>
+                        </>
                       ) : (
                         <span className="text-xs text-muted-foreground">
                           {p.blocked_code === "option_not_open" ? `From ${formatWatDate(p.cancel_opens_on)}` : (UNFILLED_BLOCKED[p.blocked_code ?? ""] ?? "—")}

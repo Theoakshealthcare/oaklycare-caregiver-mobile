@@ -70,7 +70,7 @@ describe("Package order: places nobody took", () => {
     expect(rows[1]).toHaveTextContent("A caregiver took it");
     expect(rows[2]).toHaveTextContent("Carer 2");
     expect(rows[2]).toHaveTextContent("20 days");
-    expect(rows[2]).toHaveTextContent("Open since 26 Nov 2026");
+    expect(rows[2]).toHaveTextContent("Opensince 26 Nov 2026");
     expect(rows[2]).toHaveTextContent("₦255,000");
     expect(screen.queryByRole("button", { name: /^Cancel carer/ })).not.toBeInTheDocument();
     expect(card.getByText(/needs the bookings.cancel permission/)).toBeInTheDocument();

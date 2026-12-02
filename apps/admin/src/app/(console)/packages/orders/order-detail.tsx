@@ -142,7 +142,7 @@ function StaffingCard({ o, onDone }: { o: OrderDetail; onDone: (n: string) => vo
           <div key={m} className="grid gap-1">
             <h3 className="text-sm font-medium">Month {m}</h3>
             <div className="relative overflow-x-auto rounded-md border">
-              <table className="w-full min-w-[48rem] text-left text-sm">
+              <table className="w-full min-w-[44rem] text-left text-sm">
                 <caption className="sr-only">Positions in month {m}</caption>
                 <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">
                   <tr>
