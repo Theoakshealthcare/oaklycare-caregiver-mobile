@@ -491,6 +491,13 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [ ] A tap on a real OS notification and a real device push (not possible on the simulator without notification permission)
 - [ ] Android
 
+## Caregiver app: simulator pass (2026-12-02, branch `fix/caregiver-sim-pass-1`)
+- [x] Every caregiver screen walked on iPhone 17 Pro (code-default flags) and the main ones on iPhone 16e (APK `preview` flags: KYC api, voice notes live) against a local API with seeded data ([SOP](../sop/2026-12-02-sim-pass-caregiver.md), screenshots `docs/captures/sim-pass-caregiver/`); no screen broken, no sample data
+- [x] Fixed: accept refusals show the server's reason (not "not approved"), series earning says how many days it covers (card and Job Details), Home availability switch looks on when on (iOS), select sheets clear the home indicator in brand teal, earnings list does not repeat the visit code, three copy slips
+- [ ] Owner decisions: licence-less role at sign-up (CG-J), mic when voice notes are off and whether the APK ships live voice notes (CG-Q), consent page wording (CG-H), payslip as PDF (CG-X)
+- [ ] Backend: KYC `provider_available` ignores missing Dojah config (CG-AB); sibling package-slot offer stays listed after one is held (CG-N)
+- [ ] Not verified: real Paystack, real push, Dojah's hosted page, voice recording, Android, VoiceOver, a real phone, a 375 pt phone, legal pages (DNS down)
+
 ## Patient app: simulator pass (2026-12-02, branch `fix/patient-sim-pass-1`)
 - [x] Every patient screen walked on iPhone 17 Pro and the main ones on iPhone 16e against a local API with seeded data ([SOP](sop/2026-12-02-sim-pass-patient.md), screenshots `docs/captures/sim-pass-patient/`); no screen broken, no sample data
 - [x] Fixed: no Cancel on a recurring booking (Contact support instead), package visit shows no ₦0 amount, package checkout says when details are missing, Contact Us capital, Urgent / report screens colour the status bar strips, whole-booking reschedule buttons visible
