@@ -3,6 +3,7 @@ import type { Schemas } from "@oakly/api-client";
 import { api } from "@/src/api/client";
 import { unwrap } from "@/src/api/unwrap";
 import type { CancelPreview } from "@/src/domain/packageLifecycle";
+import type { Unfilled } from "@/src/domain/packageUnfilled";
 import type { CreatedPackageOrder, OrderVerify, PackageOrder } from "@/src/domain/packageOrders";
 import type { PaymentChannel } from "@/src/domain/paymentMethods";
 
@@ -50,5 +51,32 @@ export const packageOrdersService = {
    */
   async cancel(id: string, reason: string | null): Promise<Schemas["CancelResultOut"]> {
     return unwrap(api.POST("/api/v1/packages/orders/{order_id}/cancel", { params: { path: { order_id: id } }, body: reason ? { reason } : {} }));
+  },
+
+  /**
+   * `GET /packages/orders/{id}/unfilled-slots`: read-only. Each month-1 carer/nurse place with the days it waited, when the patient
+   * may cancel it and the refund that would suggest, plus the whole-package option (unfilled guide, 2.2).
+   */
+  async unfilled(id: string): Promise<Unfilled> {
+    return unwrap(api.GET("/api/v1/packages/orders/{order_id}/unfilled-slots", { params: { path: { order_id: id } } }));
+  },
+
+  /**
+   * `POST /packages/orders/{id}/slots/{slot_id}/cancel`: cancels a place nobody ever took, for the rest of the term; a refund REQUEST
+   * is raised for Oakly to approve. Answers with the refreshed places. 409 `slot_filled` / `option_not_open` / `last_position` /
+   * `refund_in_progress` / `try_again`. A repeat answers `outcome: "already_cancelled"`.
+   */
+  async cancelPlace(id: string, slotId: string, reason: string | null): Promise<Schemas["SlotCancelResultOut"]> {
+    return unwrap(
+      api.POST("/api/v1/packages/orders/{order_id}/slots/{slot_id}/cancel", { params: { path: { order_id: id, slot_id: slotId } }, body: reason ? { reason } : {} }),
+    );
+  },
+
+  /**
+   * `POST /packages/orders/{id}/cancel-unfilled`: cancels the whole package because nobody ever took any place. Same answer as the
+   * ordinary cancel (the whole order, with its `cancellation`). 409 `option_not_open` / `slot_filled` / `refund_in_progress`.
+   */
+  async cancelUnfilled(id: string, reason: string | null): Promise<Schemas["CancelResultOut"]> {
+    return unwrap(api.POST("/api/v1/packages/orders/{order_id}/cancel-unfilled", { params: { path: { order_id: id } }, body: reason ? { reason } : {} }));
   },
 };

@@ -52,6 +52,7 @@ describe("nothing outside v1 is reachable", () => {
       "MyPackages",
       "PackageOrder",
       "PackageCancel",
+      "PackageUnfilledCancel",
       "BookingDetails",
       "CancelBooking",
       "RescheduleBooking",

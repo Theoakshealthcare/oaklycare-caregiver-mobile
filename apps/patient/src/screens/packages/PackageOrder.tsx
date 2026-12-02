@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import CancellationSection from "@/src/components/packages/CancellationSection";
 import CareTeamSection from "@/src/components/packages/CareTeamSection";
 import RenewalCard from "@/src/components/packages/RenewalCard";
+import UnfilledPlacesCard from "@/src/components/packages/UnfilledPlacesCard";
 import Button from "@/src/components/ui/button";
 import { Card, Chip, DetailRow } from "@/src/components/ui/card";
 import QueryError from "@/src/components/ui/query-error";
@@ -16,6 +17,7 @@ import { priceChangeSentence } from "@/src/domain/packageLifecycle";
 import { formatDay, kindSentence, KIND_LABEL, KIND_TONE, labelsFor, orderKind, orderTermText, orderTotalText, payWithinText, providersText, visitLines } from "@/src/domain/packageOrders";
 import { utcIso } from "@/src/domain/dates";
 import { formatKobo } from "@/src/domain/packages";
+import { daysText } from "@/src/domain/packageUnfilled";
 import { usePackageDraft } from "@/src/hooks/packageDraft";
 import { usePackageOrder } from "@/src/hooks/usePackageOrders";
 import { usePackageCatalogue } from "@/src/hooks/usePackages";
@@ -98,6 +100,8 @@ const PackageOrder: React.FC<Props> = ({ route }) => {
         ) : null}
       </Card>
 
+      <UnfilledPlacesCard order={o} />
+
       <RenewalCard order={o} />
 
       {o.cancellation ? <CancellationSection cancellation={o.cancellation} /> : null}
@@ -121,7 +125,7 @@ const PackageOrder: React.FC<Props> = ({ route }) => {
         ))}
         <DetailRow label="Length" value={orderTermText(o)} />
         <DetailRow label="Starts" value={formatDay(o.starts_on)} />
-        <DetailRow label="Ends" value={formatDay(o.ends_on)} />
+        <DetailRow label="Ends" value={o.extension_days > 0 ? `${formatDay(o.ends_on)} (${daysText(o.extension_days)} added, no extra cost)` : formatDay(o.ends_on)} />
         <DetailRow label="For" value={o.booking_for} />
       </Section>
 
