@@ -1871,6 +1871,10 @@ export interface paths {
          *     `payment_expires_at` it expires. **201** for a new order, **200** when the same `idempotency_key` and request were already
          *     made (the first order comes back, never a second). The body has no price and no patient: anything unlisted is a 422. If
          *     `expected_total_kobo` is sent and is no longer the server's total: 409 `price_changed`, nothing created.
+         *
+         *     **Renewing.** Send `renews_order_id` to renew a paid, running order with the tier, term, tasks and add-ons in this body (the patient may
+         *     change them). The new term starts the day the old one ends and the link works until then; a renewal of that order that is not paid yet
+         *     (the one made automatically a week before the end) is replaced; one that is paid is 409 `already_renewed`.
          */
         post: operations["create_order_api_v1_packages_orders_post"];
         delete?: never;
@@ -1912,6 +1916,52 @@ export interface paths {
         get: operations["get_order_visits_api_v1_packages_orders__order_id__visits_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/packages/orders/{order_id}/cancellation-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What cancelling this order would do, before the patient confirms
+         * @description For the "Cancel package" confirmation screen. A paid order keeps serving the month that has started (`effective_on` is its last day);
+         *     the months after it are cancelled; the unused months are refunded at the monthly price, less the upfront term discount that no longer
+         *     applies (`unused_value_kobo`, `discount_clawed_back_kobo`, `refund_kobo`). **`refund_kobo` is a suggestion: a person at Oakly approves the
+         *     refund and may approve less.** `can_cancel` false says why in `blocked_code`.
+         */
+        get: operations["get_cancellation_preview_api_v1_packages_orders__order_id__cancellation_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/packages/orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a package: it ends with the month that has started; the unused months are refunded after approval
+         * @description Cancels the order. **A paid package keeps serving the month that has started; the later months are cancelled** (their carers
+         *     released, their visits cancelled) and a refund REQUEST for the unused months is created: a person at Oakly approves it, nothing is
+         *     refunded automatically. An unpaid order is just closed. Repeating the call changes nothing (`outcome: already_cancelled`). Read the
+         *     result in `order.cancellation`.
+         */
+        post: operations["cancel_order_api_v1_packages_orders__order_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3233,6 +3283,66 @@ export interface paths {
         get: operations["get_order_api_v1_admin_packages_orders__order_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/orders/{order_id}/cancellation-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What cancelling this order would do */
+        get: operations["cancellation_preview_api_v1_admin_packages_orders__order_id__cancellation_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/orders/{order_id}/refund-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Raise a refund for an order that is not running (money that arrived after it expired or was cancelled)
+         * @description The way back for an order flagged `refund_required` (a payment that arrived after it expired or was cancelled) or a cancelled one
+         *     whose request was never made. It waits in the refund queue for a DIFFERENT admin to approve (RF-D11). Amount in kobo, at most what is
+         *     left to refund.
+         */
+        post: operations["raise_order_refund_api_v1_admin_packages_orders__order_id__refund_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/packages/orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an order on the patient's behalf (audited; the refund still needs a second admin to approve)
+         * @description Same rules as the patient's cancel. The refund request is raised as STAFF, so a different admin must approve it (RF-D11); it still goes
+         *     through the Finance limit like any refund. A reason is required and is audited (`package_order.cancel`).
+         */
+        post: operations["cancel_order_api_v1_admin_packages_orders__order_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4926,6 +5036,14 @@ export interface components {
             /** Needs Address Check */
             needs_address_check: boolean;
         };
+        /** AdminCancelIn */
+        AdminCancelIn: {
+            /**
+             * Reason
+             * @description required: it is audited
+             */
+            reason: string;
+        };
         /**
          * AdminCarePlanCreate
          * @description The caregiver create body plus the client: exactly one of ``patient_id`` (an app patient, or a visit booked for
@@ -5273,6 +5391,16 @@ export interface components {
              */
             created_at: string;
             /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Renews Order Id
+             * @description set on a renewal: the order it continues
+             */
+            renews_order_id?: string | null;
+            /**
              * Staffed Months
              * @description months in which a caregiver took a position; a refund touching them needs Finance review
              */
@@ -5298,11 +5426,6 @@ export interface components {
              * Format: date
              */
             starts_on: string;
-            /**
-             * Ends On
-             * Format: date
-             */
-            ends_on: string;
             price: components["schemas"]["OrderPriceOut"];
             /** Addons */
             addons: components["schemas"]["OrderAddonOut"][];
@@ -5349,6 +5472,15 @@ export interface components {
             };
             /** Idempotency Key */
             idempotency_key: string;
+            cancellation?: components["schemas"]["CancellationOut"] | null;
+            /**
+             * Refund Kobo
+             * @description what has actually been refunded (succeeded refunds)
+             * @default 0
+             */
+            refund_kobo: number;
+            /** Cancelled By Admin Id */
+            cancelled_by_admin_id?: string | null;
         };
         /** AdminOrderList */
         AdminOrderList: {
@@ -5360,6 +5492,21 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /** AdminOrderRefundIn */
+        AdminOrderRefundIn: {
+            /**
+             * Amount Kobo
+             * @description at most what is left to refund
+             */
+            amount_kobo: number;
+            /**
+             * Reason Code
+             * @enum {string}
+             */
+            reason_code: "paid_after_expiry" | "paid_after_cancellation" | "admin_cancelled" | "complaint" | "other";
+            /** Note */
+            note?: string | null;
         };
         /** AdminOrderRow */
         AdminOrderRow: {
@@ -5400,6 +5547,17 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Ends On
+             * Format: date
+             * @description the last day of the term (for the 'ending in 7 days' filter)
+             */
+            ends_on: string;
+            /**
+             * Renews Order Id
+             * @description set on a renewal: the order it continues
+             */
+            renews_order_id?: string | null;
         };
         /**
          * AdminOut
@@ -5467,6 +5625,8 @@ export interface components {
             caregiver_id: string | null;
             /** Caregiver Name */
             caregiver_name: string | null;
+            /** @description an admin's offer still waiting for the caregiver's answer; null when none */
+            pending_offer?: components["schemas"]["PendingOfferOut"] | null;
         };
         /**
          * AdminTemplate
@@ -7294,23 +7454,6 @@ export interface components {
             caregiver_assigned: boolean;
             refund?: components["schemas"]["RefundSummary"] | null;
         };
-        /** CancelIn */
-        CancelIn: {
-            /** Reason */
-            reason: string;
-            /**
-             * Reason Code
-             * @enum {string}
-             */
-            reason_code: "patient_request" | "no_supply" | "caregiver_no_show" | "safety" | "duplicate" | "other";
-            /**
-             * Refund
-             * @enum {string}
-             */
-            refund: "full" | "partial" | "none";
-            /** Refund Amount Kobo */
-            refund_amount_kobo?: number | null;
-        };
         /** CancelPolicyOut */
         CancelPolicyOut: {
             /**
@@ -7337,6 +7480,80 @@ export interface components {
              * @example 50
              */
             late_fee_percent: number;
+        };
+        /** CancelPreviewOut */
+        CancelPreviewOut: {
+            /** Can Cancel */
+            can_cancel: boolean;
+            /**
+             * Blocked Code
+             * @description already_cancelled | nothing_to_cancel | order_not_cancellable
+             */
+            blocked_code?: string | null;
+            /** Blocked Message */
+            blocked_message?: string | null;
+            /**
+             * Kind
+             * @description paid | unpaid
+             */
+            kind?: string | null;
+            /**
+             * Effective On
+             * @description the last day of care
+             */
+            effective_on?: string | null;
+            /** Months Used */
+            months_used?: number | null;
+            /** Months Unused */
+            months_unused?: number | null;
+            /**
+             * Monthly List Kobo
+             * @description package plus add-ons, per month, BEFORE the upfront discount
+             */
+            monthly_list_kobo?: number | null;
+            /** Paid Kobo */
+            paid_kobo?: number | null;
+            /**
+             * Unused Value Kobo
+             * @description months_unused x monthly_list_kobo
+             */
+            unused_value_kobo?: number | null;
+            /**
+             * Discount Clawed Back Kobo
+             * @description the upfront term discount, taken back out of the unused months
+             */
+            discount_clawed_back_kobo?: number | null;
+            /**
+             * Refund Kobo
+             * @description the suggested refund; Oakly approves it and may approve less
+             * @default 0
+             */
+            refund_kobo: number;
+            /** Already Refunded Kobo */
+            already_refunded_kobo?: number | null;
+            /**
+             * Needs Approval
+             * @description true for a paid order: a person approves the refund, nothing is automatic
+             */
+            needs_approval?: boolean | null;
+            /**
+             * Voids
+             * @description {slots, visits}: how many of the later months' slots and visits are cancelled
+             */
+            voids?: {
+                [key: string]: unknown;
+            } | null;
+            /** Message */
+            message?: string | null;
+        };
+        /** CancelResultOut */
+        CancelResultOut: {
+            /**
+             * Outcome
+             * @description cancelled | already_cancelled (a repeat of the same request: nothing changed)
+             */
+            outcome: string;
+            order: components["schemas"]["OrderOut"];
         };
         /**
          * CancelTermsNowOut
@@ -7469,6 +7686,63 @@ export interface components {
             fee_percent: number;
             /** Late Fee Percent */
             late_fee_percent: number;
+        };
+        /** CancellationOut */
+        CancellationOut: {
+            /**
+             * Cancelled At
+             * Format: date-time
+             */
+            cancelled_at: string;
+            /**
+             * Effective On
+             * @description the last day of care: the month that had started keeps running until then
+             */
+            effective_on: string | null;
+            /**
+             * Months Used
+             * @description months that had started: used, never refunded
+             */
+            months_used: number | null;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Cancelled By
+             * @description patient | admin
+             */
+            cancelled_by: string | null;
+            /** @description null when nothing was refundable */
+            refund: components["schemas"]["CancellationRefundOut"] | null;
+        };
+        /** CancellationRefundOut */
+        CancellationRefundOut: {
+            /**
+             * Status
+             * @description pending_approval | approved | processing | needs_attention | needs_review | failed | succeeded | rejected | closed. Oakly approves every refund: `pending_approval` is 'we are reviewing it'
+             */
+            status: string;
+            /**
+             * Suggested Kobo
+             * @description what the cancel rule worked out; Oakly may approve less, never more
+             */
+            suggested_kobo: number | null;
+            /**
+             * Approved Kobo
+             * @description null until Oakly approves
+             */
+            approved_kobo: number | null;
+            /**
+             * Refunded Kobo
+             * @description what has actually been sent back so far
+             */
+            refunded_kobo: number;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Processed At */
+            processed_at: string | null;
         };
         /** Candidate */
         Candidate: {
@@ -10548,6 +10822,50 @@ export interface components {
             monthly_price_kobo: number;
         };
         /**
+         * OrderContextOut
+         * @description What a refund of a care package ORDER is about (instead of a booking).
+         */
+        OrderContextOut: {
+            /** Code */
+            code: string;
+            /** Plan */
+            plan: string;
+            /** Status */
+            status: string;
+            /** Term Months */
+            term_months: number;
+            /**
+             * Months Used
+             * @description months that had started when the order was cancelled: used, never refunded
+             */
+            months_used: number | null;
+            /** Cancel Effective On */
+            cancel_effective_on: string | null;
+            /** Cancelled By */
+            cancelled_by: string | null;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /**
+             * Total Naira
+             * @description what the order PAID
+             */
+            total_naira: number;
+            /** Paystack Fee Naira */
+            paystack_fee_naira: number | null;
+            /**
+             * Refunded Naira
+             * @description committed to refunds of this order (approved or further on, this one included)
+             */
+            refunded_naira: number;
+            /** Refundable Naira */
+            refundable_naira: number;
+            /**
+             * Staffed Months
+             * @description months in which a caregiver took a position: look at these before approving more than the unused months
+             */
+            staffed_months: number[];
+        };
+        /**
          * OrderCreateIn
          * @description What the patient app sends at checkout. The server re-prices everything: there is no price, patient or plan id here, and any
          *     field not listed is a 422 (so a client can never send one).
@@ -10617,6 +10935,11 @@ export interface components {
              * @description Optional. Which payment methods Paystack's checkout page offers: ["card"], ["bank_transfer"] or both. Left out, Paystack shows its own default channels. Only applied when the payment link is first made: the same booking always keeps the link it was created with.
              */
             channels?: ("card" | "bank_transfer")[] | null;
+            /**
+             * Renews Order Id
+             * @description renew THIS order with the tier, term, tasks and add-ons sent here (the normal checkout, so the patient may change tier or term). The new term starts the day the old one ends; `starts_on` must be left out (or be that day). Needs a paid, running order inside its renewal window; an unpaid renewal of it is replaced
+             */
+            renews_order_id?: string | null;
         };
         /** OrderCreatedOut */
         OrderCreatedOut: {
@@ -10715,6 +11038,22 @@ export interface components {
              * @description one entry per carer/nurse position per month created so far (empty until paid, and for a moment after)
              */
             care_team: components["schemas"]["CareTeamSlotOut"][];
+            /**
+             * Renews Order Id
+             * @description set on a renewal: the order it continues
+             */
+            renews_order_id?: string | null;
+            /** @description set on a renewal: what it renews and how the price moved */
+            renewal_of?: components["schemas"]["RenewalOfOut"] | null;
+            /** @description the order's most recent renewal (any status), or null when it has none */
+            renewal?: components["schemas"]["RenewalOut"] | null;
+            /** @description set once the order is cancelled (status `cancelled`, or `expired` for an unpaid renewal): what was cancelled, until when care continues, and the refund */
+            cancellation?: components["schemas"]["CancellationOut"] | null;
+            /**
+             * Renewal Opens On
+             * @description for a paid running order: the first day its renewal can exist (null otherwise)
+             */
+            renewal_opens_on?: string | null;
             /**
              * Payment Error
              * @description set when the order was created but Paystack would not start the payment: call `POST /packages/orders/{id}/payment-link` to try again
@@ -10829,6 +11168,22 @@ export interface components {
              * @description one entry per carer/nurse position per month created so far (empty until paid, and for a moment after)
              */
             care_team: components["schemas"]["CareTeamSlotOut"][];
+            /**
+             * Renews Order Id
+             * @description set on a renewal: the order it continues
+             */
+            renews_order_id?: string | null;
+            /** @description set on a renewal: what it renews and how the price moved */
+            renewal_of?: components["schemas"]["RenewalOfOut"] | null;
+            /** @description the order's most recent renewal (any status), or null when it has none */
+            renewal?: components["schemas"]["RenewalOut"] | null;
+            /** @description set once the order is cancelled (status `cancelled`, or `expired` for an unpaid renewal): what was cancelled, until when care continues, and the refund */
+            cancellation?: components["schemas"]["CancellationOut"] | null;
+            /**
+             * Renewal Opens On
+             * @description for a paid running order: the first day its renewal can exist (null otherwise)
+             */
+            renewal_opens_on?: string | null;
         };
         /** OrderPlanOut */
         OrderPlanOut: {
@@ -11915,6 +12270,31 @@ export interface components {
              */
             write_off_shortfall: boolean;
         };
+        /**
+         * PendingOfferOut
+         * @description An admin's "Offer to caregiver" still waiting for the caregiver's answer (ADM-12). Null when there is none: no offer by hand,
+         *     or the caregiver answered it, or someone took the booking. Read it before offering again.
+         */
+        PendingOfferOut: {
+            /** Caregiver Id */
+            caregiver_id: string;
+            /**
+             * Caregiver Name
+             * @description shortened ("Ada O.") unless the admin has people.pii
+             */
+            caregiver_name: string;
+            /**
+             * Offered At
+             * Format: date-time
+             * @description when the admin made the offer (naive UTC)
+             */
+            offered_at: string;
+            /**
+             * Offered By
+             * @description the admin who made it
+             */
+            offered_by: string;
+        };
         /** PlanAdminOut */
         PlanAdminOut: {
             /**
@@ -12503,9 +12883,13 @@ export interface components {
             id: string;
             /**
              * Booking Id
-             * Format: uuid
+             * @description null for a care package order's refund (see order_id)
              */
-            booking_id: string;
+            booking_id: string | null;
+            /** Order Id */
+            order_id?: string | null;
+            /** Order Code */
+            order_code?: string | null;
             /** Booking Code */
             booking_code: string | null;
             /**
@@ -12560,7 +12944,9 @@ export interface components {
             max_approvable_naira: number;
             /** Available Actions */
             available_actions: ("approve" | "reject" | "retry" | "bank_details" | "switch_to_wallet" | "close" | "resolve")[];
-            booking: components["schemas"]["BookingContextOut"];
+            /** @description null for a care package order's refund (see order) */
+            booking: components["schemas"]["BookingContextOut"] | null;
+            order?: components["schemas"]["OrderContextOut"] | null;
             /** Suggestion Why */
             suggestion_why: string;
             /** Attempts */
@@ -12604,9 +12990,13 @@ export interface components {
             id: string;
             /**
              * Booking Id
-             * Format: uuid
+             * @description null for a care package order's refund (see order_id)
              */
-            booking_id: string;
+            booking_id: string | null;
+            /** Order Id */
+            order_id?: string | null;
+            /** Order Code */
+            order_code?: string | null;
             /** Booking Code */
             booking_code: string | null;
             /**
@@ -12713,6 +13103,80 @@ export interface components {
              * @example 36000
              */
             amount?: number | null;
+        };
+        /**
+         * RenewalOfOut
+         * @description On a renewal: what it renews and what changed in the price, so the patient sees a price change BEFORE paying.
+         */
+        RenewalOfOut: {
+            /** Order Id */
+            order_id: string;
+            /** Order Code */
+            order_code: string;
+            /** Previous Term Months */
+            previous_term_months: number;
+            /**
+             * Previous Monthly Total Kobo
+             * @description package plus add-ons, per month, on the order being renewed
+             */
+            previous_monthly_total_kobo: number;
+            /**
+             * Monthly Total Kobo
+             * @description the same on this renewal, at today's catalogue price
+             */
+            monthly_total_kobo: number;
+            /**
+             * Monthly Change Kobo
+             * @description monthly_total_kobo - previous_monthly_total_kobo; positive means it costs more now
+             */
+            monthly_change_kobo: number;
+            /** Price Changed */
+            price_changed: boolean;
+            /** Previous Total Kobo */
+            previous_total_kobo: number;
+            /** Total Kobo */
+            total_kobo: number;
+        };
+        /**
+         * RenewalOut
+         * @description On the order being renewed: its most recent renewal.
+         */
+        RenewalOut: {
+            /** Id */
+            id: string;
+            /** Order Code */
+            order_code: string;
+            /**
+             * Status
+             * @description pending_payment | active | expired | cancelled | completed
+             */
+            status: string;
+            /** Payment Status */
+            payment_status: string;
+            /** Term Months */
+            term_months: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Total Kobo */
+            total_kobo: number;
+            /**
+             * Payment Expires At
+             * Format: date-time
+             */
+            payment_expires_at: string;
+            /**
+             * Payment Url
+             * @description the Paystack checkout link; present only while the renewal can still be paid
+             */
+            payment_url: string | null;
         };
         /** RequestChangesIn */
         RequestChangesIn: {
@@ -13228,6 +13692,8 @@ export interface components {
             waiting_minutes: number;
             /** Label */
             label: string;
+            /** @description an admin's offer still waiting for the caregiver's answer; null when none */
+            pending_offer?: components["schemas"]["PendingOfferOut"] | null;
         };
         /** StaffingQueueOut */
         StaffingQueueOut: {
@@ -13702,6 +14168,7 @@ export interface components {
             queue_reason: "address_check" | "unmatched" | "sla_breached";
             /** Waiting Minutes */
             waiting_minutes: number;
+            pending_offer?: components["schemas"]["PendingOfferOut"] | null;
         };
         /** UnmatchedList */
         UnmatchedList: {
@@ -14359,6 +14826,23 @@ export interface components {
             /** Credit Kobo */
             credit_kobo: number;
         };
+        /** CancelIn */
+        app__schemas__admin_booking__CancelIn: {
+            /** Reason */
+            reason: string;
+            /**
+             * Reason Code
+             * @enum {string}
+             */
+            reason_code: "patient_request" | "no_supply" | "caregiver_no_show" | "safety" | "duplicate" | "other";
+            /**
+             * Refund
+             * @enum {string}
+             */
+            refund: "full" | "partial" | "none";
+            /** Refund Amount Kobo */
+            refund_amount_kobo?: number | null;
+        };
         /** CandidateList */
         app__schemas__admin_booking__CandidateList: {
             /** Items */
@@ -14418,6 +14902,14 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** CancelIn */
+        app__schemas__care_package__CancelIn: {
+            /**
+             * Reason
+             * @description why (optional for the patient)
+             */
+            reason?: string | null;
         };
         /** PriceOut */
         app__schemas__care_package__PriceOut: {
@@ -15383,6 +15875,8 @@ export interface operations {
             query: {
                 /** @description Payslip month in YYYY-MM format */
                 month: string;
+                /** @description csv (default): released earnings only. pdf: every earning of the month by status, with payouts (CG-X) */
+                format?: string;
             };
             header?: never;
             path?: never;
@@ -15390,13 +15884,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description CSV (released earnings) or, with format=pdf, the PDF payslip */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": unknown;
+                    "text/csv": unknown;
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */
@@ -18525,7 +19021,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review */
+            /** @description detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review; renewing (`renews_order_id`): order_not_renewable, renewal_not_open (detail.opens_on), already_renewed (detail.renewal_order_id) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -18624,6 +19120,100 @@ export interface operations {
             };
         };
     };
+    get_cancellation_preview_api_v1_packages_orders__order_id__cancellation_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelPreviewOut"];
+                };
+            };
+            /** @description detail.code order_not_found (also for another patient's order) or patient_profile_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_order_api_v1_packages_orders__order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["app__schemas__care_package__CancelIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelResultOut"];
+                };
+            };
+            /** @description detail.code order_not_found (also for another patient's order) or patient_profile_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description detail.code order_not_cancellable, nothing_to_cancel (last month), renewal_paid (cancel the paid renewal first; detail.renewal_order_id) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description detail.code payment_check_unavailable (an unpaid order: Paystack could not be asked whether it was paid); nothing changed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_payment_link_api_v1_packages_orders__order_id__payment_link_post: {
         parameters: {
             query?: never;
@@ -18655,7 +19245,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review */
+            /** @description detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review; renewing (`renews_order_id`): order_not_renewable, renewal_not_open (detail.opens_on), already_renewed (detail.renewal_order_id) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -18705,7 +19295,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review */
+            /** @description detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review; renewing (`renews_order_id`): order_not_renewable, renewal_not_open (detail.opens_on), already_renewed (detail.renewal_order_id) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -21234,6 +21824,10 @@ export interface operations {
                 /** @description true: money arrived for an order that could not take it */
                 refund_required?: boolean | null;
                 patient_id?: string | null;
+                /** @description true: only renewals; false: only first orders */
+                is_renewal?: boolean | null;
+                /** @description running orders whose term ends within this many days */
+                ends_within_days?: number | null;
                 /** @description the start of an order code */
                 q?: string | null;
                 limit?: number;
@@ -21283,6 +21877,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOrderDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancellation_preview_api_v1_admin_packages_orders__order_id__cancellation_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    raise_order_refund_api_v1_admin_packages_orders__order_id__refund_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminOrderRefundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_order_api_v1_admin_packages_orders__order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -22065,7 +22760,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CancelIn"];
+                "application/json": components["schemas"]["app__schemas__admin_booking__CancelIn"];
             };
         };
         responses: {
@@ -22928,6 +23623,7 @@ export interface operations {
                 status?: ("open" | "all" | "pending_approval" | "approved" | "processing" | "needs_attention" | "needs_review" | "failed" | "succeeded" | "rejected" | "closed") | null;
                 reason_code?: ("cancelled_by_booker" | "caregiver_cancelled" | "no_caregiver_found" | "admin_cancelled" | "paid_after_expiry" | "paid_after_cancellation" | "complaint" | "other") | null;
                 booking_id?: string | null;
+                order_id?: string | null;
                 /** @description Only refunds whose booking's refunds total above (true) or within (false) the Finance limit */
                 above_limit?: boolean | null;
                 limit?: number;

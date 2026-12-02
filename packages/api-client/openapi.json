@@ -1197,15 +1197,30 @@
               "title": "Month"
             },
             "description": "Payslip month in YYYY-MM format"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(csv|pdf)$",
+              "description": "csv (default): released earnings only. pdf: every earning of the month by status, with payouts (CG-X)",
+              "default": "csv",
+              "title": "Format"
+            },
+            "description": "csv (default): released earnings only. pdf: every earning of the month by status, with payouts (CG-X)"
           }
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "CSV (released earnings) or, with format=pdf, the PDF payslip",
             "content": {
               "application/json": {
                 "schema": {}
-              }
+              },
+              "text/csv": {},
+              "application/pdf": {}
             }
           },
           "422": {
@@ -5460,7 +5475,7 @@
           "care-packages"
         ],
         "summary": "Buy a care package: the server prices it, then starts the Paystack payment",
-        "description": "Re-prices the selection with the live catalogue (the same function as the quote), snapshots the price, term, discount,\nadd-ons, tasks, conditions, choices and the provider pay shares onto a new order, and returns it with `payment_url` (the\nPaystack checkout). The order is `pending_payment` until the payment is confirmed (webhook, or `verify-payment`); unpaid after\n`payment_expires_at` it expires. **201** for a new order, **200** when the same `idempotency_key` and request were already\nmade (the first order comes back, never a second). The body has no price and no patient: anything unlisted is a 422. If\n`expected_total_kobo` is sent and is no longer the server's total: 409 `price_changed`, nothing created.",
+        "description": "Re-prices the selection with the live catalogue (the same function as the quote), snapshots the price, term, discount,\nadd-ons, tasks, conditions, choices and the provider pay shares onto a new order, and returns it with `payment_url` (the\nPaystack checkout). The order is `pending_payment` until the payment is confirmed (webhook, or `verify-payment`); unpaid after\n`payment_expires_at` it expires. **201** for a new order, **200** when the same `idempotency_key` and request were already\nmade (the first order comes back, never a second). The body has no price and no patient: anything unlisted is a 422. If\n`expected_total_kobo` is sent and is no longer the server's total: 409 `price_changed`, nothing created.\n\n**Renewing.** Send `renews_order_id` to renew a paid, running order with the tier, term, tasks and add-ons in this body (the patient may\nchange them). The new term starts the day the old one ends and the link works until then; a renewal of that order that is not paid yet\n(the one made automatically a week before the end) is replaced; one that is paid is 409 `already_renewed`.",
         "operationId": "create_order_api_v1_packages_orders_post",
         "security": [
           {
@@ -5492,7 +5507,7 @@
             "description": "detail.code order_not_found (also for another patient's order) or patient_profile_not_found"
           },
           "409": {
-            "description": "detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review"
+            "description": "detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review; renewing (`renews_order_id`): order_not_renewable, renewal_not_open (detail.opens_on), already_renewed (detail.renewal_order_id)"
           },
           "422": {
             "description": "detail.code: the quote's codes (no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term) or choice_required, invalid_choice, choice_not_needed, invalid_start_date; anything else in the body is a plain validation error"
@@ -5665,6 +5680,133 @@
         }
       }
     },
+    "/api/v1/packages/orders/{order_id}/cancellation-preview": {
+      "get": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "What cancelling this order would do, before the patient confirms",
+        "description": "For the \"Cancel package\" confirmation screen. A paid order keeps serving the month that has started (`effective_on` is its last day);\nthe months after it are cancelled; the unused months are refunded at the monthly price, less the upfront term discount that no longer\napplies (`unused_value_kobo`, `discount_clawed_back_kobo`, `refund_kobo`). **`refund_kobo` is a suggestion: a person at Oakly approves the\nrefund and may approve less.** `can_cancel` false says why in `blocked_code`.",
+        "operationId": "get_cancellation_preview_api_v1_packages_orders__order_id__cancellation_preview_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelPreviewOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "detail.code order_not_found (also for another patient's order) or patient_profile_not_found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/packages/orders/{order_id}/cancel": {
+      "post": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "Cancel a package: it ends with the month that has started; the unused months are refunded after approval",
+        "description": "Cancels the order. **A paid package keeps serving the month that has started; the later months are cancelled** (their carers\nreleased, their visits cancelled) and a refund REQUEST for the unused months is created: a person at Oakly approves it, nothing is\nrefunded automatically. An unpaid order is just closed. Repeating the call changes nothing (`outcome: already_cancelled`). Read the\nresult in `order.cancellation`.",
+        "operationId": "cancel_order_api_v1_packages_orders__order_id__cancel_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/app__schemas__care_package__CancelIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelResultOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "detail.code order_not_found (also for another patient's order) or patient_profile_not_found"
+          },
+          "409": {
+            "description": "detail.code order_not_cancellable, nothing_to_cancel (last month), renewal_paid (cancel the paid renewal first; detail.renewal_order_id)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "detail.code payment_check_unavailable (an unpaid order: Paystack could not be asked whether it was paid); nothing changed"
+          }
+        }
+      }
+    },
     "/api/v1/packages/orders/{order_id}/payment-link": {
       "post": {
         "tags": [
@@ -5722,7 +5864,7 @@
             "description": "detail.code order_not_found (also for another patient's order) or patient_profile_not_found"
           },
           "409": {
-            "description": "detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review"
+            "description": "detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review; renewing (`renews_order_id`): order_not_renewable, renewal_not_open (detail.opens_on), already_renewed (detail.renewal_order_id)"
           },
           "422": {
             "description": "detail.code: the quote's codes (no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term) or choice_required, invalid_choice, choice_not_needed, invalid_start_date; anything else in the body is a plain validation error"
@@ -5773,7 +5915,7 @@
             "description": "detail.code order_not_found (also for another patient's order) or patient_profile_not_found"
           },
           "409": {
-            "description": "detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review"
+            "description": "detail.code idempotency_key_reused, price_changed (detail.current_total_kobo), order_already_paid, order_not_payable, payment_window_expired, payment_link_in_progress or payment_under_review; renewing (`renews_order_id`): order_not_renewable, renewal_not_open (detail.opens_on), already_renewed (detail.renewal_order_id)"
           },
           "422": {
             "description": "detail.code: the quote's codes (no_tasks_selected, unknown_task, unknown_condition, unknown_addon, addon_not_available, tier_unavailable, package_unavailable, invalid_term) or choice_required, invalid_choice, choice_not_needed, invalid_start_date; anything else in the body is a plain validation error"
@@ -9605,6 +9747,44 @@
             }
           },
           {
+            "name": "is_renewal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "true: only renewals; false: only first orders",
+              "title": "Is Renewal"
+            },
+            "description": "true: only renewals; false: only first orders"
+          },
+          {
+            "name": "ends_within_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 60,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "running orders whose term ends within this many days",
+              "title": "Ends Within Days"
+            },
+            "description": "running orders whose term ends within this many days"
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
@@ -9702,6 +9882,172 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminOrderDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/packages/orders/{order_id}/cancellation-preview": {
+      "get": {
+        "tags": [
+          "admin-care-packages"
+        ],
+        "summary": "What cancelling this order would do",
+        "operationId": "cancellation_preview_api_v1_admin_packages_orders__order_id__cancellation_preview_get",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/packages/orders/{order_id}/refund-request": {
+      "post": {
+        "tags": [
+          "admin-care-packages"
+        ],
+        "summary": "Raise a refund for an order that is not running (money that arrived after it expired or was cancelled)",
+        "description": "The way back for an order flagged `refund_required` (a payment that arrived after it expired or was cancelled) or a cancelled one\nwhose request was never made. It waits in the refund queue for a DIFFERENT admin to approve (RF-D11). Amount in kobo, at most what is\nleft to refund.",
+        "operationId": "raise_order_refund_api_v1_admin_packages_orders__order_id__refund_request_post",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminOrderRefundIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Raise Order Refund Api V1 Admin Packages Orders  Order Id  Refund Request Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/packages/orders/{order_id}/cancel": {
+      "post": {
+        "tags": [
+          "admin-care-packages"
+        ],
+        "summary": "Cancel an order on the patient's behalf (audited; the refund still needs a second admin to approve)",
+        "description": "Same rules as the patient's cancel. The refund request is raised as STAFF, so a different admin must approve it (RF-D11); it still goes\nthrough the Finance limit like any refund. A reason is required and is audited (`package_order.cancel`).",
+        "operationId": "cancel_order_api_v1_admin_packages_orders__order_id__cancel_post",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCancelIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Cancel Order Api V1 Admin Packages Orders  Order Id  Cancel Post"
                 }
               }
             }
@@ -11175,7 +11521,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CancelIn"
+                "$ref": "#/components/schemas/app__schemas__admin_booking__CancelIn"
               }
             }
           }
@@ -12794,6 +13140,23 @@
                 }
               ],
               "title": "Booking Id"
+            }
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order Id"
             }
           },
           {
@@ -15774,6 +16137,23 @@
         ],
         "title": "AddressOut"
       },
+      "AdminCancelIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "description": "required: it is audited"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "AdminCancelIn"
+      },
       "AdminCarePlanCreate": {
         "properties": {
           "template_id": {
@@ -16617,6 +16997,23 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "renews_order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renews Order Id",
+            "description": "set on a renewal: the order it continues"
+          },
           "staffed_months": {
             "items": {
               "type": "integer"
@@ -16657,11 +17054,6 @@
             "type": "string",
             "format": "date",
             "title": "Starts On"
-          },
-          "ends_on": {
-            "type": "string",
-            "format": "date",
-            "title": "Ends On"
           },
           "price": {
             "$ref": "#/components/schemas/OrderPriceOut"
@@ -16778,6 +17170,33 @@
           "idempotency_key": {
             "type": "string",
             "title": "Idempotency Key"
+          },
+          "cancellation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CancellationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refund_kobo": {
+            "type": "integer",
+            "title": "Refund Kobo",
+            "description": "what has actually been refunded (succeeded refunds)",
+            "default": 0
+          },
+          "cancelled_by_admin_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By Admin Id"
           }
         },
         "type": "object",
@@ -16796,13 +17215,13 @@
           "paid_at",
           "refund_required",
           "created_at",
+          "ends_on",
           "staffed_months",
           "refund_needs_finance_review",
           "staffing",
           "slots",
           "plan",
           "starts_on",
-          "ends_on",
           "price",
           "addons",
           "task_codes",
@@ -16853,6 +17272,46 @@
           "offset"
         ],
         "title": "AdminOrderList"
+      },
+      "AdminOrderRefundIn": {
+        "properties": {
+          "amount_kobo": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "title": "Amount Kobo",
+            "description": "at most what is left to refund"
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "paid_after_expiry",
+              "paid_after_cancellation",
+              "admin_cancelled",
+              "complaint",
+              "other"
+            ],
+            "title": "Reason Code"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount_kobo",
+          "reason_code"
+        ],
+        "title": "AdminOrderRefundIn"
       },
       "AdminOrderRow": {
         "properties": {
@@ -16929,6 +17388,24 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On",
+            "description": "the last day of the term (for the 'ending in 7 days' filter)"
+          },
+          "renews_order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renews Order Id",
+            "description": "set on a renewal: the order it continues"
           }
         },
         "type": "object",
@@ -16946,7 +17423,8 @@
           "payment_status",
           "paid_at",
           "refund_required",
-          "created_at"
+          "created_at",
+          "ends_on"
         ],
         "title": "AdminOrderRow"
       },
@@ -17147,6 +17625,17 @@
               }
             ],
             "title": "Caregiver Name"
+          },
+          "pending_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "an admin's offer still waiting for the caregiver's answer; null when none"
           }
         },
         "type": "object",
@@ -21772,56 +22261,6 @@
         ],
         "title": "CancelBookingResponse"
       },
-      "CancelIn": {
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 2000,
-            "title": "Reason"
-          },
-          "reason_code": {
-            "type": "string",
-            "enum": [
-              "patient_request",
-              "no_supply",
-              "caregiver_no_show",
-              "safety",
-              "duplicate",
-              "other"
-            ],
-            "title": "Reason Code"
-          },
-          "refund": {
-            "type": "string",
-            "enum": [
-              "full",
-              "partial",
-              "none"
-            ],
-            "title": "Refund"
-          },
-          "refund_amount_kobo": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "exclusiveMinimum": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Refund Amount Kobo"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "reason",
-          "reason_code",
-          "refund"
-        ],
-        "title": "CancelIn"
-      },
       "CancelPolicyOut": {
         "properties": {
           "free_hours": {
@@ -21857,6 +22296,207 @@
           "late_fee_percent"
         ],
         "title": "CancelPolicyOut"
+      },
+      "CancelPreviewOut": {
+        "properties": {
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel"
+          },
+          "blocked_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Code",
+            "description": "already_cancelled | nothing_to_cancel | order_not_cancellable"
+          },
+          "blocked_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Message"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind",
+            "description": "paid | unpaid"
+          },
+          "effective_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective On",
+            "description": "the last day of care"
+          },
+          "months_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months Used"
+          },
+          "months_unused": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months Unused"
+          },
+          "monthly_list_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly List Kobo",
+            "description": "package plus add-ons, per month, BEFORE the upfront discount"
+          },
+          "paid_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Kobo"
+          },
+          "unused_value_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unused Value Kobo",
+            "description": "months_unused x monthly_list_kobo"
+          },
+          "discount_clawed_back_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Clawed Back Kobo",
+            "description": "the upfront term discount, taken back out of the unused months"
+          },
+          "refund_kobo": {
+            "type": "integer",
+            "title": "Refund Kobo",
+            "description": "the suggested refund; Oakly approves it and may approve less",
+            "default": 0
+          },
+          "already_refunded_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Already Refunded Kobo"
+          },
+          "needs_approval": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Approval",
+            "description": "true for a paid order: a person approves the refund, nothing is automatic"
+          },
+          "voids": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voids",
+            "description": "{slots, visits}: how many of the later months' slots and visits are cancelled"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "can_cancel"
+        ],
+        "title": "CancelPreviewOut"
+      },
+      "CancelResultOut": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "title": "Outcome",
+            "description": "cancelled | already_cancelled (a repeat of the same request: nothing changed)"
+          },
+          "order": {
+            "$ref": "#/components/schemas/OrderOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "order"
+        ],
+        "title": "CancelResultOut"
       },
       "CancelTermsNowOut": {
         "properties": {
@@ -22151,6 +22791,149 @@
         ],
         "title": "CancelTiersOut",
         "description": "The booker-cancel tiers (admin booking policy fields): free before ``free_hours`` to the start, ``fee_percent`` of the\nservice fee between ``late_hours`` and ``free_hours``, ``late_fee_percent`` inside ``late_hours`` (or once on the way)."
+      },
+      "CancellationOut": {
+        "properties": {
+          "cancelled_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cancelled At"
+          },
+          "effective_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective On",
+            "description": "the last day of care: the month that had started keeps running until then"
+          },
+          "months_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months Used",
+            "description": "months that had started: used, never refunded"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By",
+            "description": "patient | admin"
+          },
+          "refund": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CancellationRefundOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when nothing was refundable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cancelled_at",
+          "effective_on",
+          "months_used",
+          "reason",
+          "cancelled_by",
+          "refund"
+        ],
+        "title": "CancellationOut"
+      },
+      "CancellationRefundOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "pending_approval | approved | processing | needs_attention | needs_review | failed | succeeded | rejected | closed. Oakly approves every refund: `pending_approval` is 'we are reviewing it'"
+          },
+          "suggested_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Kobo",
+            "description": "what the cancel rule worked out; Oakly may approve less, never more"
+          },
+          "approved_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Kobo",
+            "description": "null until Oakly approves"
+          },
+          "refunded_kobo": {
+            "type": "integer",
+            "title": "Refunded Kobo",
+            "description": "what has actually been sent back so far"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "suggested_kobo",
+          "approved_kobo",
+          "refunded_kobo",
+          "requested_at",
+          "processed_at"
+        ],
+        "title": "CancellationRefundOut"
       },
       "Candidate": {
         "properties": {
@@ -30373,6 +31156,123 @@
         ],
         "title": "OrderAddonOut"
       },
+      "OrderContextOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months"
+          },
+          "months_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months Used",
+            "description": "months that had started when the order was cancelled: used, never refunded"
+          },
+          "cancel_effective_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Effective On"
+          },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "total_naira": {
+            "type": "number",
+            "title": "Total Naira",
+            "description": "what the order PAID"
+          },
+          "paystack_fee_naira": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paystack Fee Naira"
+          },
+          "refunded_naira": {
+            "type": "number",
+            "title": "Refunded Naira",
+            "description": "committed to refunds of this order (approved or further on, this one included)"
+          },
+          "refundable_naira": {
+            "type": "number",
+            "title": "Refundable Naira"
+          },
+          "staffed_months": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Staffed Months",
+            "description": "months in which a caregiver took a position: look at these before approving more than the unused months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "plan",
+          "status",
+          "term_months",
+          "months_used",
+          "cancel_effective_on",
+          "cancelled_by",
+          "cancel_reason",
+          "total_naira",
+          "paystack_fee_naira",
+          "refunded_naira",
+          "refundable_naira",
+          "staffed_months"
+        ],
+        "title": "OrderContextOut",
+        "description": "What a refund of a care package ORDER is about (instead of a booking)."
+      },
       "OrderCreateIn": {
         "properties": {
           "idempotency_key": {
@@ -30518,6 +31418,19 @@
             ],
             "title": "Channels",
             "description": "Optional. Which payment methods Paystack's checkout page offers: [\"card\"], [\"bank_transfer\"] or both. Left out, Paystack shows its own default channels. Only applied when the payment link is first made: the same booking always keeps the link it was created with."
+          },
+          "renews_order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renews Order Id",
+            "description": "renew THIS order with the tier, term, tasks and add-ons sent here (the normal checkout, so the patient may change tier or term). The new term starts the day the old one ends; `starts_on` must be left out (or be that day). Needs a paid, running order inside its renewal window; an unpaid renewal of it is replaced"
           }
         },
         "additionalProperties": false,
@@ -30745,6 +31658,64 @@
             "type": "array",
             "title": "Care Team",
             "description": "one entry per carer/nurse position per month created so far (empty until paid, and for a moment after)"
+          },
+          "renews_order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renews Order Id",
+            "description": "set on a renewal: the order it continues"
+          },
+          "renewal_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenewalOfOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "set on a renewal: what it renews and how the price moved"
+          },
+          "renewal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenewalOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the order's most recent renewal (any status), or null when it has none"
+          },
+          "cancellation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CancellationOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "set once the order is cancelled (status `cancelled`, or `expired` for an unpaid renewal): what was cancelled, until when care continues, and the refund"
+          },
+          "renewal_opens_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renewal Opens On",
+            "description": "for a paid running order: the first day its renewal can exist (null otherwise)"
           },
           "payment_error": {
             "anyOf": [
@@ -31035,6 +32006,64 @@
             "type": "array",
             "title": "Care Team",
             "description": "one entry per carer/nurse position per month created so far (empty until paid, and for a moment after)"
+          },
+          "renews_order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renews Order Id",
+            "description": "set on a renewal: the order it continues"
+          },
+          "renewal_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenewalOfOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "set on a renewal: what it renews and how the price moved"
+          },
+          "renewal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenewalOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the order's most recent renewal (any status), or null when it has none"
+          },
+          "cancellation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CancellationOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "set once the order is cancelled (status `cancelled`, or `expired` for an unpaid renewal): what was cancelled, until when care continues, and the refund"
+          },
+          "renewal_opens_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renewal Opens On",
+            "description": "for a paid running order: the first day its renewal can exist (null otherwise)"
           }
         },
         "type": "object",
@@ -33799,6 +34828,39 @@
         ],
         "title": "PayoutUnfreezeIn"
       },
+      "PendingOfferOut": {
+        "properties": {
+          "caregiver_id": {
+            "type": "string",
+            "title": "Caregiver Id"
+          },
+          "caregiver_name": {
+            "type": "string",
+            "title": "Caregiver Name",
+            "description": "shortened (\"Ada O.\") unless the admin has people.pii"
+          },
+          "offered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Offered At",
+            "description": "when the admin made the offer (naive UTC)"
+          },
+          "offered_by": {
+            "type": "string",
+            "title": "Offered By",
+            "description": "the admin who made it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "caregiver_id",
+          "caregiver_name",
+          "offered_at",
+          "offered_by"
+        ],
+        "title": "PendingOfferOut",
+        "description": "An admin's \"Offer to caregiver\" still waiting for the caregiver's answer (ADM-12). Null when there is none: no offer by hand,\nor the caregiver answered it, or someone took the booking. Read it before offering again."
+      },
       "PlanAdminOut": {
         "properties": {
           "version": {
@@ -35253,9 +36315,40 @@
             "title": "Id"
           },
           "booking_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Booking Id"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id",
+            "description": "null for a care package order's refund (see order_id)"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "order_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Code"
           },
           "booking_code": {
             "anyOf": [
@@ -35467,7 +36560,25 @@
             "title": "Available Actions"
           },
           "booking": {
-            "$ref": "#/components/schemas/BookingContextOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookingContextOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null for a care package order's refund (see order)"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderContextOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "suggestion_why": {
             "type": "string",
@@ -35611,9 +36722,40 @@
             "title": "Id"
           },
           "booking_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Booking Id"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id",
+            "description": "null for a care package order's refund (see order_id)"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "order_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Code"
           },
           "booking_code": {
             "anyOf": [
@@ -36001,6 +37143,134 @@
           "status"
         ],
         "title": "RefundSummary"
+      },
+      "RenewalOfOut": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "order_code": {
+            "type": "string",
+            "title": "Order Code"
+          },
+          "previous_term_months": {
+            "type": "integer",
+            "title": "Previous Term Months"
+          },
+          "previous_monthly_total_kobo": {
+            "type": "integer",
+            "title": "Previous Monthly Total Kobo",
+            "description": "package plus add-ons, per month, on the order being renewed"
+          },
+          "monthly_total_kobo": {
+            "type": "integer",
+            "title": "Monthly Total Kobo",
+            "description": "the same on this renewal, at today's catalogue price"
+          },
+          "monthly_change_kobo": {
+            "type": "integer",
+            "title": "Monthly Change Kobo",
+            "description": "monthly_total_kobo - previous_monthly_total_kobo; positive means it costs more now"
+          },
+          "price_changed": {
+            "type": "boolean",
+            "title": "Price Changed"
+          },
+          "previous_total_kobo": {
+            "type": "integer",
+            "title": "Previous Total Kobo"
+          },
+          "total_kobo": {
+            "type": "integer",
+            "title": "Total Kobo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "order_code",
+          "previous_term_months",
+          "previous_monthly_total_kobo",
+          "monthly_total_kobo",
+          "monthly_change_kobo",
+          "price_changed",
+          "previous_total_kobo",
+          "total_kobo"
+        ],
+        "title": "RenewalOfOut",
+        "description": "On a renewal: what it renews and what changed in the price, so the patient sees a price change BEFORE paying."
+      },
+      "RenewalOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "order_code": {
+            "type": "string",
+            "title": "Order Code"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "pending_payment | active | expired | cancelled | completed"
+          },
+          "payment_status": {
+            "type": "string",
+            "title": "Payment Status"
+          },
+          "term_months": {
+            "type": "integer",
+            "title": "Term Months"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "total_kobo": {
+            "type": "integer",
+            "title": "Total Kobo"
+          },
+          "payment_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Payment Expires At"
+          },
+          "payment_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Url",
+            "description": "the Paystack checkout link; present only while the renewal can still be paid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "order_code",
+          "status",
+          "payment_status",
+          "term_months",
+          "starts_on",
+          "ends_on",
+          "total_kobo",
+          "payment_expires_at",
+          "payment_url"
+        ],
+        "title": "RenewalOut",
+        "description": "On the order being renewed: its most recent renewal."
       },
       "RequestChangesIn": {
         "properties": {
@@ -37017,6 +38287,17 @@
           "label": {
             "type": "string",
             "title": "Label"
+          },
+          "pending_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "an admin's offer still waiting for the caregiver's answer; null when none"
           }
         },
         "type": "object",
@@ -38146,6 +39427,16 @@
           "waiting_minutes": {
             "type": "integer",
             "title": "Waiting Minutes"
+          },
+          "pending_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -39898,6 +41189,56 @@
         ],
         "title": "_Price"
       },
+      "app__schemas__admin_booking__CancelIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason"
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "patient_request",
+              "no_supply",
+              "caregiver_no_show",
+              "safety",
+              "duplicate",
+              "other"
+            ],
+            "title": "Reason Code"
+          },
+          "refund": {
+            "type": "string",
+            "enum": [
+              "full",
+              "partial",
+              "none"
+            ],
+            "title": "Refund"
+          },
+          "refund_amount_kobo": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Amount Kobo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "reason_code",
+          "refund"
+        ],
+        "title": "CancelIn"
+      },
       "app__schemas__admin_booking__CandidateList": {
         "properties": {
           "items": {
@@ -40082,6 +41423,26 @@
           "created_at"
         ],
         "title": "AttemptOut"
+      },
+      "app__schemas__care_package__CancelIn": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "why (optional for the patient)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CancelIn"
       },
       "app__schemas__care_package__PriceOut": {
         "properties": {
