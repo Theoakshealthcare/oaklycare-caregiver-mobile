@@ -22,7 +22,7 @@ describe("Package staffing queue: overdue places", () => {
     render(withAuth(READER, <StaffingQueue />));
     expect(await screen.findByText("Overdue: 20 days unfilled")).toBeInTheDocument();
     expect(screen.getByText("The patient may now cancel this place for a refund.")).toBeInTheDocument();
-    expect(calls[0].search).not.toContain("overdue");
+    expect(calls[0]!.search).not.toContain("overdue");
 
     await user.selectOptions(screen.getByLabelText("Overdue"), "Overdue only");
     await waitFor(() => expect(calls.at(-1)!.search).toContain("overdue=true"));
