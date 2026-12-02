@@ -4,7 +4,8 @@
  *
  * Permissions: every read needs `bookings.read` (there is no `packages.read`); every catalogue or pay-weight write needs
  * `pricing.write` (checked on the page, and again by the backend); assigning a caregiver to a slot is the existing booking
- * assign action and needs `bookings.assign`. An order keeps the price and pay shares it was sold with: a catalogue edit
+ * assign action and needs `bookings.assign`; cancelling a place nobody took (or the whole package when every place is empty)
+ * needs `bookings.cancel` and an audited reason. An order keeps the price and pay shares it was sold with: a catalogue edit
  * reaches the next quote and the next order only.
  */
 import type { Schemas } from "@oakly/api-client";
@@ -27,10 +28,13 @@ export type DiscountsItem = Schemas["DiscountsAdminOut"];
 export type PayWeight = Schemas["PayWeightOut"];
 export type PlanShare = Schemas["PlanShareOut"];
 export type PayItem = Schemas["PayWeightsAdminOut"];
+export type Unfilled = Schemas["UnfilledOut"];
+export type UnfilledPosition = Schemas["UnfilledPositionOut"];
 
 export const PACKAGES_READ = ["bookings.read"];
 export const PACKAGES_WRITE = "pricing.write";
 export const SLOT_ASSIGN = "bookings.assign";
+export const PLACE_CANCEL = "bookings.cancel";
 
 export const PACKAGES_KEY = ["packages"] as const;
 export const CATALOGUE_KEY = [...PACKAGES_KEY, "catalogue"] as const;
@@ -51,6 +55,12 @@ export const FAMILIES = ["carer", "nurse", "combo"] as const;
 export const ORDER_STATUSES = ["pending_payment", "active", "completed", "cancelled", "expired"] as const;
 export const ORDER_PAYMENT_STATUSES = ["pending", "paid", "failed"] as const;
 export const STAFFING_STATUSES = ["unfilled", "replacing", "open"] as const;
+/** The staffing queue's `overdue` filter: the unfilled alert fired (nobody took a month-1 place within the grace days), or not. */
+export const OVERDUE_FILTERS = [
+  { value: "", label: "All" },
+  { value: "true", label: "Overdue only" },
+  { value: "false", label: "Not overdue" },
+] as const;
 export const ORDERS_PAGE_SIZE = 25;
 
 export const STAFFING_LABELS: Record<string, string> = {
@@ -64,7 +74,18 @@ export const SLOT_STATUS_HINT: Record<string, string> = {
   open: "Being offered to caregivers now.",
   filled: "A caregiver has accepted.",
   done: "The month's visits are finished.",
-  void: "Cancelled with the order.",
+  void: "Cancelled with the order, or the place was cancelled.",
+};
+
+/** Why a place (or the whole package) can't be cancelled under the unfilled rule, as the backend's `blocked_code` says. */
+export const UNFILLED_BLOCKED: Record<string, string> = {
+  slot_filled: "A caregiver took it",
+  option_not_open: "Not yet: the option opens later",
+  last_position: "The only place left: cancel the whole package",
+  refund_in_progress: "Another refund of this order is being reviewed",
+  already_cancelled: "Already cancelled",
+  order_cancelled: "The order is cancelled",
+  order_not_running: "The order is not running",
 };
 /** A slot an admin can still put a caregiver on. */
 export const ASSIGNABLE_SLOT_STATUSES = ["unfilled", "open", "replacing"];
@@ -112,12 +133,55 @@ export async function fetchOrder(id: string) {
   return unwrap(await getApi().GET("/api/v1/admin/packages/orders/{order_id}", { params: { path: { order_id: id } } }));
 }
 
-export async function fetchStaffingQueue(query: { status?: string; offset?: number }) {
+export async function fetchStaffingQueue(query: { status?: string; overdue?: boolean; offset?: number }) {
   return unwrap(
     await getApi().GET("/api/v1/admin/packages/staffing-queue", {
-      params: { query: { status: (query.status || undefined) as never, limit: ORDERS_PAGE_SIZE, offset: query.offset ?? 0 } },
+      params: { query: { status: (query.status || undefined) as never, overdue: query.overdue, limit: ORDERS_PAGE_SIZE, offset: query.offset ?? 0 } },
     }),
   );
+}
+
+/** The month-1 places of an order under the unfilled rule: days waited, the alert, the patient's cancel option and its refund. */
+export async function fetchUnfilled(orderId: string): Promise<Unfilled> {
+  return unwrap(await getApi().GET("/api/v1/admin/packages/orders/{order_id}/unfilled-slots", { params: { path: { order_id: orderId } } }));
+}
+
+/**
+ * Is the order worth reading the unfilled places for? A running paid order whose term moved, or where a place was alerted (nobody
+ * took it within the grace days) or cancelled. Before the alert there is nothing an admin can do here that the queue does not show.
+ */
+export function mayHaveUnfilledPlaces(o: Pick<OrderDetail, "status" | "payment_status" | "cancellation" | "extension_days" | "slots">): boolean {
+  if (o.status !== "active" || o.payment_status !== "paid" || o.cancellation) return false;
+  return o.extension_days > 0 || o.slots.some((s) => s.unstaffed_alerted_at || s.position_cancelled_at);
+}
+
+/**
+ * The answer of an admin cancel (untyped in the spec). A place: the refund it raised and the refreshed places. The whole package:
+ * the order as the detail page reads it, with its `cancellation`.
+ */
+export interface UnfilledCancelResult {
+  outcome: string;
+  refund_id?: string | null;
+  suggested_refund_kobo?: number;
+  unfilled?: Unfilled;
+  order?: OrderDetail;
+}
+
+/** Cancels a place nobody ever took, for the patient (`bookings.cancel`, audited). The refund request is raised as staff. */
+export async function cancelUnfilledPlace(orderId: string, slotId: string, reason: string) {
+  return unwrap(
+    await getApi().POST("/api/v1/admin/packages/orders/{order_id}/slots/{slot_id}/cancel", {
+      params: { path: { order_id: orderId, slot_id: slotId } },
+      body: { reason },
+    }),
+  ) as UnfilledCancelResult;
+}
+
+/** Cancels the whole package because nobody ever took any place (`bookings.cancel`, audited). */
+export async function cancelUnfilledOrder(orderId: string, reason: string) {
+  return unwrap(
+    await getApi().POST("/api/v1/admin/packages/orders/{order_id}/cancel-unfilled", { params: { path: { order_id: orderId } }, body: { reason } }),
+  ) as UnfilledCancelResult;
 }
 
 // ---- writes (each sends the `version` it was shown) ----

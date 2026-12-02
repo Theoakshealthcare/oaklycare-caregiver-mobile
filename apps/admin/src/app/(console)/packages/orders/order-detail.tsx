@@ -28,6 +28,8 @@ import {
   readPayTerms,
 } from "@/lib/packages";
 
+import { UnfilledCard } from "./unfilled-card";
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="grid content-start gap-2 rounded-lg border p-4">
@@ -100,6 +102,8 @@ export function OrderView({ id }: { id: string }) {
 
       {o.cancellation ? <CancellationCard cancellation={o.cancellation} /> : null}
 
+      <UnfilledCard o={o} onDone={setNotice} />
+
       <StaffingCard o={o} onDone={setNotice} />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -138,13 +142,14 @@ function StaffingCard({ o, onDone }: { o: OrderDetail; onDone: (n: string) => vo
           <div key={m} className="grid gap-1">
             <h3 className="text-sm font-medium">Month {m}</h3>
             <div className="relative overflow-x-auto rounded-md border">
-              <table className="w-full min-w-[40rem] text-left text-sm">
+              <table className="w-full min-w-[48rem] text-left text-sm">
                 <caption className="sr-only">Positions in month {m}</caption>
                 <thead className="border-b bg-muted text-xs uppercase tracking-wide text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-3 py-2">Position</th>
                     <th scope="col" className="px-3 py-2">Status</th>
                     <th scope="col" className="px-3 py-2">Caregiver</th>
+                    <th scope="col" className="px-3 py-2">Unfilled rule</th>
                     <th scope="col" className="px-3 py-2 text-right">Pay</th>
                     <th scope="col" className="px-3 py-2">
                       <span className="sr-only">Actions</span>
@@ -162,6 +167,9 @@ function StaffingCard({ o, onDone }: { o: OrderDetail; onDone: (n: string) => vo
                           <p className="mt-1 text-xs text-muted-foreground">{SLOT_STATUS_HINT[s.status]}</p>
                         </td>
                         <td className="px-3 py-2">{s.caregiver_name ?? "—"}</td>
+                        <td className="px-3 py-2">
+                          <SlotRuleNotes s={s} />
+                        </td>
                         <td className="px-3 py-2 text-right whitespace-nowrap">{formatNaira(s.provider_pay_kobo)}</td>
                         <td className="px-3 py-2">
                           <div className="flex flex-wrap justify-end gap-2">
@@ -194,6 +202,32 @@ function StaffingCard({ o, onDone }: { o: OrderDetail; onDone: (n: string) => vo
         />
       ) : null}
     </Section>
+  );
+}
+
+/**
+ * The unfilled rule's fields on one slot (unfilled guide 3.2): when a caregiver first took it, the days it waited and the alert,
+ * the make-up days added to it (and the pay added for them on a longer package), and a place cancellation.
+ */
+function SlotRuleNotes({ s }: { s: OrderSlot }) {
+  const lines: string[] = [];
+  if (s.position_cancelled_at) lines.push(`Place cancelled ${formatWat(s.position_cancelled_at)}`);
+  if (s.first_filled_at) lines.push(`First taken ${formatWat(s.first_filled_at)}`);
+  else if (s.month_index === 1 && s.status !== "void") lines.push("Never taken");
+  if (s.unstaffed_days > 0) lines.push(`Waited ${s.unstaffed_days} ${s.unstaffed_days === 1 ? "day" : "days"}`);
+  if (s.unstaffed_alerted_at) lines.push(`Alerted ${formatWat(s.unstaffed_alerted_at)}`);
+  if (s.makeup_days > 0) {
+    lines.push(
+      `Make-up: ${s.makeup_days} ${s.makeup_days === 1 ? "day" : "days"}${s.makeup_pay_kobo > 0 ? `, ${formatNaira(s.makeup_pay_kobo)} pay added` : ", no pay added"}`,
+    );
+  }
+  if (lines.length === 0) return <span className="text-muted-foreground">—</span>;
+  return (
+    <ul className="grid gap-0.5 text-xs">
+      {lines.map((l) => (
+        <li key={l}>{l}</li>
+      ))}
+    </ul>
   );
 }
 
@@ -257,6 +291,11 @@ function PriceCard({ o }: { o: OrderDetail }) {
         </Row>
         <Row label="Term">
           {formatWatDate(o.starts_on)} to {formatWatDate(o.ends_on)}
+          {o.extension_days > 0 ? (
+            <span className="ml-1 text-xs text-muted-foreground">
+              (extended by {o.extension_days} {o.extension_days === 1 ? "day" : "days"} for places nobody took; no charge)
+            </span>
+          ) : null}
         </Row>
       </dl>
       <p className="text-xs text-muted-foreground">Changing the catalogue never changes an order already sold.</p>
