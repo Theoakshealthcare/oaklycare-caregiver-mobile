@@ -5,17 +5,21 @@ import Link from "next/link";
 
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
+import { visibleNav } from "@/lib/nav";
 
-/** Placeholder until the bookings and money packages (A2/A3) add dashboard data. */
+/** Placeholder until the dashboard figures are built: a welcome and the way into the work the admin's roles cover. */
 export function OverviewPlaceholder() {
   const { admin, can } = useAuth();
+  const permissions = admin?.permissions ?? [];
   const first = admin?.full_name.split(" ")[0] ?? "";
   return (
     <div className="grid max-w-3xl gap-6">
       <div>
         <h1 className="text-2xl font-semibold">Welcome{first ? `, ${first}` : ""}</h1>
         <p className="text-sm text-muted-foreground">
-          Dashboard figures arrive with the bookings and money modules. Until then, start from a queue.
+          {visibleNav(permissions).some((group) => group.items.some((item) => item.href !== "/"))
+            ? "Dashboard figures are not built yet. Start from a page in the menu."
+            : "Dashboard figures are not built yet, and your role does not open any other page. Ask a Super Admin if you need access."}
         </p>
       </div>
       {can("caregivers.read") ? (
