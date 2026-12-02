@@ -51,7 +51,8 @@
 | Endpoint, live | Scratch stack (backend `develop` `682c6d3`): 200 `application/pdf`, `Content-Disposition: attachment; filename="fallguard-result-2026-12-02.pdf"`, `Cache-Control: no-store`, body starts `%PDF-1.4`; someone else's id 404 `fallguard_assessment_not_found`; no token 401. `docs/captures/fallguard-pdf/pdf-endpoint-live.json`. |
 | Simulator (iPhone 17 Pro, iOS 26.2) | Against a local API (backend `develop` `682c6d3`, scratch DB). A reopened HIGH result shows both buttons (`01`). Download: busy state (`02`); closing the folder picker sends no request (the API log count stayed the same) and says nothing (`03`); choosing On My iPhone writes a real 24,686-byte `%PDF-1.4` file (`05`, checked on the simulator's disk); a second download is saved as `-2` (`06`). Share: the sheet opens on `oakly-fallguard-2026-12-02`, PDF, 25 KB (`07`); closing it says nothing and leaves no PDF in the app's container (`08`). With the API stopped: "Can't reach Oakly. Check your internet connection and try again." (`09`). |
 | Found on the simulator, fixed | The save line said "File Provider Storage" (iOS's internal name for On My iPhone) (`04`); it now says "On My iPhone" (`folderLabel`, test added). |
-| Not seen | The 375 pt phone (iPhone 13 mini access was not granted in time), Android, the 404 `fallguard_no_summary` on a device (an earlier check cannot be made through the API; Jest covers it). |
+| 375 pt phone (iPhone 13 mini, iOS 26.2) | After the merge, on `main` `2d8b143`: the two buttons fit side by side with no truncation (`10`); Download to On My iPhone shows "Saved oakly-fallguard-2026-12-02.pdf to On My iPhone." wrapped on two lines (`11`); the share sheet opens on the 25 KB PDF and closing it says nothing (`12`). Nothing to fix. |
+| Not seen | Android, the 404 `fallguard_no_summary` on a device (an earlier check cannot be made through the API; Jest covers it). |
 
 ## Operate / roll back
 
@@ -59,7 +60,6 @@ Nothing to deploy beyond the app. Revert the PR to remove the buttons; the backe
 
 ## Follow-ups
 
-- The 375 pt phone check (iPhone 13 mini).
 - Android not seen on a device or emulator (the folder picker there is the system's; `createFile` may rename on a clash itself).
 - Under-60 referral has no PDF button: decide whether the referral should be downloadable (the backend may have a summary for it).
 - "Set reminders" is still not built (no endpoint).
