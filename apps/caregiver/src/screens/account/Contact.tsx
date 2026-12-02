@@ -44,7 +44,7 @@ const Contact: React.FC = () => {
       <Channel
         icon="mail"
         label="Send an email"
-        detail={`send us an email at ${CONTACT_EMAIL}`}
+        detail={`Send us an email at ${CONTACT_EMAIL}`}
         onPress={() => void Linking.openURL(`mailto:${CONTACT_EMAIL}`)}
       />
       {/* No dead row: WhatsApp appears only once the owner supplies a number (DP1-24). Calling stays hidden (CALLING_ENABLED). */}
