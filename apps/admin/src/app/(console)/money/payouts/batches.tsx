@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Select } from "@/components/ui/input";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { errorMessage } from "@/lib/api";
-import { formatNaira, formatWat, humanize } from "@/lib/format";
+import { formatNaira, formatPayoutDay, formatWat, humanize } from "@/lib/format";
 import { BATCH_STATUSES, type BatchStatus, PAGE_SIZE, PAYOUTS_KEY, fetchBatches } from "@/lib/payouts";
 
 export function PayoutBatches() {
@@ -26,8 +26,8 @@ export function PayoutBatches() {
       <div>
         <h1 className="text-2xl font-semibold">Payouts</h1>
         <p className="text-sm text-muted-foreground">
-          Caregivers are paid on a schedule. Each payout day makes one batch; nothing is sent to the bank until a Super
-          Admin approves it.
+          Caregivers are paid on a schedule. Each payout day makes one batch; nothing is sent to the bank until Finance (or a
+          Super Admin) approves it.
         </p>
       </div>
       <PayoutsTabs />
@@ -83,7 +83,7 @@ export function PayoutBatches() {
                   <tr key={b.id} className="border-b last:border-0">
                     <td className="px-3 py-2">
                       <Link className="font-medium underline-offset-2 hover:underline" href={`/money/payouts/batches/${b.id}`}>
-                        {b.period_key}
+                        {formatPayoutDay(b.period_key)}
                       </Link>
                       <div className="text-xs text-muted-foreground">{humanize(b.cadence)}</div>
                     </td>

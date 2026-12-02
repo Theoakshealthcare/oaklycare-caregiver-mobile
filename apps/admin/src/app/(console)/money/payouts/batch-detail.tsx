@@ -12,7 +12,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { errorMessage } from "@/lib/api";
-import { formatNaira, formatWat, humanize } from "@/lib/format";
+import { formatNaira, formatPayoutDay, formatWat, humanize } from "@/lib/format";
 import { type BatchDetail, PAYOUTS_EXECUTE, PAYOUTS_KEY, approveBatch, cancelBatch, fetchBatch, invalidatePayouts } from "@/lib/payouts";
 
 export function BatchView({ id }: { id: string }) {
@@ -43,7 +43,7 @@ export function BatchView({ id }: { id: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
           <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            Batch {b.period_key} <StatusBadge value={b.status} />
+            Batch {formatPayoutDay(b.period_key)} <StatusBadge value={b.status} />
           </h1>
           <p className="text-sm text-muted-foreground">
             {humanize(b.cadence)} · {b.payout_count} payout{b.payout_count === 1 ? "" : "s"} · {formatNaira(b.total_kobo)} · made{" "}
@@ -72,7 +72,7 @@ export function BatchView({ id }: { id: string }) {
         </p>
       ) : null}
 
-      <PayoutsTable payouts={b.payouts} caption={`Payouts in batch ${b.period_key}`} onDone={setNotice} />
+      <PayoutsTable payouts={b.payouts} caption={`Payouts in batch ${formatPayoutDay(b.period_key)}`} onDone={setNotice} />
 
       {dialog === "approve" ? (
         <ApproveDialog
@@ -93,7 +93,7 @@ export function BatchView({ id }: { id: string }) {
         <ConfirmActionDialog
           open
           onOpenChange={(o) => !o && setDialog(null)}
-          title={`Cancel batch ${b.period_key}?`}
+          title={`Cancel batch ${formatPayoutDay(b.period_key)}?`}
           sideEffects={`Cancels all ${waiting.length} payout${waiting.length === 1 ? "" : "s"} still waiting (${formatNaira(
             waiting.reduce((sum, p) => sum + p.amount_kobo, 0),
           )}) and returns each caregiver's reserved money to their available balance. The batch can't be approved afterwards.`}
@@ -141,7 +141,7 @@ function ApproveDialog({
   else if (fresh.data && !ready && !fresh.isFetching)
     sideEffects = `This batch is ${humanize(fresh.data.status).toLowerCase()} with ${waiting.length} payout${waiting.length === 1 ? "" : "s"} waiting for approval, so there is nothing to approve. Close this and reload.`;
   else if (ready)
-    sideEffects = `Approving ${waiting.length} payout${waiting.length === 1 ? "" : "s"} totalling ${formatNaira(total)} for the ${fresh.data?.period_key} payout day. Each caregiver is checked again first; anyone suspended or whose bank account changed is cancelled and their money returned. Approving can't be undone: transfers are sent to Paystack within a minute.`;
+    sideEffects = `Approving ${waiting.length} payout${waiting.length === 1 ? "" : "s"} totalling ${formatNaira(total)} for the ${formatPayoutDay(fresh.data?.period_key)} payout day. Each caregiver is checked again first; anyone suspended or whose bank account changed is cancelled and their money returned. Approving can't be undone: transfers are sent to Paystack within a minute.`;
 
   return (
     <ConfirmActionDialog

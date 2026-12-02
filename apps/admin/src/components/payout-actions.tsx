@@ -6,7 +6,7 @@ import * as React from "react";
 import { useAuth } from "@/components/auth-provider";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { Button } from "@/components/ui/button";
-import { formatNaira } from "@/lib/format";
+import { formatNaira, formatPayoutDay } from "@/lib/format";
 import {
   type Payout,
   PAYOUTS_ADJUST,
@@ -23,9 +23,9 @@ import {
 
 type Dialog = "cancel" | "retry" | "resolve" | null;
 
-/** "₦12,000 to Placeholder Paid (batch 2026-10-19)": names the exact payout in every confirmation. */
+/** "₦12,000 to Placeholder Paid (batch 19 Oct 2026)": names the exact payout in every confirmation. */
 function describe(p: Payout) {
-  return `${formatNaira(p.amount_kobo)} to ${p.caregiver_name ?? "this caregiver"} (batch ${p.batch_period ?? "—"})`;
+  return `${formatNaira(p.amount_kobo)} to ${p.caregiver_name ?? "this caregiver"} (batch ${formatPayoutDay(p.batch_period)})`;
 }
 
 /**
