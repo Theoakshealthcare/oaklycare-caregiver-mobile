@@ -66,6 +66,8 @@ const PackageOrder: React.FC<Props> = ({ route }) => {
   const visits = visitLines(o, cat);
   const tasks = labelsFor(o.task_codes, cat ? [...cat.tasks.carer, ...cat.tasks.nurse] : undefined);
   const conditions = labelsFor(o.condition_codes, cat?.conditions);
+  // A renewal that ran out unpaid: the way on is the package it continues (Renew again there), not a new package.
+  const expiredRenewal = kind === "expired" && o.renewal_of ? o.renewal_of : null;
   const startNew = () => {
     usePackageDraft.getState().reset();
     navigation.navigate("PackageStart");
@@ -81,7 +83,7 @@ const PackageOrder: React.FC<Props> = ({ route }) => {
           <Chip label={KIND_LABEL[kind]} tone={KIND_TONE[kind]} />
         </View>
         <Text variant="small" color={theme.colors.textLight}>
-          {kindSentence(kind)}
+          {expiredRenewal ? "This renewal was not paid in time. You can still renew from your current package until its last day." : kindSentence(kind)}
         </Text>
         {within ? (
           <Text variant="small" weight="medium" color={theme.colors.primary}>
@@ -89,7 +91,11 @@ const PackageOrder: React.FC<Props> = ({ route }) => {
           </Text>
         ) : null}
         {kind === "payable" ? <Button title="Pay now" onPress={() => navigation.navigate("PackagePayment", { orderId: o.id, open: true })} /> : null}
-        {kind === "expired" || kind === "cancelled" ? <Button title="Start a new package" onPress={startNew} /> : null}
+        {expiredRenewal ? (
+          <Button title="Go to your current package" onPress={() => navigation.navigate("PackageOrder", { id: expiredRenewal.order_id })} />
+        ) : kind === "expired" || kind === "cancelled" ? (
+          <Button title="Start a new package" onPress={startNew} />
+        ) : null}
       </Card>
 
       <RenewalCard order={o} />

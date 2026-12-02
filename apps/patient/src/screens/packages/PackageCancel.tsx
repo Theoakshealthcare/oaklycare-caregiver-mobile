@@ -31,12 +31,15 @@ function renewalToCancelFirst(error: unknown): string | null {
 }
 
 /** The numbers of a paid package's preview: when care ends, months used and not, and how the suggested refund is worked out. */
-const PaidBreakdown: React.FC<{ p: CancelPreview }> = ({ p }) => (
+const PaidBreakdown: React.FC<{ p: CancelPreview }> = ({ p }) => {
+  // Before the term starts the server's `effective_on` is today and no month is used: there is no "care ends" and no started month.
+  const started = (p.months_used ?? 0) > 0;
+  return (
   <Card>
     <Text weight="bold" accessibilityRole="header">
       What happens
     </Text>
-    {p.effective_on ? <DetailRow label="Care ends" value={formatDay(p.effective_on)} /> : null}
+    {started && p.effective_on ? <DetailRow label="Care ends" value={formatDay(p.effective_on)} /> : null}
     {p.months_used !== null && p.months_used !== undefined ? <DetailRow label="Months used" value={termLabel(p.months_used)} /> : null}
     {p.months_unused !== null && p.months_unused !== undefined ? <DetailRow label="Months cancelled" value={termLabel(p.months_unused)} /> : null}
     {p.paid_kobo !== null && p.paid_kobo !== undefined ? <DetailRow label="You paid" value={formatKobo(p.paid_kobo)} /> : null}
@@ -45,11 +48,11 @@ const PaidBreakdown: React.FC<{ p: CancelPreview }> = ({ p }) => (
     {p.already_refunded_kobo ? <DetailRow label="Already refunded" value={`-${formatKobo(p.already_refunded_kobo)}`} /> : null}
     <DetailRow label="Suggested refund" value={formatKobo(p.refund_kobo)} />
     <Text variant="small" color={theme.colors.textLight}>
-      Oakly reviews this refund and may approve a different amount, never more. It goes back to the card you paid with, and your bank
-      can take several days to show it. The month that has started is not refunded.
+      {`Oakly reviews this refund and may approve a different amount, never more. It goes back to the card you paid with, and your bank can take several days to show it.${started ? " The month that has started is not refunded." : ""}`}
     </Text>
   </Card>
-);
+  );
+};
 
 /**
  * Cancel a care package (cancel guide, section 2). The screen shows the server's preview first: when care ends (the month that has
@@ -136,9 +139,11 @@ const PackageCancel: React.FC<Props> = ({ route }) => {
         visible={confirming}
         title="Cancel this package?"
         message={
-          paid
-            ? `Your care continues until ${p.effective_on ? formatDay(p.effective_on) : "the end of this month"}. Oakly will review your refund and tell you when it is sent.`
-            : "This order will be closed. Nothing is charged."
+          !paid
+            ? "This order will be closed. Nothing is charged."
+            : (p.months_used ?? 0) > 0
+              ? `Your care continues until ${p.effective_on ? formatDay(p.effective_on) : "the end of this month"}. Oakly will review your refund and tell you when it is sent.`
+              : "Your care has not started, so no visits will happen. Oakly will review your refund and tell you when it is sent."
         }
         confirmLabel="Yes, cancel"
         cancelLabel="No, keep it"

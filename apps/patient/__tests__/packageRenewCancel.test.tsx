@@ -166,6 +166,19 @@ describe("My package: renewal", () => {
     view.unmount();
   });
 
+  it("an expired renewal points back to the package it continues, not to a new package", async () => {
+    // Seen on the simulator: the renewal notice opens the renewal itself, which may have run out.
+    const r = order("pr-007-renewal-order", (b) => {
+      b.status = "expired";
+      b.payment_url = null;
+    });
+    const { view } = await openOrder(r);
+    expect(screen.getByText("This renewal was not paid in time. You can still renew from your current package until its last day.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Go to your current package" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start a new package" })).toBeNull();
+    view.unmount();
+  });
+
   it("the renewal order itself says what it continues and how the price moved", async () => {
     const r = order("pr-007-renewal-order", (b) => {
       b.payment_expires_at = new Date(Date.now() + 20 * 3_600_000).toISOString().replace("Z", "");
@@ -219,6 +232,21 @@ describe("My package: cancel", () => {
     view.unmount();
   });
 
+  it("before the term starts: no 'care ends' date and no started month; the whole payment is the suggestion", async () => {
+    // Seen on the simulator: the server's `effective_on` is today when nothing has started, so the screen must not call it the end of care.
+    const o = order("pc-011-order-before-cancel");
+    const { view } = await openOrder(o, { [`GET /api/v1/packages/orders/${o.id}/cancellation-preview`]: () => capture("pc-003-preview-before-the-start") });
+    await press("Cancel package");
+    expect(await screen.findByText(/Nothing has started yet/)).toBeTruthy();
+    expect(screen.queryByText("Care ends")).toBeNull();
+    expect(screen.queryByText(/The month that has started is not refunded/)).toBeNull();
+    expect(screen.getAllByText("₦655,000").length).toBeGreaterThan(0);
+    await press("Cancel package");
+    expect(await screen.findByText("Your care has not started, so no visits will happen. Oakly will review your refund and tell you when it is sent.")).toBeTruthy();
+    await press("No, keep it");
+    view.unmount();
+  });
+
   it("keep my package goes back without cancelling", async () => {
     const o = order("pc-011-order-before-cancel");
     const { calls: all, view } = await openOrder(o, { [`GET /api/v1/packages/orders/${o.id}/cancellation-preview`]: preview("pc-012-preview-in-month-two") });
@@ -254,6 +282,16 @@ describe("My package: cancel", () => {
     await press("Yes, cancel");
     expect(await screen.findByText("Cancel the renewal first.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Open the renewal" })).toBeTruthy();
+    view.unmount();
+  });
+
+  it("a package cancelled before it started says no visits will happen, not 'care continues until'", async () => {
+    const o = order("pc-014-order-after-cancel", (b) => {
+      b.cancellation = { ...b.cancellation, months_used: 0 };
+    });
+    const { view } = await openOrder(o);
+    expect(screen.getByText("Cancelled before your care started, so no visits will happen.")).toBeTruthy();
+    expect(screen.queryByText(/Your care continues until/)).toBeNull();
     view.unmount();
   });
 

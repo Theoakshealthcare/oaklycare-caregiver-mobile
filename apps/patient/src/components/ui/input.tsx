@@ -27,7 +27,8 @@ const Input: React.FC<InputProps> = ({ label, required, error, secureTextEntry, 
       <View style={[styles.field, { borderColor, borderWidth: focused ? 2 : 1 }, multiline && styles.multiline]}>
         <TextInput
           accessibilityLabel={label}
-          style={[styles.input, style]}
+          // A multiline field fills its taller box, so a tap anywhere in it focuses it (seen on the simulator: only the first line did).
+          style={[styles.input, multiline && styles.multilineInput, style]}
           placeholderTextColor={theme.colors.textLight}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
@@ -65,7 +66,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.white,
     paddingHorizontal: theme.spacing.md,
   },
-  multiline: { alignItems: "flex-start", minHeight: 96 },
+  multiline: { alignItems: "stretch", minHeight: 96 },
+  multilineInput: { minHeight: 94, textAlignVertical: "top" },
   input: {
     flex: 1,
     paddingVertical: theme.spacing.sm + 4,

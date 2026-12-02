@@ -15,7 +15,10 @@ import { formatKobo } from "@/src/domain/packages";
  */
 const CancellationSection: React.FC<{ cancellation: Cancellation }> = ({ cancellation: c }) => {
   const ends = c.effective_on;
-  const careLine = ends
+  // Cancelled before the term started: `effective_on` is the cancel day, not an end of care that ever ran.
+  const careLine = c.months_used === 0
+    ? "Cancelled before your care started, so no visits will happen."
+    : ends
     ? ends >= lagosToday()
       ? `Your care continues until ${formatDay(ends)}. The months after it are cancelled.`
       : `Your care ended on ${formatDay(ends)}.`
