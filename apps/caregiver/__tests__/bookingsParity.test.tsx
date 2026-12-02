@@ -174,6 +174,14 @@ describe("booking card model", () => {
     expect(sessionLine({ caregiver_earning: undefined, duration_minutes: 90 })).toBeNull();
   });
 
+  it("says a recurring series' earning covers all its visit days, not one session (sim pass CG-P)", () => {
+    // caregiver_earning on a series is the whole series' one earning (backend fe-integration-guide-recurring-visits.md).
+    const visit_day = { day_index: 1, starts_at: "2026-12-02T12:30:00Z", ends_at: "2026-12-02T14:30:00Z", days_total: 6 };
+    expect(sessionLine({ caregiver_earning: 48000, duration_minutes: 120, visit_day })).toBe(
+      "₦48,000.00 for 6 visit days (120 min each)",
+    );
+  });
+
   it("offers the visit steps only while the visit is live", () => {
     expect(startLabel("accepted")).toBe("Start Service");
     expect(startLabel("en_route")).toBe("Start Service");
