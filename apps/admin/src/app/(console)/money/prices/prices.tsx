@@ -410,7 +410,7 @@ function ServiceSwitch({
       type="button"
       role="switch"
       aria-checked={row.enabled}
-      aria-label={`${label} switched on`}
+      aria-label={label}
       onClick={() => onToggle(row, !row.enabled)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${row.enabled ? "bg-primary" : "bg-muted"}`}
     >

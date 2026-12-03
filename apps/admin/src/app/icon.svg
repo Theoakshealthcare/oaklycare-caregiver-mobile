@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Oakly admin mark: the console's primary colour (globals.css --primary, oklch(0.45 0.14 250) = #00569f) with a white "O". -->
+  <rect width="32" height="32" rx="7" fill="#00569f"/>
+  <circle cx="16" cy="16" r="8" fill="none" stroke="#ffffff" stroke-width="4"/>
+</svg>

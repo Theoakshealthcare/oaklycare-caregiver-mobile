@@ -140,6 +140,17 @@ describe("ApplicationsQueue: identity filter", () => {
     expect(within(row).getByText("Needs review")).toBeInTheDocument();
   });
 
+  it("shows the specialization as a label: a service key by its name, anything else capitalised", async () => {
+    const other = { ...QUEUE_ROW, id: "placeholder-id-2", full_name: "Placeholder Ada Obi", specialization: "elderly care" };
+    stubFetch({ [LIST]: () => jsonResponse(queue([QUEUE_ROW, other], COUNTS)) });
+    render(withAuth(READER, <ApplicationsQueue />));
+    const nurse = await screen.findByRole("row", { name: /Placeholder Bola Adeyemi/ });
+    expect(within(nurse).getByRole("cell", { name: "Nurse" })).toBeInTheDocument();
+    expect(within(nurse).queryByText("nurse")).not.toBeInTheDocument();
+    const custom = screen.getByRole("row", { name: /Placeholder Ada Obi/ });
+    expect(within(custom).getByRole("cell", { name: "Elderly care" })).toBeInTheDocument();
+  });
+
   it("shows no badge on a chip whose count is zero as a number zero, and still renders", async () => {
     stubFetch({ [LIST]: () => jsonResponse(queue([], { needs_review_count: 0, stuck_count: 0 })) });
     render(withAuth(READER, <ApplicationsQueue />));

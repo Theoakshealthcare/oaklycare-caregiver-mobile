@@ -1,11 +1,43 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import * as React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MASKED_PATIENT, makeListItem } from "@/test/booking-fixtures";
 import { jsonResponse, stubFetch, withAuth } from "@/test/helpers";
 
 import { BookingsList } from "./bookings-list";
+
+// A URL the component can read and replace (as in the Applications queue test), so paging drives real re-renders.
+const url = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  return {
+    search: "",
+    listeners,
+    set(next: string) {
+      url.search = next;
+      listeners.forEach((l) => l());
+    },
+  };
+});
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/bookings",
+  useRouter: () => ({ replace: (to: string) => url.set(to.split("?")[1] ?? "") }),
+  useSearchParams: () =>
+    new URLSearchParams(
+      React.useSyncExternalStore(
+        (cb) => {
+          url.listeners.add(cb);
+          return () => url.listeners.delete(cb);
+        },
+        () => url.search,
+        () => url.search,
+      ),
+    ),
+}));
+
+beforeEach(() => url.set(""));
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -123,6 +155,25 @@ describe("BookingsList", () => {
     await user.selectOptions(screen.getByLabelText("Status"), "pending");
     await waitFor(() => expect(calls.at(-1)?.search).toContain("status=pending"));
     expect(calls.at(-1)?.search).toContain("offset=0");
+    expect(url.search).toBe("page=0");
+  });
+
+  it("keeps the page in the address, so a refresh or Back returns to it", async () => {
+    const user = userEvent.setup();
+    const calls = stubFetch({ [LIST]: list([A], 60) });
+    const { unmount } = render(withAuth(OPS, <BookingsList />));
+    await screen.findByRole("row", { name: /DDDE4418/ });
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(url.search).toBe("page=1"));
+    await waitFor(() => expect(calls.at(-1)?.search).toContain("offset=25"));
+    unmount();
+
+    // Opening the list again on that address (a refresh, or Back from a booking) asks for the same page.
+    url.set("page=2");
+    const again = stubFetch({ [LIST]: list([A], 60) });
+    render(withAuth(OPS, <BookingsList />));
+    await screen.findByText("51–60 of 60");
+    expect(again[0]?.search).toBe("?limit=25&offset=50");
   });
 
   it("shows the PII hint only to an admin without people.pii", async () => {

@@ -298,3 +298,14 @@ export function readPayTerms(raw: unknown): PayTerms | null {
   if (!t || typeof t.cut_percent !== "number" || !t.monthly || !Array.isArray(t.monthly.units)) return null;
   return { addon_visits: [], weights: {}, ...t } as PayTerms;
 }
+
+/**
+ * The month's split as the order page states it, so the two figures add up to the price exactly. Each position's pay is
+ * rounded to the kobo, so the positions can sum to a hair under the pool (₦175,999.98 of a ₦176,000 pool); the providers'
+ * share shown is what the positions are actually paid, and Oakly keeps the rest of the price.
+ */
+export function payTermsSplit(terms: PayTerms): { priceKobo: number; providersKobo: number; oaklyKobo: number } {
+  const priceKobo = terms.monthly.package_kobo;
+  const providersKobo = terms.monthly.units.reduce((sum, u) => sum + u.provider_pay_kobo, 0);
+  return { priceKobo, providersKobo, oaklyKobo: priceKobo - providersKobo };
+}

@@ -184,6 +184,7 @@ export function CandidatePicker({
   const [radiusText, setRadiusText] = React.useState("");
   const [radius, setRadius] = React.useState<number | undefined>(undefined);
   const radiusId = React.useId();
+  const orderHintId = React.useId();
   const candidates = useQuery({
     queryKey: [...BOOKINGS_KEY, "candidates", bookingId, radius ?? null],
     queryFn: () => fetchCandidates(bookingId, radius),
@@ -222,8 +223,11 @@ export function CandidatePicker({
           No approved, available caregiver with a recent location is nearby. Widen the radius.
         </p>
       ) : (
-        <fieldset className="grid gap-2">
+        <fieldset className="grid gap-2" aria-describedby={orderHintId}>
           <legend className="mb-1 text-sm font-medium">Caregiver</legend>
+          <p id={orderHintId} className="text-xs text-muted-foreground">
+            Best skill match first (specialization closest to the service), then nearest first.
+          </p>
           {items.map((c) => (
             <label key={c.caregiver_id} className="flex items-center gap-2 text-sm">
               <input

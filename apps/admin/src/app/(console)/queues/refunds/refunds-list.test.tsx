@@ -199,11 +199,11 @@ describe("RefundsList", () => {
       const confirm = within(dialog).getByRole("button", { name: "Raise refund" });
       expect(dialog).toHaveTextContent("a different admin has to approve it");
       expect(confirm).toBeDisabled();
-      await user.type(within(dialog).getByLabelText("Booking ID"), "not-an-id");
+      await user.type(within(dialog).getByLabelText("Booking"), "not-an-id");
       await user.type(within(dialog).getByLabelText(/Amount/), "5000");
       expect(confirm).toBeDisabled();
-      await user.clear(within(dialog).getByLabelText("Booking ID"));
-      await user.type(within(dialog).getByLabelText("Booking ID"), "0f511a01-411a-4f5c-b4e2-22b22a67ec07");
+      await user.clear(within(dialog).getByLabelText("Booking"));
+      await user.type(within(dialog).getByLabelText("Booking"), "0f511a01-411a-4f5c-b4e2-22b22a67ec07");
       await user.type(within(dialog).getByLabelText(/Note/), "The family complained about the cancellation fee");
       await user.click(confirm);
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -216,13 +216,32 @@ describe("RefundsList", () => {
       expect(await screen.findByRole("status")).toHaveTextContent("Refund raised for booking E819BAF2. Another admin has to approve it");
     });
 
+    it("takes the 8-character booking code as the admin sees it (ADM-30)", async () => {
+      const user = userEvent.setup();
+      const created = { ...PENDING, id: "c0de0000-0000-4000-8000-000000000001", booking_code: "E819BAF2", origin: "staff" };
+      const calls = stubFetch({ [LIST]: list([PENDING]), "POST /api/v1/admin/refunds": () => jsonResponse(created, { status: 201 }) });
+      render(withAuth(OPERATIONS, <RefundsList />));
+      await user.click(await screen.findByRole("button", { name: "Raise a refund" }));
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveTextContent("The 8-character booking code");
+      await user.type(within(dialog).getByLabelText("Booking"), "#e819 baf2");
+      await user.type(within(dialog).getByLabelText(/Amount/), "5000");
+      await user.click(within(dialog).getByRole("button", { name: "Raise refund" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(calls.find((c) => c.key === "POST /api/v1/admin/refunds")?.body).toEqual({
+        booking_code: "E819BAF2",
+        amount_naira: 5000,
+        reason_code: "complaint",
+      });
+    });
+
     it("rejects an amount with more than two decimals or zero before sending", async () => {
       const user = userEvent.setup();
       const calls = stubFetch({ [LIST]: list([PENDING]) });
       render(withAuth(OPERATIONS, <RefundsList />));
       await user.click(await screen.findByRole("button", { name: "Raise a refund" }));
       const dialog = await screen.findByRole("dialog");
-      await user.type(within(dialog).getByLabelText("Booking ID"), "0f511a01-411a-4f5c-b4e2-22b22a67ec07");
+      await user.type(within(dialog).getByLabelText("Booking"), "0f511a01-411a-4f5c-b4e2-22b22a67ec07");
       for (const bad of ["12.345", "0", "-5", "abc"]) {
         await user.clear(within(dialog).getByLabelText(/Amount/));
         await user.type(within(dialog).getByLabelText(/Amount/), bad);
@@ -241,7 +260,7 @@ describe("RefundsList", () => {
       render(withAuth(OPERATIONS, <RefundsList />));
       await user.click(await screen.findByRole("button", { name: "Raise a refund" }));
       const dialog = await screen.findByRole("dialog");
-      await user.type(within(dialog).getByLabelText("Booking ID"), "0f511a01-411a-4f5c-b4e2-22b22a67ec07");
+      await user.type(within(dialog).getByLabelText("Booking"), "0f511a01-411a-4f5c-b4e2-22b22a67ec07");
       await user.type(within(dialog).getByLabelText(/Amount/), "60000");
       await user.click(within(dialog).getByRole("button", { name: "Raise refund" }));
       expect(await within(dialog).findByRole("alert")).toHaveTextContent("The amount must be between ₦0.01 and ₦55,000, what is left to refund");

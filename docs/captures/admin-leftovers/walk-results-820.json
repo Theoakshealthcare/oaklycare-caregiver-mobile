@@ -1,0 +1,78 @@
+[
+  {
+    "check": "adm20-favicon",
+    "result": "favicon.ico 200 image/x-icon; icon.svg 200; <link rel=icon> x2"
+  },
+  {
+    "check": "adm22-bookings-page",
+    "result": "after Next: /bookings?page=1 (26–50 of 63); after reload: /bookings?page=1 (26–50 of 63); open a booking then Back: (26–50 of 63)"
+  },
+  {
+    "check": "adm13-timeline",
+    "result": "Timeline | 3 Dec 2026, 11:33 WAT | Booking created via app · system | 3 Dec 2026, 11:33 WAT | Offered to a caregiver · admin: Placeholder Admin | Placeholder: closest nurse | 3 Dec 2026, 11:33 WAT | Notice queued: No caregiver found · system | 3 Dec 2026, 11:33 WAT | Notice queued: Cancelled by Oakly · system | 3 Dec 2026, 11:33 WAT | Offer withdrawn: booking cancelled · caregiver: Test C. | 3 Dec 2026, 11:33 WAT | Cancelled the booking · admin: Placeholder Admin | Placeholder: booked twice"
+  },
+  {
+    "check": "adm23-candidates",
+    "result": "Best skill match first (specialization closest to the service), then nearest first. || Test Caregiver · Nurse · 0.67 km · ETA 5 min || Test Caregiver · Registered nurse · 0.89 km · ETA 5 min || Test Caregiver · General care · 0.44 km · ETA 5 min || Test Caregiver · Physiotherapy · 0.22 km · ETA 5 min"
+  },
+  {
+    "check": "adm19-applications-list",
+    "result": "Caregiver applications, oldest first NAME STATE ROLE SPECIALIZATION SUBMITTED AGE DOCS IDENTITY BACKGROUND Test Caregiver Lagos — Nurse 3 Dec 2026, 11:33 WAT Today 0 Pending Pending"
+  },
+  {
+    "check": "adm14-history",
+    "result": "History | Viewed the application | 3 Dec 2026, 11:38 WAT | By Placeholder Walker | Viewed the application | 3 Dec 2026, 11:36 WAT | By Placeholder Walker | Viewed the application | 3 Dec 2026, 11:33 WAT | By Placeholder Admin | Viewed the application | 3 Dec 2026, 11:33 WAT | By Placeholder Admin"
+  },
+  {
+    "check": "adm19-skill-selects",
+    "result": "Nurse/Doctor/Physiotherapist/Caregiver/Nutritionist / Dietitian"
+  },
+  {
+    "check": "adm18-switch-names",
+    "result": "Nurse=true, Doctor=false, Physiotherapist=false, Caregiver=false, Nutritionist=false"
+  },
+  {
+    "check": "adm17-confirm",
+    "result": "Setting ; Now ; New | Base fee per hour ; — ; ₦5,000 | Platform fee ; — ; 10% | Discount ; — ; 0% | Surge pricing ; — ; Off | Nurse multiplier ; No price ; 1x, the default (₦5,000 / hour) | Doctor multiplier ; No price ; No change | Physiotherapist multiplier ; No price ; No change | Caregiver multiplier ; No price ; No change | Nutritionist multiplier ; No price ; No change"
+  },
+  {
+    "check": "adm16-order",
+    "result": "Fixed when the order was sold, so a later change of the cut or the weights does not reach it. Oakly's cut was 20%. Each month: ₦136,000 shared between providers, Oakly keeps ₦34,000 of ₦170,000."
+  },
+  {
+    "check": "adm24-batch",
+    "result": "Cancelled at approval: Placeholder: bank details out of date"
+  },
+  {
+    "check": "adm27-approve-refund",
+    "result": "₦99,999,999 is more than you can approve now. Enter an amount between ₦0.01 and ₦44,000. | confirm disabled: true"
+  },
+  {
+    "check": "adm28-booking-policy",
+    "result": "Enter a whole number between 0 and 100."
+  },
+  {
+    "check": "adm29-care-plan",
+    "result": "Care plans | Test Patient | Active · Plan by Placeholder Walker · Updated 3 Dec 2026, 11:34 WAT | Plan | Diagnosis | Placeholder: type 2 diabetes, mild | Risk level | Medium | Starts | 3 Dec 2026 | Duration | 30 days, to 1 Jan 2027 | Review due | 17 Dec 2026 (every 14 days) | Allergies | Placeholder: penicillin | Special instructions | Placeholder: low-sugar snacks only | Goals | Steady blood sugar | Active | Daily · Target: Fasting under 7 mmol/L | Tasks | Check blood sugar | Morning, 08:00 · Mon, Tue, Wed, Thu, Fri | Short walk | Evening · Mon, Wed, Fri | Read only here. Nurses write and change the plan in the caregiver app. | Medications | This is a record of what the prescriber ordered. Oakly does not check doses or interactions and does not remind anyone to give medicines. Follow the prescriber's instructions. For a question about a medicine, call the family doctor or the designated"
+  },
+  {
+    "check": "adm15-catalogue",
+    "result": "Carers Gold must cost more than Carers Basic (₦180,000 a month). A higher tier costs more, and at the same tier Carers cost less than Nurses and Nurses less than the Combo."
+  },
+  {
+    "check": "adm21 /people",
+    "result": "HTTP 200; nav present: false; text: This page is not available yet | There is nothing at this address in the console. The page may not be built yet, or the link may be wrong. Pick a page from the "
+  },
+  {
+    "check": "adm21 /admin/audit",
+    "result": "HTTP 200; nav present: false; text: This page is not available yet | There is nothing at this address in the console. The page may not be built yet, or the link may be wrong. Pick a page from the "
+  },
+  {
+    "check": "adm21 /money/payments",
+    "result": "HTTP 200; nav present: false; text: This page is not available yet | There is nothing at this address in the console. The page may not be built yet, or the link may be wrong. Pick a page from the "
+  },
+  {
+    "check": "favicon-404s-seen",
+    "result": "none"
+  }
+]

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/lib/api";
+import { formatNaira } from "@/lib/format";
 import { visibleNav } from "@/lib/nav";
-import { koboToInput, mapCatalogueError, nairaTextToKobo, parseWeight, planName, readPayTerms } from "@/lib/packages";
+import { koboToInput, mapCatalogueError, nairaTextToKobo, parseWeight, payTermsSplit, planName, readPayTerms } from "@/lib/packages";
 
 describe("nairaTextToKobo", () => {
   it.each([
@@ -68,6 +69,34 @@ describe("readPayTerms", () => {
     expect(readPayTerms({ cut_percent: 20, weights: {}, monthly: { package_kobo: 1, pool_kobo: 1, platform_kobo: 0, units: [] } })?.cut_percent).toBe(20);
     expect(readPayTerms({})).toBeNull();
     expect(readPayTerms(null)).toBeNull();
+  });
+});
+
+describe("payTermsSplit", () => {
+  it("states a ₦220,000 month so the providers' share and Oakly's keep add up to the price exactly", () => {
+    // 20% cut: a ₦176,000 pool, but the three positions round down to ₦175,999.98 between them.
+    const terms = readPayTerms({
+      cut_percent: 20,
+      weights: {},
+      monthly: {
+        package_kobo: 22_000_000,
+        pool_kobo: 17_600_000,
+        platform_kobo: 4_400_002,
+        units: [
+          { unit: "slot", kind: "nurse", ordinal: 1, weight: "1.000", provider_pay_kobo: 5_866_666 },
+          { unit: "slot", kind: "nurse", ordinal: 2, weight: "1.000", provider_pay_kobo: 5_866_666 },
+          { unit: "slot", kind: "carer", ordinal: 1, weight: "1.000", provider_pay_kobo: 5_866_666 },
+        ],
+      },
+    });
+    const split = payTermsSplit(terms!);
+    expect(split).toEqual({ priceKobo: 22_000_000, providersKobo: 17_599_998, oaklyKobo: 4_400_002 });
+    expect(split.providersKobo + split.oaklyKobo).toBe(split.priceKobo);
+    expect([formatNaira(split.providersKobo), formatNaira(split.oaklyKobo), formatNaira(split.priceKobo)]).toEqual([
+      "₦175,999.98",
+      "₦44,000.02",
+      "₦220,000",
+    ]);
   });
 });
 

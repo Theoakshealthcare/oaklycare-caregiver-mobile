@@ -28,6 +28,7 @@ import {
   retryRefund,
   submitBankDetails,
   switchRefundToWallet,
+  bookingRef,
 } from "@/lib/refunds";
 
 type Dialog = "approve" | "reject" | "retry" | "bank_details" | "switch_to_wallet" | "close" | "resolve" | null;
@@ -251,6 +252,13 @@ function ApproveDialog({
           {suggested === null ? "No amount was suggested: enter the one to refund. " : `Suggested ${formatNairaValue(suggested)}. `}
           Between {formatNairaValue(0.01)} and {formatNairaValue(max)}, the most you can approve now.
         </p>
+        {amount.trim() !== "" && !withinMax ? (
+          <p role="alert" className="text-sm text-destructive">
+            {value === null
+              ? `Enter an amount in naira, up to two decimals, between ${formatNairaValue(0.01)} and ${formatNairaValue(max)}.`
+              : `${formatNairaValue(value)} is more than you can approve now. Enter an amount between ${formatNairaValue(0.01)} and ${formatNairaValue(max)}.`}
+          </p>
+        ) : null}
       </div>
       {canTakeBack ? (
         <div className="grid gap-2 rounded-md border p-3 text-sm">
@@ -435,16 +443,17 @@ export function RequestRefundButton({ onDone }: { onDone?: (notice: string) => v
   );
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 function RequestDialog({
   onOpenChange,
   onRequest,
 }: {
   onOpenChange: (open: boolean) => void;
-  onRequest: (body: { booking_id: string; amount_naira: number; reason_code: RefundReason; note?: string }) => Promise<void>;
+  onRequest: (
+    body: ({ booking_id: string } | { booking_code: string }) & { amount_naira: number; reason_code: RefundReason; note?: string },
+  ) => Promise<void>;
 }) {
   const [bookingId, setBookingId] = React.useState("");
+  const booking = bookingRef(bookingId);
   const [amount, setAmount] = React.useState("");
   const [reason, setReason] = React.useState<RefundReason>("complaint");
   const [note, setNote] = React.useState("");
@@ -456,11 +465,11 @@ function RequestDialog({
       title="Raise a refund"
       sideEffects="Raising a refund moves no money. It joins the queue as pending approval and a different admin has to approve it. Only for a paid booking that is completed or cancelled, and a booking can't have two open refunds."
       confirmLabel="Raise refund"
-      extraValid={UUID.test(bookingId.trim()) && value !== null}
+      extraValid={booking !== null && value !== null}
       onConfirm={async () => {
-        if (value === null) return;
+        if (value === null || booking === null) return;
         await onRequest({
-          booking_id: bookingId.trim(),
+          ...booking,
           amount_naira: value,
           reason_code: reason,
           note: note.trim() || undefined,
@@ -469,10 +478,18 @@ function RequestDialog({
     >
       <div className="grid gap-1.5">
         <label htmlFor="request-booking" className="text-sm font-medium">
-          Booking ID
+          Booking
         </label>
-        <Input id="request-booking" value={bookingId} onChange={(e) => setBookingId(e.target.value)} autoComplete="off" />
-        <p className="text-xs text-muted-foreground">The long id in the booking page&apos;s address, not the 8-character code.</p>
+        <Input
+          id="request-booking"
+          value={bookingId}
+          onChange={(e) => setBookingId(e.target.value)}
+          autoComplete="off"
+          aria-describedby="request-booking-hint"
+        />
+        <p id="request-booking-hint" className="text-xs text-muted-foreground">
+          The 8-character booking code (as on the booking page), or the booking&apos;s long id.
+        </p>
       </div>
       <div className="grid gap-1.5">
         <label htmlFor="request-amount" className="text-sm font-medium">

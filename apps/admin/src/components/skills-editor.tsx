@@ -6,7 +6,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { errorMessage } from "@/lib/api";
-import type { SkillRow } from "@/lib/caregivers";
+import { type SkillRow, roleLabel } from "@/lib/caregivers";
 
 const SERVICE_TYPES: SkillRow["service_type"][] = ["nurse", "doctor", "physiotherapist", "caregiver", "nutritionist"];
 
@@ -68,7 +68,7 @@ export function SkillsEditor({
       <ul className="flex flex-wrap gap-2 text-sm">
         {rows.map((s, i) => (
           <li key={i} className="rounded-full border px-3 py-1">
-            {s.service_type}
+            {roleLabel(s.service_type)}
             {s.sub_specialty ? ` · ${s.sub_specialty}` : ""}
           </li>
         ))}
@@ -91,7 +91,7 @@ export function SkillsEditor({
           <Select aria-label={`Skill ${i + 1} service type`} className="w-48" value={row.service_type} onChange={(e) => update(i, { service_type: e.target.value as SkillRow["service_type"] })}>
             {SERVICE_TYPES.map((t) => (
               <option key={t} value={t}>
-                {t}
+                {roleLabel(t)}
               </option>
             ))}
           </Select>

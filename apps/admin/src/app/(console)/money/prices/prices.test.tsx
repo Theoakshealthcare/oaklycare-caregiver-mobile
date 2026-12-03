@@ -211,7 +211,7 @@ describe("PricesView: confirm dialog and save", () => {
     expect(rowFor("Base fee per hour").getByText("₦7,000")).toBeInTheDocument();
     expect(rowFor("Doctor multiplier").getByText("2x (₦13,000 / hour)")).toBeInTheDocument();
     expect(rowFor("Doctor multiplier").getByText("3x (₦21,000 / hour)")).toBeInTheDocument();
-    expect(rowFor("Caregiver multiplier").getByText("No price (No price)")).toBeInTheDocument();
+    expect(rowFor("Caregiver multiplier").getByText("No price", { exact: true })).toBeInTheDocument();
     expect(rowFor("Caregiver multiplier").getByText("0.6x (₦4,200 / hour)")).toBeInTheDocument();
     expect(rowFor("Platform fee").getByText("No change")).toBeInTheDocument();
 
@@ -332,7 +332,7 @@ describe("PricesView: enabling a service", () => {
     const user = userEvent.setup();
     render(withAuth(WRITER, <PricesView />));
     await screen.findByRole("heading", { level: 1, name: "Prices" });
-    await user.click(service("caregiver").getByRole("switch", { name: "Caregiver switched on" }));
+    await user.click(service("caregiver").getByRole("switch", { name: "Caregiver" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(dialog.getByText("Switch on Caregiver visit?")).toBeInTheDocument();
     await user.type(dialog.getByLabelText("Why are you changing it?"), "Placeholder: launch caregivers");

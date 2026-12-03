@@ -12,6 +12,8 @@ export type CarePlan = Schemas["AdminCarePlanOut"];
 export type Medication = Schemas["MedicationOut"];
 export type MedicationRecord = Schemas["MedicationRecordOut"];
 export type MedicationRevision = Schemas["MedicationRevisionOut"];
+export type PlanGoal = Schemas["GoalOut"];
+export type PlanTask = Schemas["app__schemas__care_plan__TaskOut"];
 
 export const CARE_PLANS_READ = "careplans.read";
 export const CARE_PLANS_KEY = ["care-plans"] as const;
@@ -66,4 +68,27 @@ export const ACTION_LABEL: Record<MedicationRevision["action"], string> = { add:
 export function changedFieldsLabel(r: Pick<MedicationRevision, "action" | "changed_fields">): string {
   if (r.action === "add") return "";
   return r.changed_fields.map((f) => f.replace(/_/g, " ")).join(", ");
+}
+
+export const RISK_TONE: Record<CarePlan["risk_level"], "neutral" | "warning" | "danger"> = {
+  low: "neutral",
+  medium: "warning",
+  high: "danger",
+};
+
+/** The plan's last day, as the backend counts it (`start_date + duration_days - 1`, both days included): "2026-12-24". */
+export function planLastDay(startDate: string, durationDays: number): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate);
+  if (!m || !Number.isInteger(durationDays) || durationDays < 1) return null;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + durationDays - 1));
+  return d.toISOString().slice(0, 10);
+}
+
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** A task's days (1 = Monday .. 7 = Sunday) as "Every day" or "Mon, Wed, Fri". */
+export function daysOfWeekLabel(days: number[]): string {
+  const valid = [...new Set(days)].filter((d) => d >= 1 && d <= 7).sort((a, b) => a - b);
+  if (valid.length === 7) return "Every day";
+  return valid.map((d) => WEEKDAYS[d - 1]).join(", ");
 }

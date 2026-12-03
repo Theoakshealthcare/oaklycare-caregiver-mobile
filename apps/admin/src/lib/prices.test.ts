@@ -147,7 +147,7 @@ describe("changeRows (old vs new)", () => {
     expect(rows.base_fee).toMatchObject({ before: "₦6,500", after: "₦7,000", changed: true });
     expect(rows.platform?.changed).toBe(false);
     expect(rows["m-doctor"]).toMatchObject({ before: "2x (₦13,000 / hour)", after: "3x (₦21,000 / hour)", changed: true });
-    expect(rows["m-caregiver"]).toMatchObject({ before: "No price (No price)", after: "0.6x (₦4,200 / hour)", changed: true });
+    expect(rows["m-caregiver"]).toMatchObject({ before: "No price", after: "0.6x (₦4,200 / hour)", changed: true });
     // The multiplier is the same but the base fee moved, so the nurse's hourly price moves too.
     expect(rows["m-nurse"]).toMatchObject({ before: "1x (₦6,500 / hour)", after: "1x (₦7,000 / hour)", changed: true });
     expect(rows["m-physiotherapist"]?.changed).toBe(false);
@@ -157,6 +157,13 @@ describe("changeRows (old vs new)", () => {
   it("shows every line as new for the first version", () => {
     const rows = changeRows(null, draftToBody(draftFrom(V1)));
     expect(rows.find((r) => r.key === "base_fee")).toMatchObject({ before: "—", after: "₦5,000", changed: true });
+  });
+
+  it("reads a blank nurse multiplier as the 1x default, never 'No price (₦... / hour)' (ADM-17)", () => {
+    const body = { ...draftToBody(draftFrom(V2)), base_fee: 5000, multipliers: {} };
+    const nurse = changeRows(null, body).find((r) => r.key === "m-nurse");
+    expect(nurse?.after).toBe("1x, the default (₦5,000 / hour)");
+    expect(changeRows(null, body).find((r) => r.key === "m-doctor")?.after).toBe("No price");
   });
 });
 

@@ -209,3 +209,31 @@ describe("ApplicationDetailView: identity card", () => {
     expect(within(card).queryByRole("button")).not.toBeInTheDocument();
   });
 });
+
+describe("ApplicationDetailView: history (ADM-14)", () => {
+  it("names the admin and says what they did in words, never the raw key or the admin's id", async () => {
+    const detail = {
+      ...detailWith(IDENTITY_PASSED),
+      audit_history: [
+        {
+          id: "0a0a0a0a-0000-4000-8000-000000000001",
+          action: "caregiver.view",
+          action_label: "Viewed the application",
+          admin_user_id: "a357bb4f-0000-4000-8000-000000000000",
+          admin_name: "Placeholder Admin",
+          entity_type: "caregiver",
+          entity_id: NEEDS_REVIEW_ID,
+          reason: null,
+          created_at: "2026-12-02T09:00:00",
+        },
+      ],
+    };
+    stubFetch({ [GET]: () => jsonResponse(detail) });
+    render(withAuth(READER, <ApplicationDetailView id={NEEDS_REVIEW_ID} />));
+    const entry = await screen.findByText("Viewed the application");
+    const item = entry.closest("li") as HTMLElement;
+    expect(item).toHaveTextContent("By Placeholder Admin");
+    expect(item).not.toHaveTextContent("caregiver.view");
+    expect(item).not.toHaveTextContent("a357bb4f");
+  });
+});

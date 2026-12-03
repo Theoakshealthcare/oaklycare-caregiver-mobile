@@ -31,7 +31,7 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [x] Fixed: recurring booking visit days on the booking page (ADM-07), tables widening the page at tablet width (ADM-10), and 8 Low text/label defects (ADM-01 to ADM-06, ADM-08, ADM-09)
 - [x] **Decision:** Read-only Analyst can open nothing (ADM-11): owner 2026-12-02 "give it reads"; `bookings.read` + `people.read` granted (backend#118), `payments.read` / `caregivers.read` wait for PII masking on those endpoints
 - [x] **Backend field:** show a pending manual offer on staffing / unmatched rows (ADM-12): backend#118 + console, see "Sim-pass decisions" below
-- [ ] Low list ADM-13 to ADM-30 (labels from the backend timeline and history, catalogue message, rounding wording, prices a11y name, refund by code, ...)
+- [x] Low/Info list ADM-13 to ADM-30: fixed in the leftovers PR (branch `fix/admin-console-sim-pass-leftovers`, needs backend#119; [SOP](../sop/2026-12-03-admin-sim-pass-leftovers.md)); ADM-25 no change (read-only rules intended)
 - [ ] **Not verified:** real Paystack and the send jobs, e-mail delivery, Safari/Firefox, screen reader, 375 px, the Verification / Support / Clinical Reviewer roles page by page
 
 ## Admin console: care package screens (Packages group, 2026-12-01, branch `feature/admin-packages-screens`, [SOP](../sop/2026-12-01-admin-packages-screens.md); needs backend `#111`)

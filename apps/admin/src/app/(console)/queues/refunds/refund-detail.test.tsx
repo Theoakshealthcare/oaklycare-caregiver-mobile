@@ -223,6 +223,27 @@ describe("RefundView", () => {
       expect(screen.queryByRole("button", { name: /^Approve/ })).not.toBeInTheDocument();
     });
 
+    it("says the allowed range when the amount is out of range, not only greying the button (ADM-27)", async () => {
+      const user = userEvent.setup();
+      stubFetch({ [GET]: serve(makeDetail()) });
+      render(withAuth(FINANCE, <RefundView id={REFUND_ID} />));
+      await user.click(await screen.findByRole("button", { name: /^Approve/ }));
+      const dialog = await screen.findByRole("dialog");
+      const amount = within(dialog).getByLabelText(/Amount to refund/);
+      expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+      await user.clear(amount);
+      await user.type(amount, "55000");
+      expect(within(dialog).getByRole("alert")).toHaveTextContent(
+        "₦55,000 is more than you can approve now. Enter an amount between ₦0.01 and ₦50,000.",
+      );
+      await user.clear(amount);
+      await user.type(amount, "abc");
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("Enter an amount in naira, up to two decimals");
+      await user.clear(amount);
+      await user.type(amount, "20000");
+      expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    });
+
     it("never lets the amount go above the most this admin may approve, or below a kobo", async () => {
       const user = userEvent.setup();
       const calls = stubFetch({ [GET]: serve(makeDetail()) });

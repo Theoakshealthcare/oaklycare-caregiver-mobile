@@ -6117,13 +6117,26 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** Action */
+            /**
+             * Action
+             * @description The raw key, e.g. 'caregiver.view'. Show action_label.
+             */
             action: string;
+            /**
+             * Action Label
+             * @description What the admin did, in words, e.g. 'Viewed the application'.
+             */
+            action_label: string;
             /**
              * Admin User Id
              * Format: uuid
              */
             admin_user_id: string;
+            /**
+             * Admin Name
+             * @description The admin's full name (null only if the admin row is gone).
+             */
+            admin_name?: string | null;
             /** Entity Type */
             entity_type: string;
             /** Entity Id */
@@ -7955,6 +7968,12 @@ export interface components {
             estimated_arrival_minutes: number;
             /** Match Score */
             match_score: number;
+            /**
+             * Skill Match
+             * @description How well the caregiver's specialization fits the service (every candidate holds the skill). The list is sorted by this ('exact' first), then by distance_km.
+             * @enum {string}
+             */
+            skill_match: "exact" | "partial" | "none";
         };
         /** Capabilities */
         Capabilities: {
@@ -13259,9 +13278,14 @@ export interface components {
         RefundRequestIn: {
             /**
              * Booking Id
-             * Format: uuid
+             * @description The booking's id. Send this or booking_code, not both.
              */
-            booking_id: string;
+            booking_id?: string | null;
+            /**
+             * Booking Code
+             * @description The booking's 8-character code as the console shows it (any case, spaces ignored). Send this or booking_id, not both.
+             */
+            booking_code?: string | null;
             /** Amount Naira */
             amount_naira: number | string;
             /**
@@ -14269,6 +14293,11 @@ export interface components {
             actor?: string | null;
             /** Detail */
             detail?: string | null;
+            /**
+             * Code
+             * @description The raw key behind the title, for notices, offer responses and admin actions (e.g. 'no_caregiver_found', 'declined', 'booking.assign'); null for the other kinds. The title is already the human label: show the title, use the code only to filter or map.
+             */
+            code?: string | null;
         };
         /** Token */
         Token: {
@@ -15195,7 +15224,10 @@ export interface components {
         };
         /** CandidateList */
         app__schemas__admin_booking__CandidateList: {
-            /** Items */
+            /**
+             * Items
+             * @description Best skill_match first, then nearest (distance_km ascending).
+             */
             items: components["schemas"]["CandidateOut"][];
         };
         /** PriceOut */

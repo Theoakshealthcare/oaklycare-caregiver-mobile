@@ -11,14 +11,18 @@ import { errorMessage } from "@/lib/api";
 import {
   ACTION_LABEL,
   CARE_PLANS_KEY,
+  type CarePlan,
   FREQUENCY_LABEL,
   type Medication,
   type MedicationRecord,
   type MedicationRevision,
+  RISK_TONE,
   changedFieldsLabel,
+  daysOfWeekLabel,
   doseLine,
   fetchCarePlan,
   fetchMedicationRecord,
+  planLastDay,
 } from "@/lib/care-plans";
 import { formatWat, formatWatDate, humanize } from "@/lib/format";
 
@@ -31,6 +35,92 @@ const NO_REFETCH = {
   staleTime: 0,
   gcTime: 0,
 } as const;
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[10rem_1fr] gap-2 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+/** The plan itself, read only: what the nurse wrote in the caregiver app. */
+function PlanSummary({ p }: { p: CarePlan }) {
+  const lastDay = planLastDay(p.start_date, p.duration_days);
+  return (
+    <section className="grid content-start gap-3 rounded-lg border p-4" aria-label="Plan">
+      <h2 className="text-base font-semibold">Plan</h2>
+      <dl className="grid gap-1.5">
+        <Row label="Diagnosis">
+          <span className="whitespace-pre-wrap">{p.diagnosis}</span>
+        </Row>
+        <Row label="Risk level">
+          <Badge tone={RISK_TONE[p.risk_level]}>{humanize(p.risk_level)}</Badge>
+        </Row>
+        <Row label="Starts">{formatWatDate(p.start_date)}</Row>
+        <Row label="Duration">
+          {p.duration_days} day{p.duration_days === 1 ? "" : "s"}
+          {lastDay ? `, to ${formatWatDate(lastDay)}` : ""}
+        </Row>
+        <Row label="Review due">
+          {p.review_due_on ? formatWatDate(p.review_due_on) : "Not set"}
+          {p.review_every_days ? ` (every ${p.review_every_days} day${p.review_every_days === 1 ? "" : "s"})` : ""}
+        </Row>
+        <Row label="Allergies">{p.allergies.length > 0 ? p.allergies.join(", ") : "None recorded"}</Row>
+        {p.special_instructions.length > 0 ? (
+          <Row label="Special instructions">
+            <ul className="grid gap-0.5">
+              {p.special_instructions.map((text, i) => (
+                <li key={`${i}-${text}`} className="whitespace-pre-wrap">
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </Row>
+        ) : null}
+      </dl>
+
+      <h3 className="text-sm font-medium">Goals</h3>
+      {p.goals.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No goals recorded.</p>
+      ) : (
+        <ul className="grid gap-2" aria-label="Goals">
+          {p.goals.map((g) => (
+            <li key={g.id} className="grid gap-0.5 rounded-md border p-3 text-sm" aria-label={`Goal ${g.title}`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-medium">{g.title}</span>
+                <Badge tone={g.status === "achieved" ? "success" : "neutral"}>{humanize(g.status)}</Badge>
+              </div>
+              <span className="text-muted-foreground">
+                {humanize(g.frequency)}
+                {g.target ? ` · Target: ${g.target}` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h3 className="text-sm font-medium">Tasks</h3>
+      {p.tasks.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No tasks recorded.</p>
+      ) : (
+        <ul className="grid gap-2" aria-label="Tasks">
+          {p.tasks.map((t) => (
+            <li key={t.id} className="flex flex-wrap items-baseline justify-between gap-2 rounded-md border p-3 text-sm" aria-label={`Task ${t.title}`}>
+              <span className="font-medium">{t.title}</span>
+              <span className="text-muted-foreground">
+                {humanize(t.time_slot)}
+                {t.time_of_day ? `, ${t.time_of_day}` : ""} · {daysOfWeekLabel(t.days_of_week)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-muted-foreground">Read only here. Nurses write and change the plan in the caregiver app.</p>
+    </section>
+  );
+}
 
 function MedicationRow({ m }: { m: Medication }) {
   const stopped = m.status !== "active";
@@ -165,6 +255,8 @@ export function CarePlanView({ id }: { id: string }) {
           {formatWat(p.updated_at)}
         </p>
       </div>
+
+      <PlanSummary p={p} />
 
       <section className="grid content-start gap-3 rounded-lg border p-4" aria-label="Medications">
         <h2 className="text-base font-semibold">Medications</h2>

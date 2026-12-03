@@ -68,10 +68,14 @@ describe("BookingPolicyView", () => {
       await user.clear(field);
       if (bad) await user.type(field, bad);
       expect(dialog.getByRole("button", { name: "Save threshold" })).toBeDisabled();
+      // The greyed Save is explained inline, and the field points at the message.
+      expect(dialog.getByRole("alert")).toHaveTextContent("Enter a whole number between 0 and 100.");
+      expect(field).toHaveAccessibleDescription(/Enter a whole number between 0 and 100\./);
     }
     await user.clear(field);
     await user.type(field, "0");
     expect(dialog.getByRole("button", { name: "Save threshold" })).toBeEnabled();
+    expect(dialog.queryByRole("alert")).not.toBeInTheDocument();
     expect(calls.some((c) => c.key.startsWith("PATCH"))).toBe(false);
   });
 
