@@ -9,7 +9,10 @@ import ScreenSize from "../hooks/screen-size"
 import { globalStyles } from "../constants/styles"
 import { useBottomBand } from "../components/StatusBar/screenChrome"
 
-/** The four welcome slides, in the words of the Figma frames. Slide 3 sits on the coral panel; the others on teal. */
+/**
+ * The four welcome slides. Slide 1 is Figma's; slides 2-4 were family-facing in Figma ("chat with nurses", "Book a Nurse") and now
+ * speak to carers (CG-A, owner batch 2026-12-03). The art is still Figma's. Slide 3 sits on the coral panel; the others on teal.
+ */
 export const slides = [
   {
     id: "1",
@@ -24,10 +27,10 @@ export const slides = [
   },
   {
     id: "2",
-    title: "Remote Monitoring &",
-    subtitle: "Real-Time Updates.",
-    description: "Track care sessions, chat with nurses, and receive real-time updates.",
-    descriptionLines: ["Track care sessions, chat with nurses, and", "receive real-time updates."],
+    title: "Find Visits Near You",
+    subtitle: "Care Requests, Close By.",
+    description: "See care requests near you and accept the visits that fit your day.",
+    descriptionLines: ["See care requests near you and accept", "the visits that fit your day."],
     dotsTop: 44,
     image: require("../../assets/images/onboarding/onboarding-2.png"),
     art: { left: 4, width: 413, top: 75, aspect: 1687 / 1556 },
@@ -35,11 +38,10 @@ export const slides = [
   },
   {
     id: "3",
-    title: "Oakly FallGuard™ Fall Predictor–",
-    subtitle: "Predict. Prevent. Protect.",
-    description: "Stay ahead of falls with real-time monitoring and proactive protection.",
-    headlineLines: ["Oakly FallGuard™ Fall", "Predictor– Predict.", "Prevent. Protect."],
-    descriptionLines: ["Stay ahead of falls with real-time monitoring", "and proactive protection."],
+    title: "Get Paid for Your Care",
+    subtitle: "Earnings You Can Track.",
+    description: "Follow each visit's earnings in your wallet and get paid to your bank.",
+    descriptionLines: ["Follow each visit's earnings in your", "wallet and get paid to your bank."],
     dotsTop: 27,
     image: require("../../assets/images/onboarding/onboarding-3.png"),
     art: { left: 18, width: 386, top: 144, aspect: 1288 / 1442 },
@@ -47,10 +49,10 @@ export const slides = [
   },
   {
     id: "4",
-    title: "On-Demand Nursing Care",
-    subtitle: "Book a Nurse Instantly.",
-    description: "Reliable, professional home nursing—just a tap away.",
-    descriptionLines: ["Reliable, professional home nursing—just a", "tap away."],
+    title: "Build Your Profile",
+    subtitle: "Show Families Your Skills.",
+    description: "Add your roles and licences so families can trust your care.",
+    descriptionLines: ["Add your roles and licences so", "families can trust your care."],
     dotsTop: 44,
     image: require("../../assets/images/onboarding/onboarding-4.png"),
     art: { left: 18, width: 398, top: 97, aspect: 1706 / 1504 },

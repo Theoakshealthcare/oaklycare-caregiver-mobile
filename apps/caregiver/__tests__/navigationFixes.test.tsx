@@ -34,17 +34,15 @@ describe("onboarding", () => {
   });
 });
 
-describe("welcome slides follow the Figma frames (owner, 2026-11-23: exact parity, four slides)", () => {
-  it("are the four Figma slides, FallGuard included", async () => {
+describe("welcome slides: slide 1 is Figma's, 2-4 speak to carers (CG-A, owner batch 2026-12-03)", () => {
+  it("are four, none of them family-facing", async () => {
     await render(<OnboardingScreen />);
     expect(screen.getByText("AI-Powered Personalized")).toBeTruthy();
-    expect(screen.getByText("Remote Monitoring &")).toBeTruthy();
-    // Slide 3 is broken into the three lines the Figma frame has: the same words, "Predictor– Predict." sharing a line.
-    expect(screen.getByText("Oakly FallGuard™ Fall")).toBeTruthy();
-    expect(screen.getByText("Predictor– Predict.")).toBeTruthy();
-    expect(screen.getByText("Prevent. Protect.")).toBeTruthy();
-    expect(screen.getByText("Book a Nurse Instantly.")).toBeTruthy();
-    expect(screen.getByText(/Stay ahead of falls with real-time monitoring/)).toBeTruthy();
+    expect(screen.getByText("Find Visits Near You")).toBeTruthy();
+    expect(screen.getByText("Get Paid for Your Care")).toBeTruthy();
+    expect(screen.getByText("Build Your Profile")).toBeTruthy();
+    expect(screen.queryByText(/chat with nurses/)).toBeNull();
+    expect(screen.queryByText("Book a Nurse Instantly.")).toBeNull();
     expect(screen.queryByText("Care work that")).toBeNull();
   });
 });

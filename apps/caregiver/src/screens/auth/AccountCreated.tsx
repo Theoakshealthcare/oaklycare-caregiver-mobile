@@ -11,15 +11,19 @@ import { globalStyles } from "@/src/constants/styles";
 import { takePendingSignIn } from "@/src/auth/pendingSignIn";
 import { authService } from "@/src/services/auth.service";
 
-/** The words of the Figma "account created" frame. The body is copied as drawn. */
-export const ACCOUNT_CREATED_TITLE = "Congratulations! Your account setup is complete!";
-export const ACCOUNT_CREATED_BODY = "Account successfully created! Welcome aboard! Let the learning journey begin!";
+/**
+ * The "account created" page (CG-C, owner batch 2026-12-03). Figma said the SETUP was complete and the learning journey would begin,
+ * but setup comes next and Learn is off, so the page says the account is ready and what comes next.
+ */
+export const ACCOUNT_CREATED_TITLE = "Your account is ready";
+export const ACCOUNT_CREATED_BODY = "Next, set up your profile so you can start getting visit requests.";
+export const ACCOUNT_CREATED_BUTTON = "Continue";
 
 const AccountCreated = () => {
   const { navigation } = Navigation();
   const [busy, setBusy] = useState(false);
 
-  // "Set up your Account": the account was just verified, so sign in with what was typed on the sign-up form and the auth
+  // "Continue": the account was just verified, so sign in with what was typed on the sign-up form and the auth
   // gate opens the setup. When that is not possible (the app was restarted, or the sign-in failed) the Login screen does the same.
   const handleSetUp = async () => {
     if (busy) return;
@@ -60,7 +64,7 @@ const AccountCreated = () => {
         </View>
 
         <Button
-          title="Set up your Account"
+          title={ACCOUNT_CREATED_BUTTON}
           onPress={() => void handleSetUp()}
           loading={busy}
           style={{ width: "72%", minHeight: 52, borderRadius: 26, marginTop: 36 }}
