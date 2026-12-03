@@ -537,6 +537,14 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [x] Backend: CG-AB and CG-N fixed in backend#118
 - [ ] Not verified: real Paystack, real push, Dojah's hosted page, voice recording, Android, VoiceOver, a real phone, a 375 pt phone, legal pages (DNS down)
 
+## Caregiver app: simulator pass 2 (2026-12-03, branch `fix/sim-pass-2-caregiver`, [SOP](../sop/2026-12-03-sim-pass-2-caregiver.md))
+- [x] Walked on iPhone 17 Pro and a 375 pt phone against the merged code (backend `c5e4a35`, monorepo `e2a9282`): package slot, series offer and reschedule notice, held-payout wallet, PDF payslip, voice notes off and live, CG-J, clinician FallGuard, care plan from a template, chat window, forgot / reset / change password, Edit Profile, series-day clock-out, leftovers CG-A/B/C/G/K; 96 screenshots, **no High**
+- [x] Fixed: CG-R (placeholder letter spacing; Jest test)
+- [ ] Backend M-1: drop the sibling package slot from the bookings list and notifications (CG-N was fixed on Home only)
+- [ ] Backend M-2: `actual_start_time` in `BookingResponse` and `visit_day` (clock-out timer and the short-visit warning are missing after a reload)
+- [ ] Low: step 1 prefill after Back (L-1), payslip PDF repeats the visit code (L-2), 375 pt series-card wrap (L-3), Contact Us header (L-4), "Visit day moved" names nothing (L-5); owner wording and art: L-6 to L-8
+- [ ] **Android: not run** (the owner said not to launch the emulator); push and push taps, photo and licence upload, Gemini and the microphone are not seen on a simulator
+
 ## Patient app: simulator pass (2026-12-02, branch `fix/patient-sim-pass-1`)
 - [x] Every patient screen walked on iPhone 17 Pro and the main ones on iPhone 16e against a local API with seeded data ([SOP](sop/2026-12-02-sim-pass-patient.md), screenshots `docs/captures/sim-pass-patient/`); no screen broken, no sample data
 - [x] Fixed: no Cancel on a recurring booking (Contact support instead), package visit shows no ₦0 amount, package checkout says when details are missing, Contact Us capital, Urgent / report screens colour the status bar strips, whole-booking reschedule buttons visible
