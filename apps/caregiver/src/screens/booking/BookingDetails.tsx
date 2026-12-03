@@ -94,7 +94,7 @@ const OfferDetails: React.FC<{ offer: Offer }> = ({ offer }) => (
       // Declined, taken or cancelled: there is nothing left to accept or decline.
       <View testID="offer-unavailable" style={{ backgroundColor: theme.colors.soft, padding: 16, borderRadius: 12, marginTop: theme.spacing.lg }}>
         <Text variant="body" weight="bold">
-          No longer available
+          {offer.response === "declined" ? "You declined" : "No longer available"}
         </Text>
         <Text variant="small" color={theme.colors.textLight} style={{ marginTop: 2 }}>
           {offer.response === "declined"
