@@ -266,8 +266,10 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
   }, [recordingDuration, isRecording, voiceOn])
 
   const saveTextNote = async () => {
-    if (!noteTitle.trim() || !currentNote.trim()) {
-      Alert.alert("Error", "Please enter both title and note content")
+    // CG-S: a follow-up's title is optional (the field is prefilled with the note it continues); left empty, it keeps that title.
+    const title = noteTitle.trim() || followUp?.title.trim() || ""
+    if (!title || !currentNote.trim()) {
+      Alert.alert("Error", followUp ? "Please enter your follow-up note" : "Please enter both title and note content")
       return
     }
     setSavingNote(true)
@@ -277,7 +279,7 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
       const entry = await queue.save({
         label: "Note",
         text: currentNote.trim(),
-        payload: { title: noteTitle.trim() },
+        payload: { title },
         addendumToId: followUp?.id ?? null,
       })
       if (!entry) {
@@ -398,6 +400,8 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
           variant="outline"
           onPress={() => {
             setFollowUp({ id: note.id, title: note.title, createdAt: note.created_at })
+            // Prefill the title with the note's own, unless the caregiver has already typed one (CG-S).
+            if (!noteTitle.trim()) setNoteTitle(note.title)
             scrollToForm()
           }}
         />
@@ -582,7 +586,15 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
                 <Text variant="caption" numberOfLines={2}>
                   {followUp.title}
                 </Text>
-                <TouchableOpacity accessibilityRole="button" onPress={() => setFollowUp(null)} testID="note-follow-up-cancel">
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => {
+                    // The prefilled title goes with the follow-up; one the caregiver typed stays.
+                    if (noteTitle === followUp.title) setNoteTitle("")
+                    setFollowUp(null)
+                  }}
+                  testID="note-follow-up-cancel"
+                >
                   <Text variant="caption" color={theme.colors.primary}>
                     Cancel follow-up
                   </Text>
@@ -591,7 +603,7 @@ const AINoteTaker: React.FC<StackScreenProps<ScreenParamLists, "AINoteTaker">> =
             ) : null}
 
             <Input
-              label="Title"
+              label={followUp ? "Title (optional)" : "Title"}
               placeholder="Note title"
               value={noteTitle}
               onChangeText={setNoteTitle}

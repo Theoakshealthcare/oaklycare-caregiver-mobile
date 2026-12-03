@@ -7,7 +7,7 @@ import { ErrorState, LoadingState } from "@/src/components/account/StateViews";
 import PatientAvatar from "@/src/components/chat/PatientAvatar";
 import Button from "@/src/components/ui/button";
 import Text from "@/src/components/ui/text";
-import { AVATAR_ROW_LIMIT, NO_MESSAGES_YET, filterChats, listTime } from "@/src/chats/chatsModel";
+import { AVATAR_ROW_LIMIT, NO_MESSAGES_YET, chatContext, filterChats, listTime } from "@/src/chats/chatsModel";
 import { MAX_FONT_SCALE, theme } from "@/src/constants/theme";
 import { useChatList } from "@/src/hooks/queries";
 import useNavigation from "@/src/hooks/use-navigation";
@@ -24,7 +24,7 @@ const ChatRow: React.FC<{ chat: ChatSummary; onOpen: (chat: ChatSummary) => void
     <Pressable
       testID={`chat-row-${chat.booking_id}`}
       accessibilityRole="button"
-      accessibilityLabel={`Chat with ${chat.patient_name}`}
+      accessibilityLabel={`Chat with ${chat.patient_name}, ${chatContext(chat)}`}
       onPress={() => onOpen(chat)}
       style={{
         flexDirection: "row",
@@ -40,6 +40,9 @@ const ChatRow: React.FC<{ chat: ChatSummary; onOpen: (chat: ChatSummary) => void
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="body" weight="bold" numberOfLines={1} testID="chat-row-name">
           {chat.patient_name}
+        </Text>
+        <Text variant="label" weight="medium" color={theme.colors.primary} numberOfLines={1} testID="chat-row-context">
+          {chatContext(chat)}
         </Text>
         <Text variant="label" color={theme.colors.textLight} numberOfLines={2} testID="chat-row-preview">
           {last ? last.text : NO_MESSAGES_YET}

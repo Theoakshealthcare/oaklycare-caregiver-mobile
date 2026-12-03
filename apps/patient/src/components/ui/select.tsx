@@ -21,13 +21,15 @@ interface SelectProps {
   value: string;
   onChange: (value: string) => void;
   error?: string;
+  /** Keep the error line's height when there is no error (see `Input`), so the fields below do not move when it clears. */
+  reserveErrorSpace?: boolean;
 }
 
 /**
  * A dropdown as Figma draws it: the label with its red star, a teal-bordered field showing the choice (or a grey
  * placeholder) and a chevron. Tapping opens a bottom sheet with the choices; picking one closes it.
  */
-const Select: React.FC<SelectProps> = ({ label, required, placeholder = "Select", options, value, onChange, error }) => {
+const Select: React.FC<SelectProps> = ({ label, required, placeholder = "Select", options, value, onChange, error, reserveErrorSpace }) => {
   const [open, setOpen] = useState(false);
   const chosen = options.find((o) => o.value === value);
   return (
@@ -48,6 +50,10 @@ const Select: React.FC<SelectProps> = ({ label, required, placeholder = "Select"
       {error ? (
         <Text variant="small" color={theme.colors.secondary} style={styles.error}>
           {error}
+        </Text>
+      ) : reserveErrorSpace ? (
+        <Text variant="small" style={styles.error} testID="error-space" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {" "}
         </Text>
       ) : null}
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>

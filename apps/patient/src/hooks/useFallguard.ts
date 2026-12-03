@@ -96,8 +96,6 @@ export function useFallguardDraft(questionnaireVersion: string | undefined) {
  * The server deletes the draft itself when a result is stored.
  */
 export function useServerDraftAutosave(state: RunnerState, questionnaireVersion: string, enabled: boolean) {
-  const latest = useRef(state);
-  latest.current = state;
   useEffect(() => {
     if (!enabled) return undefined;
     const body = toServerDraft(state, questionnaireVersion);
@@ -130,7 +128,8 @@ export function useFallguardResult(id: string, initial: FgAssessment | undefined
     enabled: signedIn,
     queryFn: async () => parseAssessment(await fallguardService.result(id)),
     initialData: initial,
-    initialDataUpdatedAt: fresh ? Date.now() : 0,
+    // A function, so the clock is read once, when the cache entry is made, not on every render (a render must be pure).
+    initialDataUpdatedAt: () => (fresh ? Date.now() : 0),
     staleTime: 60_000,
     // A 404 is final (not this person's, or gone): do not ask again.
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,

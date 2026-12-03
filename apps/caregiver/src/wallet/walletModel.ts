@@ -192,7 +192,8 @@ export interface PayoutHold {
 export function payoutHold(summary: Pick<WalletSummary, "payout_account_hold" | "payout_held_kobo">): PayoutHold | null {
   const state = summary.payout_account_hold;
   if (state !== "pending" && state !== "rejected") return null;
-  const waiting = summary.payout_held_kobo > 0 ? ` ${formatKobo(summary.payout_held_kobo)} is waiting to be paid out.` : "";
+  // CG-AH: this is the AVAILABLE balance kept back by the account check, not the earnings on hold for review (`held_balance`).
+  const waiting = summary.payout_held_kobo > 0 ? ` Your available balance of ${formatKobo(summary.payout_held_kobo)} stays in your wallet until then.` : "";
   return state === "pending"
     ? {
         state,
@@ -205,6 +206,13 @@ export function payoutHold(summary: Pick<WalletSummary, "payout_account_hold" | 
         detail: `We could not confirm it is yours. Add an account in your own name so we can pay you.${waiting}`,
       };
 }
+
+/**
+ * CG-AH: `held_balance` is visit earnings Finance is reviewing (e.g. a short visit). They are not in the balance above, and are a
+ * different sum from the available balance a payout-account check keeps back (`payoutHold`), so the two lines must not read alike.
+ */
+export const heldEarningsLine = (amount: string) => `${amount} of earnings on hold for review`;
+export const HELD_EARNINGS_NOTE = "Not in your balance yet. Our team is reviewing these visits.";
 
 export const PAUSE_REASON = "because your bank account was added or changed";
 

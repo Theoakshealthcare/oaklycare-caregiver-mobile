@@ -175,8 +175,8 @@ describe("Reset password screen (Figma: Reset Password)", () => {
   it("checks the form before it calls the server", async () => {
     await renderReset();
     await press();
-    expect(screen.getByText("Password is required")).toBeTruthy();
-    expect(screen.getByText("Please confirm your password")).toBeTruthy();
+    expect(screen.getByText("Enter a new password")).toBeTruthy();
+    expect(screen.getByText("Enter your new password again")).toBeTruthy();
 
     await setPasswords("short1");
     await press();

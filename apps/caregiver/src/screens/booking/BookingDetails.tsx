@@ -13,7 +13,7 @@ import { globalStyles } from "@/src/constants/styles";
 import { theme } from "@/src/constants/theme";
 import { useBooking, useBookingEarningRow } from "@/src/hooks/queries";
 import { packageOf, PACKAGE_COMMITMENT } from "@/src/booking/packageModel";
-import { dayLabel, progressLabel, seriesOfferLine, visitDayOf } from "@/src/visit/seriesModel";
+import { dayLabel, progressLabel, seriesCommitment, seriesOfferLine, visitDayOf } from "@/src/visit/seriesModel";
 import { useOfferActions } from "@/src/hooks/useOfferActions";
 import type { ScreenParamLists } from "@/src/navigation/Navigations";
 import type { Booking, Offer } from "@/src/services/booking.service";
@@ -86,6 +86,10 @@ const OfferDetails: React.FC<{ offer: Offer }> = ({ offer }) => (
       <Text variant="small" weight="medium" color={theme.colors.primary} style={{ marginTop: theme.spacing.md }} testID="package-commitment">
         {PACKAGE_COMMITMENT}
       </Text>
+    ) : offer.series ? (
+      <Text variant="small" weight="medium" color={theme.colors.primary} style={{ marginTop: theme.spacing.md }} testID="series-commitment">
+        {seriesCommitment(offer.series)}
+      </Text>
     ) : null}
     <Text variant="small" color={theme.colors.textLight} style={{ marginTop: theme.spacing.md }}>
       The patient&apos;s name, address and condition are shared with you once you accept this job.
@@ -94,7 +98,7 @@ const OfferDetails: React.FC<{ offer: Offer }> = ({ offer }) => (
       // Declined, taken or cancelled: there is nothing left to accept or decline.
       <View testID="offer-unavailable" style={{ backgroundColor: theme.colors.soft, padding: 16, borderRadius: 12, marginTop: theme.spacing.lg }}>
         <Text variant="body" weight="bold">
-          No longer available
+          {offer.response === "declined" ? "You declined" : "No longer available"}
         </Text>
         <Text variant="small" color={theme.colors.textLight} style={{ marginTop: 2 }}>
           {offer.response === "declined"

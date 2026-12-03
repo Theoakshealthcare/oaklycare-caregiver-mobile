@@ -53,6 +53,21 @@ export function smoothValueAt(points: ChartPoint[], t: number): number {
   return a.v + (b.v - a.v) * k;
 }
 
+/**
+ * Where the line is sampled across a chart `width` wide: from the FIRST reading (or the left edge, if it came earlier) to the
+ * right edge. Nothing is drawn before the first reading, so one day of data does not read as a flat history from the left edge
+ * (SP-21). `x` of sample `i` is `startX + i * step`; `times[i]` is its moment. No samples when the reading sits on the right edge.
+ */
+export function lineSamples(points: ChartPoint[], from: number, to: number, width: number): { startX: number; step: number; times: number[] } {
+  const startT = Math.min(Math.max(from, points[0].t), to);
+  const startX = ((startT - from) / (to - from || 1)) * width;
+  const span = width - startX;
+  const count = span > 1 ? Math.min(90, Math.max(8, Math.floor(span / 4))) : 0;
+  const step = count > 1 ? span / (count - 1) : 0;
+  const times = Array.from({ length: count }, (_, i) => startT + (i / (count - 1)) * (to - startT));
+  return { startX, step, times };
+}
+
 /** `hex` (#RRGGBB) mixed with white: `amount` of the colour. Opaque on purpose, so the overlapping columns of the area never darken. */
 function onWhite(hex: string, amount: number): string {
   const channel = (i: number) => Math.round(255 - (255 - parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)) * amount);
@@ -71,7 +86,8 @@ export function tickLabel(t: number, range: VitalRange): string {
 }
 
 /**
- * The soft area chart of the monitoring page: the readings joined into a smooth line, the area under it tinted, a lighter band
+ * The soft area chart of the monitoring page: the readings joined into a smooth line (starting at the first reading, flat after
+ * the last one to the right edge), the area under it tinted, a lighter band
  * round the latest reading, which is marked with a dot and its value, and six labels under it. Drawn with plain views (thin
  * columns for the area, short tilted bars for the line), so it needs no graphics library and no native build. `points` must be
  * sorted by time and fall inside `[from, to]`.
@@ -87,9 +103,8 @@ const AreaChart: React.FC<AreaChartProps> = ({ points, from, to, color, range = 
   const floor = lo - pad;
   const ceiling = hi + pad;
   const y = (v: number) => ((v - floor) / (ceiling - floor)) * height;
-  const samples = width > 0 ? Math.min(90, Math.max(8, Math.floor(width / 4))) : 0;
-  const step = samples > 1 ? width / (samples - 1) : 0;
-  const heights = Array.from({ length: samples }, (_, i) => y(smoothValueAt(points, from + (i / (samples - 1)) * (to - from))));
+  const { startX, step, times } = lineSamples(points, from, to, width);
+  const heights = times.map((t) => y(smoothValueAt(points, t)));
   const last = points[points.length - 1];
   const lastX = ((last.t - from) / (to - from || 1)) * width;
   const band = width * 0.2;
@@ -103,7 +118,14 @@ const AreaChart: React.FC<AreaChartProps> = ({ points, from, to, color, range = 
     <View onLayout={onLayout} accessibilityLabel={accessibilityLabel}>
       <View style={[styles.plot, { height }]}>
         {heights.map((h, i) => (
-          <View key={`a${i}`} style={[styles.column, { left: i * step - step / 2, width: step + 2, height: Math.max(h, 1), backgroundColor: tint }]} />
+          // The first column starts AT the first reading, not half a step before it.
+          <View
+            key={`a${i}`}
+            style={[
+              styles.column,
+              { left: startX + (i === 0 ? 0 : i * step - step / 2), width: (i === 0 ? step / 2 : step) + 2, height: Math.max(h, 1), backgroundColor: tint },
+            ]}
+          />
         ))}
         <View style={[styles.band, { left: bandLeft, width: band }]} />
         {ticks.map((f) => (
@@ -113,7 +135,7 @@ const AreaChart: React.FC<AreaChartProps> = ({ points, from, to, color, range = 
           const dx = step;
           const dy = h - heights[i];
           const length = Math.sqrt(dx * dx + dy * dy);
-          const cx = i * step + step / 2;
+          const cx = startX + i * step + step / 2;
           const cy = height - (h + heights[i]) / 2;
           return (
             <View

@@ -121,6 +121,20 @@ describe("care packages: checkout and payment", () => {
     view.unmount();
   });
 
+  it("keeps the space of an error that clears while typing, so the page does not jump under the finger (SP-20)", async () => {
+    const { view } = await renderSignedIn(baseRoutes({ [CREATE]: () => ({ status: 201, body: created() }) }));
+    await toCheckout();
+    await press("Pay ₦170,000");
+    expect(screen.getByText("City is required")).toBeTruthy();
+    const spaces = () => screen.queryAllByTestId("error-space", { includeHiddenElements: true }).length;
+    const blanksBefore = spaces();
+    await fireEvent.changeText(screen.getByPlaceholderText("e.g. Ikeja"), "Ikeja");
+    expect(screen.queryByText("City is required")).toBeNull();
+    // The message went; a blank line of the same height holds its place.
+    expect(spaces()).toBe(blanksBefore + 1);
+    view.unmount();
+  });
+
   it("makes the order with what was chosen (no price field), opens Paystack, asks the backend until it says paid, and confirms the package", async () => {
     let asked = 0;
     const { calls, view } = await renderSignedIn(

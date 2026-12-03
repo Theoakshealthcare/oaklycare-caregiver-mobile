@@ -103,6 +103,8 @@ export function useBookingAction() {
       void client.invalidateQueries({ queryKey: queryKeys.allBookings });
       void client.invalidateQueries({ queryKey: queryKeys.booking(vars.bookingId) });
       void client.invalidateQueries({ queryKey: queryKeys.home });
+      // The offer rows in Notifications carry the carer's answer ("You declined", "Accepted"), so they refetch too (CG-AD).
+      void client.invalidateQueries({ queryKey: queryKeys.notifications });
     },
   });
 }

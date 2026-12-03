@@ -74,9 +74,10 @@ describe("a job request (DP1-06 follow-up)", () => {
     expect(screen.getByText("Accept Job")).toBeTruthy();
   });
 
-  it("a declined offer says No longer available and has no Accept or Decline", async () => {
+  it("a declined offer says You declined (CG-AD) and has no Accept or Decline", async () => {
     await renderOffer("declined");
-    expect(screen.getByText("No longer available")).toBeTruthy();
+    expect(screen.getByText("You declined")).toBeTruthy();
+    expect(screen.queryByText("No longer available")).toBeNull();
     expect(screen.queryByText("Accept Job")).toBeNull();
     expect(screen.queryByText("Decline Job")).toBeNull();
   });

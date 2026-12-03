@@ -205,3 +205,22 @@ export function createVisitStarts() {
 }
 
 export const visitStarts = createVisitStarts();
+
+/**
+ * When the visit on screen started, by the SERVER's clock, from the polled booking (CG-T: after a reload the clock-out dialog had
+ * no timer). A recurring booking carries its current day's `visit_day.actual_start_time`; an ordinary booking's `actual_start_time`
+ * is read when the booking response has it (the caregiver booking GET does not yet: a backend follow-up). Null when unknown.
+ */
+export function serverVisitStart(booking: unknown): number | null {
+  if (!booking || typeof booking !== "object") return null;
+  const b = booking as { visit_day?: unknown; actual_start_time?: unknown };
+  const day = b.visit_day && typeof b.visit_day === "object" ? (b.visit_day as { actual_start_time?: unknown }) : null;
+  const iso = typeof day?.actual_start_time === "string" ? day.actual_start_time : typeof b.actual_start_time === "string" ? b.actual_start_time : null;
+  const at = iso ? parseBackendDate(iso).getTime() : Number.NaN;
+  return Number.isNaN(at) ? null : at;
+}
+
+/** The start to time a visit from: the server's when the booking carries it, else what this app saw when it started the visit. */
+export function visitStartOf(bookingId: string, booking: unknown, seen = visitStarts): number | null {
+  return serverVisitStart(booking) ?? seen.get(bookingId);
+}

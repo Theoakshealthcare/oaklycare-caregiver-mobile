@@ -337,13 +337,16 @@ describe("vitals (live-shaped)", () => {
       const { calls, view } = await renderSignedIn(listRoutes({ [DOWNLOAD]: () => ({ status: 200, body: "type,value,unit,recorded_at" }) }), me());
       await tab("Vitals");
       await press("Download Report");
-      expect(await screen.findByText("Vital Report Downloaded Successfully")).toBeTruthy();
+      expect(await screen.findByText("Vital Report Ready")).toBeTruthy();
+      // iOS does not report a cancelled share sheet, so the page never claims a download (follow-up of CG-X).
+      expect(screen.getByText(/If you closed it without saving, tap Download Report again/)).toBeTruthy();
+      expect(screen.queryByText(/Downloaded Successfully/)).toBeNull();
       expect(calls.some((c) => c.method === "GET" && c.path === `/api/v1/vitals/${PATIENT_ID}/download`)).toBe(true);
       expect(mockShare).toHaveBeenCalledTimes(1);
       expect(mockShare.mock.calls[0][0]).toMatch(/\/oakly-vitals-\d{4}-\d{2}-\d{2}\.csv$/); // SP-15: the date, not the epoch
       expect(mockWritten.join("")).toContain("type,value,unit,recorded_at");
       await press("Close");
-      await waitFor(() => expect(screen.queryByText("Vital Report Downloaded Successfully")).toBeNull());
+      await waitFor(() => expect(screen.queryByText("Vital Report Ready")).toBeNull());
       view.unmount();
     });
 
@@ -352,7 +355,7 @@ describe("vitals (live-shaped)", () => {
       await tab("Vitals");
       await press("Download Report");
       expect(await screen.findByText("Could not download your report")).toBeTruthy();
-      expect(screen.queryByText("Vital Report Downloaded Successfully")).toBeNull();
+      expect(screen.queryByText("Vital Report Ready")).toBeNull();
       expect(mockShare).not.toHaveBeenCalled();
       view.unmount();
     });

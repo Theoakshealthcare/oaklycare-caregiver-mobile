@@ -157,11 +157,12 @@ describe("Notifications screen", () => {
     expect(screen.getAllByText("0.0 km away").length).toBe(2);
   });
 
-  it("opens a declined offer as unavailable: it carries the response so Accept/Decline are hidden", async () => {
+  it("a declined offer says 'You declined' (CG-AD) and opens with its response, so Accept/Decline are hidden", async () => {
     const declined = { ...notification, response: "declined" };
     jest.spyOn(notificationService, "list").mockResolvedValue([declined]);
     await renderScreen();
-    expect(await screen.findByText("No longer available")).toBeTruthy();
+    expect(await screen.findByText("You declined")).toBeTruthy();
+    expect(screen.queryByText("No longer available")).toBeNull();
     await fireEvent.press(screen.getByText("Nurse visit request"));
     expect(mockNavigate).toHaveBeenCalledWith("BookingDetails", {
       bookingId: notification.booking_id,

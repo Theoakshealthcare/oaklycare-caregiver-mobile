@@ -3,6 +3,13 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Simulator-pass leftovers, apps half (2026-12-03, branch `fix/apps-sim-pass-leftovers`, [SOP](../sop/2026-12-03-sim-pass-leftovers-apps.md))
+- [x] Patient: SP-20 checkout keeps a cleared error's line, SP-21 vital chart starts at the first reading, SP-23 forgot-password walk, vital report "Ready" wording
+- [x] Both: SP-22 lint really runs in CI (root cause: `--if-present` leaks into nested `pnpm eslint`) and the two `react-hooks` errors it hid
+- [x] Caregiver: CG-A, B, C, G, O, S, AA, AC, AD (plus the Notifications refetch it exposed), AE, AF, AG, AH, K (About, FAQ, Terms in the app)
+- [x] 375 pt simulator walk (iPhone 13 mini) against a scratch API; screenshots `docs/captures/apps-leftovers/`
+- [ ] Backend: `actual_start_time` on the ordinary booking response (CG-T); designer: carer onboarding art (CG-A); real phone for CG-D; CG-R and the empty Active care-plan hint not seen live
+
 ## Care package place nobody fills, screens (2026-12-02, branch `feature/package-unfilled-place-screens`, [SOP](../sop/2026-12-02-package-unfilled-place-screens.md); needs backend #117)
 - [x] Patient: "Your carer places" card (the moved end date and why, each empty place, the option date, cancelled place under review, the last place), Ends row with the added days
 - [x] Patient: cancel a place / the whole package: confirm screen with the server's refund, dialog, refusal sentence, back to "Oakly is reviewing"; the whole cancel shows the Cancellation section

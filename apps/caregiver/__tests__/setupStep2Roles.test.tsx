@@ -9,16 +9,19 @@ import { caregiverService, FALLBACK_ROLES, parseFormOptions } from "../src/servi
 import { renderWithClient } from "../test-utils/carePlanHarness";
 
 const mockNavigate = jest.fn();
+const mockReset = jest.fn();
+// Where step 2 sits in the setup stack: 1 when step 1 is under it, 0 when the app reloaded straight onto step 2.
+const mockStackIndex = { value: 1 };
 jest.mock("../src/hooks/use-navigation", () => ({
   __esModule: true,
   default: () => ({
-    navigation: { navigate: mockNavigate, goBack: jest.fn(), getState: () => ({ routeNames: ["ConsentScreen"] }) },
+    navigation: { navigate: mockNavigate, reset: mockReset, goBack: jest.fn(), getState: () => ({ routeNames: ["ConsentScreen"] }) },
   }),
 }));
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => ({ canGoBack: () => true, goBack: jest.fn() }),
-  useNavigationState: (select: (state: { index: number }) => unknown) => select({ index: 1 }),
+  useNavigationState: (select: (state: { index: number }) => unknown) => select({ index: mockStackIndex.value }),
 }));
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
 
@@ -74,7 +77,18 @@ const serverLicences = (...roles: string[]) =>
 afterEach(async () => {
   jest.restoreAllMocks();
   mockNavigate.mockClear();
+  mockReset.mockClear();
+  mockStackIndex.value = 1;
   await session.signOut();
+});
+
+describe("setup step 2: Back after a reload (CG-G)", () => {
+  it("with no step 1 under it, Back still shows and opens step 1", async () => {
+    mockStackIndex.value = 0;
+    await renderWithClient(<CaregiverSetupStep2 />);
+    await fireEvent.press(await screen.findByText("Back"));
+    expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: "CaregiverSetupStep1" }] });
+  });
 });
 
 /** Fills every field except "I apply as". */

@@ -23,9 +23,9 @@ const withClient = (ui: React.ReactElement) => (
 );
 
 describe("sign-up and consent copy follow the Figma frames", () => {
-  it("sign-up has the Figma fields (no phone box), the Get Started terms line, and an unticked box the person must tick", async () => {
+  it("sign-up has the Figma fields (no phone box), the Create Account terms line, and an unticked box the person must tick", async () => {
     await render(withClient(<CreateAccount />));
-    expect(screen.getByText(/By tapping Get Started, you agree to our/)).toBeTruthy();
+    expect(screen.getByText(/By tapping Create Account, you agree to our/)).toBeTruthy();
     expect(screen.getByText("Cookies Policy")).toBeTruthy();
     expect(screen.getAllByText("Create Account").length).toBeGreaterThan(0);
     expect(screen.getByText("Full Name")).toBeTruthy();

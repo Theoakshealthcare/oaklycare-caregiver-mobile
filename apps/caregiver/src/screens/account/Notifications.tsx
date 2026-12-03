@@ -130,7 +130,7 @@ const Notifications: React.FC = () => {
                     <Text
                       variant="label"
                       weight="medium"
-                      color={view.state === "unavailable" ? theme.colors.textLight : theme.colors.primary}
+                      color={view.state === "unavailable" || view.state === "declined" ? theme.colors.textLight : theme.colors.primary}
                       style={{ marginTop: 4 }}
                     >
                       {view.stateLabel}

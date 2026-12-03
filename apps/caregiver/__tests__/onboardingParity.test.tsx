@@ -45,18 +45,20 @@ afterEach(() => {
 });
 
 describe("welcome slides (Figma: Splash Screen 1-4)", () => {
-  it("are four, in the Figma words, with the FallGuard slide on the coral panel", () => {
+  it("are four: Figma's first, then three for carers (CG-A), the third on the coral panel", () => {
     expect(slides).toHaveLength(4);
     expect(slides.map((s) => `${s.title} ${s.subtitle}`)).toEqual([
       "AI-Powered Personalized Smart Care, Tailored for You.",
-      "Remote Monitoring & Real-Time Updates.",
-      "Oakly FallGuard™ Fall Predictor– Predict. Prevent. Protect.",
-      "On-Demand Nursing Care Book a Nurse Instantly.",
+      "Find Visits Near You Care Requests, Close By.",
+      "Get Paid for Your Care Earnings You Can Track.",
+      "Build Your Profile Show Families Your Skills.",
     ]);
     expect(slides[2].backgroundColor).not.toBe(slides[0].backgroundColor);
     expect(slides[1].backgroundColor).toBe(slides[0].backgroundColor);
     expect(slides[3].backgroundColor).toBe(slides[0].backgroundColor);
-    expect(slides[3].description).toBe("Reliable, professional home nursing—just a tap away.");
+    expect(slides[3].description).toBe("Add your roles and licences so families can trust your care.");
+    // The broken lines say the same words as the description.
+    for (const slide of slides) expect(slide.descriptionLines.join(" ")).toBe(slide.description);
   });
 
   it("show Get Started on every slide, and every one opens sign-up; Skip does too, and Login opens Login", async () => {
@@ -107,20 +109,22 @@ describe("the green toast", () => {
 });
 
 describe("account created (Figma: the green check frame)", () => {
-  it("has the Figma words and no 'Skip, Go to Homepage' (an unapproved caregiver cannot reach the app)", async () => {
+  it("says the account is ready, not 'setup complete' or 'learning journey' (CG-C), and has no 'Skip, Go to Homepage'", async () => {
     await render(<AccountCreated />);
+    expect(screen.getByText("Your account is ready")).toBeTruthy();
     expect(screen.getByText(ACCOUNT_CREATED_TITLE)).toBeTruthy();
     expect(screen.getByText(ACCOUNT_CREATED_BODY)).toBeTruthy();
-    expect(screen.getByText("Set up your Account")).toBeTruthy();
+    expect(screen.queryByText(/learning journey|setup is complete/)).toBeNull();
+    expect(screen.getByText("Continue")).toBeTruthy();
     expect(screen.getByText("Close")).toBeTruthy();
     expect(screen.queryByText(/Skip, Go to Homepage/)).toBeNull();
   });
 
-  it("'Set up your Account' signs in with the sign-up details so the gate opens the setup, and forgets them", async () => {
+  it("'Continue' signs in with the sign-up details so the gate opens the setup, and forgets them", async () => {
     const login = jest.spyOn(authService, "login").mockResolvedValue({} as never);
     rememberPendingSignIn("cora.placeholder@example.com", "Placeholder-Pass-1");
     await render(<AccountCreated />);
-    await fireEvent.press(screen.getByText("Set up your Account"));
+    await fireEvent.press(screen.getByText("Continue"));
     await waitFor(() => expect(login).toHaveBeenCalledWith("cora.placeholder@example.com", "Placeholder-Pass-1"));
     expect(mockNavigate).not.toHaveBeenCalled();
   });
@@ -128,7 +132,7 @@ describe("account created (Figma: the green check frame)", () => {
   it("without remembered details (app restarted) it opens the Login screen", async () => {
     const login = jest.spyOn(authService, "login").mockResolvedValue({} as never);
     await render(<AccountCreated />);
-    await fireEvent.press(screen.getByText("Set up your Account"));
+    await fireEvent.press(screen.getByText("Continue"));
     expect(mockNavigate).toHaveBeenCalledWith("Login");
     expect(login).not.toHaveBeenCalled();
   });
@@ -137,7 +141,7 @@ describe("account created (Figma: the green check frame)", () => {
     jest.spyOn(authService, "login").mockRejectedValue(new Error("nope"));
     rememberPendingSignIn("cora.placeholder@example.com", "Placeholder-Pass-1");
     await render(<AccountCreated />);
-    await fireEvent.press(screen.getByText("Set up your Account"));
+    await fireEvent.press(screen.getByText("Continue"));
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("Login"));
   });
 });

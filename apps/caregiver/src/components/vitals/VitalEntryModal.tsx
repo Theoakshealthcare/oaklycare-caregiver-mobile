@@ -43,6 +43,9 @@ const Chip: React.FC<{ label: string; selected: boolean; onPress: () => void; te
   </Pressable>
 );
 
+/** The popup always records a NEW reading, so its button says so (CG-AF; Figma said "Update Blood Pressure"). */
+export const SAVE_READING = "Save Reading";
+
 /** The "Update ..." popup of the design: one vital, one reading, saved to the patient's record. */
 const VitalEntryModal: React.FC<{
   kind: VitalKind;
@@ -216,7 +219,7 @@ const VitalEntryModal: React.FC<{
             </Text>
           ) : null}
 
-          <Button title={`Update ${info.heading}`} onPress={save} loading={create.isPending} style={{ borderRadius: theme.borderRadius.round }} />
+          <Button title={SAVE_READING} onPress={save} loading={create.isPending} style={{ borderRadius: theme.borderRadius.round }} />
         </View>
       </KeyboardInsetView>
     </Modal>

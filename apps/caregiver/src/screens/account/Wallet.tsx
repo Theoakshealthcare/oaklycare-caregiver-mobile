@@ -12,6 +12,8 @@ import useNavigation from "@/src/hooks/use-navigation";
 import {
   formatKobo,
   bankAccountState,
+  HELD_EARNINGS_NOTE,
+  heldEarningsLine,
   MIN_PAYOUT_NAIRA_TEXT,
   PAUSE_REASON,
   payoutHold,
@@ -120,10 +122,10 @@ const Wallet: React.FC = () => {
         {balances.held ? (
           <View style={{ marginBottom: 8 }}>
             <Text variant="small" weight="medium" color={theme.colors.warningText} testID="wallet-held">
-              {`${balances.held.amount} on hold`}
+              {heldEarningsLine(balances.held.amount)}
             </Text>
             <Text variant="small" color={theme.colors.textLight}>
-              Under review
+              {HELD_EARNINGS_NOTE}
             </Text>
           </View>
         ) : null}

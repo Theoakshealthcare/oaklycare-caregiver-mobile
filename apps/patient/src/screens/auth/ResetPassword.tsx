@@ -54,7 +54,7 @@ const ResetPassword: React.FC<Props> = ({ navigation, route }) => {
     const next: typeof errors = {};
     const passwordError = passwordProblem(password);
     if (passwordError) next.password = passwordError;
-    if (!confirm) next.confirm = "Please confirm your password";
+    if (!confirm) next.confirm = "Enter your new password again";
     else if (confirm !== password) next.confirm = "Passwords do not match";
     setErrors(next);
     if (Object.keys(next).length === 0 && !reset.isPending) reset.mutate();

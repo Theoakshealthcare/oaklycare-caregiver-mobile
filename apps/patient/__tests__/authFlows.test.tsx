@@ -285,7 +285,7 @@ describe("auth flows", () => {
 
       await press("Reset Password");
       expect(await screen.findByText("Password is required")).toBeTruthy();
-      expect(screen.getByText("Please confirm your password")).toBeTruthy();
+      expect(screen.getByText("Enter your new password again")).toBeTruthy();
 
       await type("Create New Password", "a-new-password");
       await type("Confirm New Password", "different-password");

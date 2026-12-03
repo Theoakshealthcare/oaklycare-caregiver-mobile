@@ -14,8 +14,8 @@ export interface NotificationView {
   detail: string;
   /** Distance, when the server's message states one ("0.22 km away"). Never an ETA. */
   distance: string | null;
-  /** Offers only: Open, Accepted or No longer available. */
-  state: "open" | "accepted" | "unavailable" | null;
+  /** Offers only: Open, Accepted, You declined (this carer said no) or No longer available (taken, expired or cancelled). */
+  state: "open" | "accepted" | "declined" | "unavailable" | null;
   stateLabel: string | null;
   received: string;
   isRead: boolean;
@@ -32,6 +32,9 @@ export function distanceFromMessage(message: string): string | null {
   const match = /(\d+(?:\.\d+)?)\s*km away/i.exec(message);
   return match ? `${match[1]} km away` : null;
 }
+
+/** CG-AD: an offer this carer declined says so, rather than reading as if someone else took it. */
+const STATE_LABEL = { accepted: "Accepted", open: "Open", declined: "You declined", unavailable: "No longer available" } as const;
 
 export function notificationView(n: CaregiverNotification): NotificationView {
   const isOffer = n.notification_type === "new_booking";
@@ -55,14 +58,14 @@ export function notificationView(n: CaregiverNotification): NotificationView {
   const detail = [pkg?.slotLabel, formatVisitTime(n.booking.scheduled_date), formatDuration(n.booking.duration_hours), area]
     .filter(Boolean)
     .join(" • ");
-  const state = assignedToMe ? "accepted" : response === null ? "open" : "unavailable";
+  const state = assignedToMe ? "accepted" : response === null ? "open" : response === "declined" ? "declined" : "unavailable";
   return {
     id: n.id,
     title: pkg ? "Care package slot request" : `${serviceName(n.booking.service_type)} request`,
     detail,
     distance: distanceFromMessage(n.message),
     state,
-    stateLabel: state === "accepted" ? "Accepted" : state === "open" ? "Open" : "No longer available",
+    stateLabel: STATE_LABEL[state],
     received,
     isRead: n.is_read,
     opensAs: assignedToMe ? "job" : "offer",

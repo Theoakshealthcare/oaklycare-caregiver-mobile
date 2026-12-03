@@ -120,7 +120,7 @@ describe("BankDetails screen", () => {
   it("empty: no account yet opens the add form", async () => {
     await renderScreen();
     expect(await screen.findByText("Select Bank")).toBeTruthy();
-    expect(screen.getByText("Enter Account Details")).toBeTruthy();
+    expect(screen.getByText("Account number")).toBeTruthy();
     expect(screen.getByText("Account Name")).toBeTruthy();
     expect(screen.getAllByText("Update Payment Details").length).toBe(2); // the title and the button
     expect(screen.queryByText("Check account")).toBeNull();
@@ -235,7 +235,7 @@ describe("BankDetails screen", () => {
     (walletService.getBankAccount as jest.Mock).mockResolvedValue(saved);
     await renderScreen();
     await fireEvent.press(await screen.findByText("Change bank account"));
-    expect(await screen.findByText("Enter Account Details")).toBeTruthy();
+    expect(await screen.findByText("Account number")).toBeTruthy();
     await fireEvent.press(screen.getByText("Cancel"));
     expect(await screen.findByText("PLACEHOLDER CAREGIVER A")).toBeTruthy();
   });

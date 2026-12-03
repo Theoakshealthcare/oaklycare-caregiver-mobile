@@ -53,7 +53,7 @@ export function validatePasswordForm(form: PasswordForm): Partial<Record<Passwor
   else if (weakPasswordMessage(form.next)) errors.new = weakPasswordMessage(form.next) as string;
   else if (form.current && form.next === form.current) errors.new = "Choose a password you are not using now.";
 
-  if (!form.confirm) errors.confirm = "Please confirm your new password";
+  if (!form.confirm) errors.confirm = "Enter your new password again";
   else if (form.next && form.next !== form.confirm) errors.confirm = "Passwords do not match";
   return errors;
 }

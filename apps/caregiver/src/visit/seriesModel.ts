@@ -79,6 +79,11 @@ export function seriesOfferLine(series: SeriesOffer): string {
   return [`${series.visitDays} visit day${series.visitDays === 1 ? "" : "s"}`, each].filter(Boolean).join(", ");
 }
 
+/** CG-O: what accepting a series offer commits the carer to (a package offer has its own line, `PACKAGE_COMMITMENT`). */
+export function seriesCommitment(series: SeriesOffer): string {
+  return series.visitDays === 1 ? "Accepting commits you to this visit day." : `Accepting commits you to all ${series.visitDays} visit days.`;
+}
+
 /**
  * The `visit_day` to send with an action: the day the app is showing. A staleness guard, never a way to pick another day:
  * if the series moved on, the server answers 409 `visit_day_not_current` and changes nothing. Undefined for an ordinary booking.

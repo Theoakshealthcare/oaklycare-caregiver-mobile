@@ -1,5 +1,6 @@
 import type { ChatSummary } from "@/src/services/chats.service";
-import { formatClock, parseBackendDate } from "@/src/utils/dates";
+import { formatClock, formatDate, parseBackendDate } from "@/src/utils/dates";
+import { serviceName } from "@/src/utils/labels";
 
 /** The Figma avatar row shows a handful of the latest conversations. */
 export const AVATAR_ROW_LIMIT = 8;
@@ -10,6 +11,14 @@ export const NO_MESSAGES_YET = "No messages yet";
 /** The patient's first letter, as the chat header and the Bookings cards draw it. */
 export function initialOf(name: string): string {
   return name.trim().charAt(0).toUpperCase() || "P";
+}
+
+/**
+ * "Nurse visit • 7 Dec 2026": which booking a conversation belongs to. There is one conversation per booking, so the same client
+ * can be listed several times; this line tells the rows apart (CG-AA).
+ */
+export function chatContext(chat: Pick<ChatSummary, "service_type" | "scheduled_date">): string {
+  return [serviceName(chat.service_type), formatDate(parseBackendDate(chat.scheduled_date))].filter(Boolean).join(" • ");
 }
 
 /** The conversations whose patient name contains `query` (ignoring case and surrounding spaces); all of them for a blank query. */
