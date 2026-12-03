@@ -99,7 +99,7 @@ describe("Wallet screen", () => {
     await renderWith(<Wallet />);
     expect(await screen.findByTestId("wallet-pending")).toBeTruthy();
     expect(screen.getByTestId("wallet-pending").props.children).toMatch(/^₦40,000\.00 pending · available from /);
-    expect(screen.queryByText("Under review")).toBeNull();
+    expect(screen.queryByTestId("wallet-held")).toBeNull();
   });
 
   it("says the payout account is being checked, with the money waiting, and opens the bank screen", async () => {
@@ -107,7 +107,7 @@ describe("Wallet screen", () => {
     await renderWith(<Wallet />);
     const text = (await screen.findByTestId("wallet-hold-text")).props.children as string;
     expect(text).toMatch(/^Your payout account is being checked\. /);
-    expect(text).toMatch(/₦25,000\.00 is waiting to be paid out/);
+    expect(text).toMatch(/Your available balance of ₦25,000\.00 stays in your wallet until then\./);
     expect(screen.queryByText(/sent weekly to your bank account/)).toBeNull();
     await fireEvent.press(screen.getByTestId("wallet-hold-action"));
     expect(mockNavigate).toHaveBeenCalledWith("BankDetails");
@@ -131,11 +131,17 @@ describe("Wallet screen", () => {
     expect(screen.queryByTestId("wallet-hold")).toBeNull();
   });
 
-  it("shows money on hold as under review", async () => {
-    jest.spyOn(walletService, "getWallet").mockResolvedValue({ ...wallet, held_balance: 4000000, total_pending: 4000000 });
+  it("shows earnings on hold for review, worded apart from the account-hold banner (CG-AH)", async () => {
+    jest.spyOn(walletService, "getWallet").mockResolvedValue({
+      ...wallet, held_balance: 4000000, total_pending: 4000000, payout_account_hold: "pending", payout_held_kobo: 4000000,
+    });
     await renderWith(<Wallet />);
-    expect((await screen.findByTestId("wallet-held")).props.children).toBe("₦40,000.00 on hold");
-    expect(screen.getByText("Under review")).toBeTruthy();
+    expect((await screen.findByTestId("wallet-held")).props.children).toBe("₦40,000.00 of earnings on hold for review");
+    expect(screen.getByText("Not in your balance yet. Our team is reviewing these visits.")).toBeTruthy();
+    // The same amount in the banner is the AVAILABLE balance the account check keeps back: it must not read like the line above.
+    const banner = screen.getByTestId("wallet-hold-text").props.children as string;
+    expect(banner).toContain("Your available balance of ₦40,000.00 stays in your wallet until then.");
+    expect(banner).not.toMatch(/on hold|waiting to be paid out/);
     expect(screen.queryByTestId("wallet-pending")).toBeNull();
   });
 
