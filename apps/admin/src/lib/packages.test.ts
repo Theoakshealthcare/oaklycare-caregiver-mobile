@@ -106,9 +106,17 @@ describe("planName and navigation", () => {
     expect(planName("carer", "basic")).toBe("Carers Basic");
   });
 
-  it("shows the Packages group to anyone who can read bookings, and to nobody else", () => {
+  it("shows orders and staffing to anyone who can read bookings; the catalogue and pay weights need pricing.read (ADM2-03)", () => {
     const labels = (permissions: string[]) => visibleNav(permissions).find((g) => g.label === "Packages")?.items.map((i) => i.label);
-    expect(labels(["bookings.read"])).toEqual(["Package orders", "Package staffing", "Package catalogue", "Provider pay weights"]);
+    // Support, Clinical Reviewer, Read-only Analyst: bookings.read without pricing.read.
+    expect(labels(["bookings.read"])).toEqual(["Package orders", "Package staffing"]);
+    // Super Admin, Operations, Finance hold both.
+    expect(labels(["bookings.read", "pricing.read"])).toEqual([
+      "Package orders",
+      "Package staffing",
+      "Package catalogue",
+      "Provider pay weights",
+    ]);
     expect(labels(["dashboard.read"])).toBeUndefined();
   });
 });

@@ -7,8 +7,10 @@ import { jsonResponse, stubFetch, withAuth } from "@/test/helpers";
 import { CATALOGUE, ORDER_CANCELLED_FIELDS, ORDER_DETAIL, STAFFING } from "@/test/package-fixtures";
 
 import { CatalogueView } from "./catalogue/catalogue";
+import CataloguePage from "./catalogue/page";
 import { OrderView } from "./orders/order-detail";
 import { OrdersList } from "./orders/orders-list";
+import PayWeightsPage from "./pay-weights/page";
 import { PayWeightsView } from "./pay-weights/pay-weights";
 import { StaffingQueue } from "./staffing/staffing-queue";
 
@@ -24,6 +26,25 @@ async function reasonAndSave(user: ReturnType<typeof userEvent.setup>, reasonLab
   await user.click(dialog.getByRole("button", { name: button }));
   return dialog;
 }
+
+describe("who may open the catalogue and pay weights (ADM2-03)", () => {
+  it("shows the no-access page to an admin with bookings.read but not pricing.read (Support, Clinical Reviewer, Analyst)", () => {
+    const { unmount } = render(withAuth(READER, <CataloguePage />));
+    expect(screen.getByRole("alert")).toHaveTextContent("You don't have access to this page");
+    unmount();
+    render(withAuth(READER, <PayWeightsPage />));
+    expect(screen.getByRole("alert")).toHaveTextContent("You don't have access to this page");
+  });
+
+  it("opens both pages with pricing.read", async () => {
+    stubFetch({ "GET /api/v1/admin/packages/catalogue": () => jsonResponse(CATALOGUE) });
+    const { unmount } = render(withAuth(["pricing.read"], <CataloguePage />));
+    expect(screen.queryByText("You don't have access to this page")).not.toBeInTheDocument();
+    unmount();
+    render(withAuth(["pricing.read"], <PayWeightsPage />));
+    expect(screen.queryByText("You don't have access to this page")).not.toBeInTheDocument();
+  });
+});
 
 describe("Package catalogue", () => {
   it("lists every plan with its price and shows a reader no edit buttons", async () => {

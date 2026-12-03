@@ -48,6 +48,20 @@ describe("permission-gated navigation", () => {
     expect(groups).toEqual(["Overview", "Queues", "Bookings", "Packages", "Money", "Admin"]);
   });
 
+  it("shows the package catalogue and pay weights only with pricing.read; Support keeps Prices (ADM2-03)", () => {
+    // what /admin/me lists for each role since backend migration 0054
+    const SUPPORT = ["dashboard.read", "caregivers.read", "bookings.read", "bookings.cancel_request", "refunds.request", "people.read"];
+    const OPERATIONS = ["dashboard.read", "caregivers.read", "bookings.read", "people.read", "pricing.read"];
+    const { unmount } = render(<SideNav permissions={SUPPORT} pathname="/" />);
+    expect(screen.queryByRole("link", { name: "Package catalogue" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Provider pay weights" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Prices" })).toBeInTheDocument();
+    unmount();
+    render(<SideNav permissions={OPERATIONS} pathname="/" />);
+    expect(screen.getByRole("link", { name: "Package catalogue" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Provider pay weights" })).toBeInTheDocument();
+  });
+
   it("shows Payouts to a reader (payments.read), not by payouts.execute", () => {
     render(<SideNav permissions={["payments.read"]} pathname="/money/payouts" />);
     expect(screen.getByRole("link", { name: "Payouts" })).toHaveAttribute("aria-current", "page");

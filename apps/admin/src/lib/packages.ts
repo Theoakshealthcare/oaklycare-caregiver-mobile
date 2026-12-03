@@ -2,7 +2,9 @@
  * Care packages in the console (backend care-packages slices 2, 3, 4b). Wire types come from the generated schema; money is
  * integer kobo and is formatted with `formatNaira` only at the edge.
  *
- * Permissions: every read needs `bookings.read` (there is no `packages.read`); every catalogue or pay-weight write needs
+ * Permissions: orders and staffing need `bookings.read` (there is no `packages.read`); the catalogue and the pay weights need
+ * `pricing.read` (Super Admin, Operations, Finance; ADM2-03), so Support, the Clinical Reviewer and the Read-only Analyst
+ * never see what a provider kind is paid; every catalogue or pay-weight write needs
  * `pricing.write` (checked on the page, and again by the backend); assigning a caregiver to a slot is the existing booking
  * assign action and needs `bookings.assign`; cancelling a place nobody took (or the whole package when every place is empty)
  * needs `bookings.cancel` and an audited reason. An order keeps the price and pay shares it was sold with: a catalogue edit
@@ -32,6 +34,7 @@ export type Unfilled = Schemas["UnfilledOut"];
 export type UnfilledPosition = Schemas["UnfilledPositionOut"];
 
 export const PACKAGES_READ = ["bookings.read"];
+export const PACKAGES_PRICING_READ = ["pricing.read"];
 export const PACKAGES_WRITE = "pricing.write";
 export const SLOT_ASSIGN = "bookings.assign";
 export const PLACE_CANCEL = "bookings.cancel";

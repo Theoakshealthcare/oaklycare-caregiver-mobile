@@ -4,7 +4,8 @@
  * enabled in the catalogue AND has a multiplier in the latest version (the nurse counts as priced at 1.0 with none).
  *
  * Permissions: the reads (`/booking-settings/`, `/booking-settings/latest`, `/admin/service-catalog`) need
- * `bookings.read`; every write needs `pricing.write`. There is no `pricing.read` permission on the backend.
+ * `bookings.read` (so Support keeps this page read-only); every write needs `pricing.write`. `pricing.read` gates only the
+ * package catalogue and the pay weights (ADM2-03), not these reads.
  * Validation below mirrors `BookingSettingsWrite` (backend app/schemas/booking_settings.py); the server stays the authority.
  */
 import type { Schemas } from "@oakly/api-client";
