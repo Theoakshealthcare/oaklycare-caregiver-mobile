@@ -6,7 +6,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "ios:debug": "bash scripts/ios-debug.sh",
-    "lint": "expo lint",
+    "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "test": "jest"
   },
