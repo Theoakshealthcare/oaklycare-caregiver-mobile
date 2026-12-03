@@ -13,6 +13,8 @@ import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
 import {
   canCancel,
+  NO_CAREGIVER_FOUND_TEXT,
+  noCaregiverFound,
   canReschedule,
   reschedulesLeftText,
   seriesProgressText,
@@ -139,6 +141,19 @@ const BookingDetails: React.FC<Props> = ({ navigation, route }) => {
             <Button small variant="outline" title="Contact support" onPress={() => navigation.replace("Contact")} />
           </Card>
         ) : null}
+        {noCaregiverFound(booking) ? (
+          <Card tone="tint">
+            <Text weight="bold">No caregiver found yet</Text>
+            <Text variant="small">{NO_CAREGIVER_FOUND_TEXT}</Text>
+            <Text variant="small" color={theme.colors.textLight}>
+              Our team can keep looking for you, or you can cancel and get all your money back.
+            </Text>
+            <Button small variant="outline" title="Contact support" onPress={() => navigation.replace("Contact")} />
+            {canCancel(booking) ? (
+              <Button small variant="danger" title="Cancel for a full refund" onPress={() => navigation.replace("CancelBooking", { id })} />
+            ) : null}
+          </Card>
+        ) : null}
         {showsVisitCode(booking) && booking.visitCode ? <VisitCodeCard code={booking.visitCode} /> : null}
         {booking.status === "cancelled" && booking.cancelFee !== null ? (
           <Card tone="tint">
@@ -172,7 +187,7 @@ const BookingDetails: React.FC<Props> = ({ navigation, route }) => {
                 </Text>
               ) : null}
             </>
-          ) : booking.reschedule && waitsForVisit(booking) ? (
+          ) : booking.reschedule && waitsForVisit(booking) && !noCaregiverFound(booking) ? (
             <Card tone="tint">
               <Text weight="bold">Need a different time?</Text>
               <Text variant="small">
@@ -183,7 +198,9 @@ const BookingDetails: React.FC<Props> = ({ navigation, route }) => {
               <Button small variant="outline" title="Contact support" onPress={() => navigation.replace("Contact")} />
             </Card>
           ) : null}
-          {canCancel(booking) ? <Button title="Cancel booking" variant="danger" onPress={() => navigation.replace("CancelBooking", { id })} /> : null}
+          {canCancel(booking) && !noCaregiverFound(booking) ? (
+            <Button title="Cancel booking" variant="danger" onPress={() => navigation.replace("CancelBooking", { id })} />
+          ) : null}
         </View>
       </ScrollView>
     </Overlay>

@@ -29,6 +29,18 @@ export const walletService = {
     return typeof body === "string" ? body : "";
   },
 
+  /**
+   * The month's payslip as a PDF made by the server (CG-X): every earning with where it stands, a total per status, and the money
+   * that left the wallet. `GET /caregiver/wallet/payslip?format=pdf`; read as bytes (the schema types the body as unknown).
+   */
+  async getPayslipPdf(month: string): Promise<Uint8Array> {
+    const body: unknown = await unwrap(
+      api.GET("/api/v1/caregiver/wallet/payslip", { params: { query: { month, format: "pdf" } }, parseAs: "arrayBuffer" }),
+    );
+    if (!(body instanceof ArrayBuffer) || body.byteLength === 0) throw new Error("The payslip came back empty. Please try again.");
+    return new Uint8Array(body);
+  },
+
   /** `null` while no account is set: the backend answers 404 "Bank account not set." (guide, section 10). */
   async getBankAccount(): Promise<BankAccount | null> {
     try {

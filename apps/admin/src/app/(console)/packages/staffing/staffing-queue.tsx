@@ -7,6 +7,7 @@ import * as React from "react";
 import { useAuth } from "@/components/auth-provider";
 import { PatientCell } from "@/components/booking-cells";
 import { Pager } from "@/components/pager";
+import { PendingOfferNote } from "@/components/pending-offer";
 import { SlotAssignDialog } from "@/components/slot-assign-dialog";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -112,7 +113,11 @@ export function StaffingQueue() {
                   <tr key={s.slot_id} className="border-b align-top last:border-0">
                     <td className="px-3 py-2">
                       <StatusBadge value={s.status} />
-                      <p className="mt-1 max-w-[14rem] text-xs text-muted-foreground">{SLOT_STATUS_HINT[s.status]}</p>
+                      {s.pending_offer ? (
+                        <PendingOfferNote offer={s.pending_offer} />
+                      ) : (
+                        <p className="mt-1 max-w-[14rem] text-xs text-muted-foreground">{SLOT_STATUS_HINT[s.status]}</p>
+                      )}
                     </td>
                     <td className="px-3 py-2">
                       <Link href={`/packages/orders/${s.order_id}`} className="font-mono text-primary whitespace-nowrap underline-offset-4 hover:underline">

@@ -343,6 +343,8 @@ describe("date of birth", () => {
     const today = noon("2026-11-29");
     expect(dobProblem("", "", "", today)).toBeNull();
     expect(dobProblem("1", "1", "19", today)).toBeNull();
+    expect(dobProblem("", "", "1950", today)).toBeNull(); // SP-14: only the year typed so far, nothing to judge yet
+    expect(dobProblem("31", "", "1950", today)).toBeNull();
     expect(dobProblem("31", "2", "1950", today)).toMatch(/not a real date/);
     expect(dobProblem("1", "1", "2030", today)).toMatch(/future/);
     expect(dobProblem("1", "1", "1800", today)).toMatch(/check the year/);

@@ -59,6 +59,19 @@ describe("UnmatchedQueue", () => {
     expect(rows[2]).toContain("12FF3CB2");
   });
 
+  it("says when an admin's offer is waiting for the caregiver's answer (ADM-12), and nothing when there is none", async () => {
+    const offered = makeUnmatched({
+      pending_offer: { caregiver_id: "cg-1", caregiver_name: "Ada O.", offered_at: "2026-12-02T09:15:00", offered_by: "Placeholder Admin" },
+    });
+    stubFetch({ [PATH]: () => jsonResponse({ items: [offered, SLA], total: 2 }) });
+    render(withAuth(OPS, <UnmatchedQueue />));
+    const row = await screen.findByRole("row", { name: /12FF3CB2/ });
+    expect(within(row).getByTestId("pending-offer")).toHaveTextContent(
+      /^Offered to Ada O\. by Placeholder Admin, .+\. Waiting for their answer\.$/,
+    );
+    expect(within(screen.getByRole("row", { name: /SLA00001/ })).queryByTestId("pending-offer")).toBeNull();
+  });
+
   it("filters by reason and resets paging", async () => {
     const user = userEvent.setup();
     const calls = stubFetch({ [PATH]: () => jsonResponse({ items: [U], total: 60 }) });

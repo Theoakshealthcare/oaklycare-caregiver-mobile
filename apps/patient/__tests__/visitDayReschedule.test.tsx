@@ -121,6 +121,21 @@ describe("moving one visit of a recurring booking", () => {
     });
   });
 
+  describe("a paid booking nobody was found for (SP-09)", () => {
+    it("says the money is safe and offers Contact support and Cancel for a full refund, instead of the plain Cancel booking", async () => {
+      const { recurrence, visit_day, ...ordinary } = detail();
+      void recurrence; void visit_day;
+      const { view } = await open({
+        detailBody: { ...ordinary, status: "pending", payment_status: "paid", dispatch_state: "unmatched", caregiver_id: null, caregiver: null, visit_code: null },
+      });
+      expect(await screen.findByText("We couldn't find a caregiver for this time. Your money is safe.")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Contact support" })).toBeTruthy();
+      await press("Cancel for a full refund");
+      expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
+      view.unmount();
+    });
+  });
+
   describe("the visit days", () => {
     it("lists every visit with its date and time, 'Reschedule this visit' on the ones the server allows, and the reason on the others", async () => {
       const days = {

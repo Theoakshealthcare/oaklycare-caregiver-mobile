@@ -167,7 +167,7 @@ describe("profile menu, edit profile and account screens (Figma parity)", () => 
     expect(rows.indexOf("Delete Account")).toBeLessThan(rows.indexOf("Logout"));
     await press("Delete Account");
     expect(await screen.findByText("Are you sure you want to Delete Account")).toBeTruthy();
-    expect(screen.getByText("Once you delete your account all your data will be deleted.")).toBeTruthy();
+    expect(screen.getByText(/^Your profile and personal details are removed\. Records we must keep by law/)).toBeTruthy(); // SP-08
     await press("No, Go Back");
     await waitFor(() => expect(screen.queryByText("Are you sure you want to Delete Account")).toBeNull());
     expect(calls.some((c) => c.method === "DELETE")).toBe(false);

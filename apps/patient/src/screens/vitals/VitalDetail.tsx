@@ -127,7 +127,14 @@ const VitalDetail: React.FC<Props> = ({ navigation, route }) => {
             <Icon name="chevron-forward" size={14} />
           </Pressable>
         </View>
-        {notes.length > 0 ? <InsightList lines={notes.slice(0, HOME_INSIGHTS)} /> : null}
+        {notes.length > 0 ? (
+          <InsightList lines={notes.slice(0, HOME_INSIGHTS)} />
+        ) : insights.isLoading ? null : (
+          // SP-16: the heading used to end the page in empty white when the server wrote no insight
+          <Text variant="small" color={theme.colors.textLight}>
+            No notes yet
+          </Text>
+        )}
       </KeyboardScrollView>
     </View>
   );

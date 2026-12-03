@@ -220,6 +220,8 @@ describe("vitals (live-shaped)", () => {
       // the captured list holds two glucose readings (random 110, fasting 92), both 2 hours old here
       expect(await screen.findByLabelText("Blood Glucose chart, 2 readings")).toBeTruthy();
       expect(screen.queryByText(/^(Normal|Critical)$/)).toBeNull();
+      // SP-16: the captured insights are the "Unable to analyze" stand-in, so the heading says there is nothing under it
+      expect(await screen.findByText("No notes yet")).toBeTruthy();
       view.unmount();
 
       const old = await renderSignedIn(listRoutes({ [LIST]: () => listAt(24 * 3) }), me());
@@ -338,6 +340,7 @@ describe("vitals (live-shaped)", () => {
       expect(await screen.findByText("Vital Report Downloaded Successfully")).toBeTruthy();
       expect(calls.some((c) => c.method === "GET" && c.path === `/api/v1/vitals/${PATIENT_ID}/download`)).toBe(true);
       expect(mockShare).toHaveBeenCalledTimes(1);
+      expect(mockShare.mock.calls[0][0]).toMatch(/\/oakly-vitals-\d{4}-\d{2}-\d{2}\.csv$/); // SP-15: the date, not the epoch
       expect(mockWritten.join("")).toContain("type,value,unit,recorded_at");
       await press("Close");
       await waitFor(() => expect(screen.queryByText("Vital Report Downloaded Successfully")).toBeNull());

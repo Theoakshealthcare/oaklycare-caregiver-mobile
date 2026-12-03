@@ -20,8 +20,8 @@ export function dobFromParts(day: string, month: string, year: string): string {
 
 /** Why a typed date cannot be used, in a plain sentence, or null when it is fine (or not finished). */
 export function dobProblem(day: string, month: string, year: string, today: Date = new Date()): string | null {
-  if (!day && !month && !year) return null;
-  if (!/^\d{4}$/.test(year)) return null; // still typing the year
+  // Judged only once all three boxes are filled (SP-14: the year alone used to say "not a real date" while day and month were empty)
+  if (!day || !month || !/^\d{4}$/.test(year)) return null;
   const iso = dobFromParts(day, month, year);
   if (!iso) return "That is not a real date. Please check the day, month and year.";
   const age = ageOn(iso, today) as number;

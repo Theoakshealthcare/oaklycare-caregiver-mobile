@@ -130,7 +130,7 @@ describe("Earning Payment screen", () => {
     await renderWith(<EarningPayment />);
     await screen.findByText("Visit HELD0003");
     await fireEvent.press(await screen.findByText("Download Payslip"));
-    await waitFor(() => expect(mockSharePayslip).toHaveBeenCalledWith(currentMonth(), rows));
+    await waitFor(() => expect(mockSharePayslip).toHaveBeenCalledWith(currentMonth())); // the server makes the PDF (CG-X)
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("PayslipDownloaded", { month: currentMonth() }));
   });
 
@@ -158,17 +158,18 @@ describe("Earning Payment screen", () => {
 describe("Payslip downloaded page", () => {
   const props = { route: { params: { month: "2026-04" } } } as unknown as React.ComponentProps<typeof PayslipDownloaded>;
 
-  it("says the month's payslip was downloaded, in the shared success look, and Close goes back", async () => {
+  it("says the month's payslip is ready (never that it was saved: iOS does not report a closed share sheet), and Close goes back", async () => {
     await render(<PayslipDownloaded {...props} />);
-    expect(screen.getByText("April Payslip Downloaded Successfully")).toBeTruthy();
-    expect(screen.getByText("Your Payslip has been downloaded successfully.")).toBeTruthy();
+    expect(screen.getByText("April Payslip Ready")).toBeTruthy();
+    expect(screen.getByText(/If you closed it without saving, tap Download Payslip again\./)).toBeTruthy();
+    expect(screen.queryByText(/downloaded successfully/i)).toBeNull();
     expect(screen.getByTestId("success-illustration")).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Close"));
     expect(mockGoBack).toHaveBeenCalled();
   });
 
   it("builds its words from the month", () => {
-    expect(payslipTitle("2026-11")).toBe("November Payslip Downloaded Successfully");
-    expect(PAYSLIP_BODY).toBe("Your Payslip has been downloaded successfully.");
+    expect(payslipTitle("2026-11")).toBe("November Payslip Ready");
+    expect(PAYSLIP_BODY).toBe("Your payslip PDF opened in the share menu. If you closed it without saving, tap Download Payslip again.");
   });
 });

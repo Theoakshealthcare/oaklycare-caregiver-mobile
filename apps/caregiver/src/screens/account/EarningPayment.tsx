@@ -44,8 +44,9 @@ const EarningPayment: React.FC = () => {
     }
     setDownloading(true);
     try {
-      await sharePayslip(month, txs.data);
-      // The share sheet has been dismissed: the page says the payslip was made (iOS does not say whether it was sent anywhere).
+      await sharePayslip(month);
+      // The share sheet has been dismissed: the page says the payslip was made and opened, never that it was saved (CG-X: iOS
+      // does not report a cancel, so a closed sheet used to read "Downloaded Successfully").
       navigation.navigate("PayslipDownloaded", { month });
     } catch (error) {
       Alert.alert("Couldn't get your payslip", messageForError(error));

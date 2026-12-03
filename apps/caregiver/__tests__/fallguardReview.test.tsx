@@ -54,6 +54,13 @@ describe("the review model (captured bodies)", () => {
     expect(r.reviews[0].note).toBeTruthy();
   });
 
+  it("reads the server's score for the clinician, and null when the result carries none (SP-07)", () => {
+    // the field is new in backend fix/sim-pass-decisions-backend; this capture predates it, so it is added here by hand
+    expect(parseClientResult({ ...fgCapture("a-latest").body, score: 4 }).score).toBe(4);
+    expect(parseClientResult(fgCapture("a-latest").body).score).toBeNull();
+    expect(parseClientResult({ ...fgCapture("a-latest").body, score: null }).score).toBeNull();
+  });
+
   it("never guesses a tier", () => {
     const body = fgCapture("a-latest").body;
     body.shown_tier = "SEVERE";
@@ -109,6 +116,7 @@ describe("the FallGuard review screen", () => {
   it("shows the client's result and, to a clinician who may change it, a button", async () => {
     await renderReview();
     expect(await screen.findByTestId("fallguard-tier")).toHaveTextContent("Low risk");
+    expect(screen.queryByTestId("fallguard-score")).toBeNull(); // this capture carries no score: nothing is made up
     expect(screen.getByText("Change the risk level")).toBeTruthy();
     expect(latest).toHaveBeenCalledWith(PATIENT);
   });

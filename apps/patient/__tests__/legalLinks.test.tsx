@@ -53,7 +53,7 @@ describe("Terms and Privacy links", () => {
       await fireEvent.press(checkbox());
       expect(checkbox().props.accessibilityState.checked).toBe(true);
       expect(screen.queryByText("Please accept the terms to continue")).toBeNull();
-      await fireEvent.press(screen.getByText(/^By tapping Get Started/));
+      await fireEvent.press(screen.getByText(/^By tapping Create Account/));
       expect(checkbox().props.accessibilityState.checked).toBe(false);
       view.unmount();
     });

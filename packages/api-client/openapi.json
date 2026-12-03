@@ -1197,15 +1197,30 @@
               "title": "Month"
             },
             "description": "Payslip month in YYYY-MM format"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(csv|pdf)$",
+              "description": "csv (default): released earnings only. pdf: every earning of the month by status, with payouts (CG-X)",
+              "default": "csv",
+              "title": "Format"
+            },
+            "description": "csv (default): released earnings only. pdf: every earning of the month by status, with payouts (CG-X)"
           }
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "CSV (released earnings) or, with format=pdf, the PDF payslip",
             "content": {
               "application/json": {
                 "schema": {}
-              }
+              },
+              "text/csv": {},
+              "application/pdf": {}
             }
           },
           "422": {
@@ -5748,7 +5763,7 @@
               "schema": {
                 "anyOf": [
                   {
-                    "$ref": "#/components/schemas/app__schemas__care_package__CancelIn"
+                    "$ref": "#/components/schemas/PackageCancelIn"
                   },
                   {
                     "type": "null"
@@ -5788,6 +5803,215 @@
           },
           "503": {
             "description": "detail.code payment_check_unavailable (an unpaid order: Paystack could not be asked whether it was paid); nothing changed"
+          }
+        }
+      }
+    },
+    "/api/v1/packages/orders/{order_id}/unfilled-slots": {
+      "get": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "The carer/nurse places of month 1 that nobody took yet, how long the package was extended, and what cancelling them refunds",
+        "description": "When nobody takes a carer or nurse place after the package starts, **the package runs longer by every day the place waited, at no cost**\n(`extension_days`, `ends_on`); Oakly is alerted after `grace_days`. A place nobody ever took may be cancelled from `cancel_opens_on`\n(`refund_after_days` after its first visit day) for a refund of its share of the price for the whole term (`refund_kobo`, a suggestion:\nOakly approves it and may approve less). When EVERY place is unfilled, `whole_order` offers cancelling the whole package instead.",
+        "operationId": "get_unfilled_slots_api_v1_packages_orders__order_id__unfilled_slots_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnfilledOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "detail.code order_not_found (also for another patient's order) or patient_profile_not_found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/packages/orders/{order_id}/slots/{slot_id}/cancel": {
+      "post": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "Cancel a carer/nurse place nobody ever filled, for a refund of its share (after approval)",
+        "description": "Cancels that place for the rest of the package and creates a refund REQUEST for its share of the price over the whole term: a person at\nOakly approves it, nothing is refunded automatically. The rest of the package carries on. Repeating the call changes nothing\n(`outcome: already_cancelled`).",
+        "operationId": "cancel_unfilled_slot_api_v1_packages_orders__order_id__slots__slot_id__cancel_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "slot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Slot Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PackageCancelIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlotCancelResultOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "detail.code order_not_found or slot_not_found"
+          },
+          "409": {
+            "description": "detail.code slot_filled (someone took it), option_not_open (detail.opens_on), last_position (every place is unfilled: use cancel-unfilled), refund_in_progress (a refund of this package is being reviewed), order_cancelled, order_not_running"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/packages/orders/{order_id}/cancel-unfilled": {
+      "post": {
+        "tags": [
+          "care-packages"
+        ],
+        "summary": "Cancel the whole package because nobody ever filled any carer/nurse place; refunded after approval",
+        "description": "Open only when every carer/nurse place was never filled for `refund_after_days` (see `GET .../unfilled-slots`, `whole_order`). Every place is\ncancelled; the months that started keep their specialist visits and add-ons until `cancellation.effective_on`, later months are cancelled;\nthe refund REQUEST is what was paid less the started months at the price without the carer places. Repeating changes nothing.",
+        "operationId": "cancel_unfilled_order_api_v1_packages_orders__order_id__cancel_unfilled_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PackageCancelIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelResultOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "detail.code order_not_found (also for another patient's order) or patient_profile_not_found"
+          },
+          "409": {
+            "description": "detail.code slot_filled (cancel the usual way), option_not_open, no_position, refund_in_progress, order_not_cancellable, renewal_paid (detail.renewal_order_id)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "detail.code payment_check_unavailable (an unpaid renewal could not be checked with Paystack); nothing changed"
           }
         }
       }
@@ -10050,6 +10274,181 @@
         }
       }
     },
+    "/api/v1/admin/packages/orders/{order_id}/unfilled-slots": {
+      "get": {
+        "tags": [
+          "admin-care-packages"
+        ],
+        "summary": "Month-1 places nobody took, the extension, and the refund option",
+        "operationId": "unfilled_slots_api_v1_admin_packages_orders__order_id__unfilled_slots_get",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnfilledOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/packages/orders/{order_id}/slots/{slot_id}/cancel": {
+      "post": {
+        "tags": [
+          "admin-care-packages"
+        ],
+        "summary": "Cancel a place nobody ever filled on the patient's behalf (audited; the refund needs a second admin to approve)",
+        "description": "Same rules as the patient's. The refund request is raised as STAFF, so a different admin approves it (RF-D11). Audited\n(`package_order.cancel_unfilled_slot`).",
+        "operationId": "cancel_unfilled_slot_api_v1_admin_packages_orders__order_id__slots__slot_id__cancel_post",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "slot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Slot Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCancelIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Cancel Unfilled Slot Api V1 Admin Packages Orders  Order Id  Slots  Slot Id  Cancel Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/packages/orders/{order_id}/cancel-unfilled": {
+      "post": {
+        "tags": [
+          "admin-care-packages"
+        ],
+        "summary": "Cancel the whole order because nobody ever filled any place, on the patient's behalf (audited; second admin approves the refund)",
+        "operationId": "cancel_unfilled_order_api_v1_admin_packages_orders__order_id__cancel_unfilled_post",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCancelIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Cancel Unfilled Order Api V1 Admin Packages Orders  Order Id  Cancel Unfilled Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/packages/staffing-queue": {
       "get": {
         "tags": [
@@ -10079,6 +10478,24 @@
               ],
               "title": "Status"
             }
+          },
+          {
+            "name": "overdue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "true: only month-1 slots nobody took within the grace days (the unfilled alert fired)",
+              "title": "Overdue"
+            },
+            "description": "true: only month-1 slots nobody took within the grace days (the unfilled alert fired)"
           },
           {
             "name": "limit",
@@ -11506,7 +11923,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__admin_booking__CancelIn"
+                "$ref": "#/components/schemas/CancelIn"
               }
             }
           }
@@ -17182,6 +17599,12 @@
               }
             ],
             "title": "Cancelled By Admin Id"
+          },
+          "extension_days": {
+            "type": "integer",
+            "title": "Extension Days",
+            "description": "days `ends_on` was moved past the term as sold (a month-1 place went unfilled)",
+            "default": 0
           }
         },
         "type": "object",
@@ -17556,6 +17979,63 @@
             ],
             "title": "Filled At"
           },
+          "first_filled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Filled At",
+            "description": "the first time anyone took it; null = never filled"
+          },
+          "unstaffed_days": {
+            "type": "integer",
+            "title": "Unstaffed Days",
+            "description": "month 1: whole days from its first visit day with nobody on it (extends the term)",
+            "default": 0
+          },
+          "unstaffed_alerted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unstaffed Alerted At",
+            "description": "when the unfilled alert fired (grace days after the first visit day)"
+          },
+          "makeup_days": {
+            "type": "integer",
+            "title": "Makeup Days",
+            "description": "last month: calendar days of make-up care added to its child",
+            "default": 0
+          },
+          "makeup_pay_kobo": {
+            "type": "integer",
+            "title": "Makeup Pay Kobo",
+            "description": "last month: pay added to its child for the make-up days (the platform's cost)",
+            "default": 0
+          },
+          "position_cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Cancelled At",
+            "description": "month 1: the patient cancelled this position because nobody ever filled it"
+          },
           "booking_id": {
             "anyOf": [
               {
@@ -17610,6 +18090,17 @@
               }
             ],
             "title": "Caregiver Name"
+          },
+          "pending_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "an admin's offer still waiting for the caregiver's answer; null when none"
           }
         },
         "type": "object",
@@ -22234,6 +22725,56 @@
           "caregiver_assigned"
         ],
         "title": "CancelBookingResponse"
+      },
+      "CancelIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason"
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "patient_request",
+              "no_supply",
+              "caregiver_no_show",
+              "safety",
+              "duplicate",
+              "other"
+            ],
+            "title": "Reason Code"
+          },
+          "refund": {
+            "type": "string",
+            "enum": [
+              "full",
+              "partial",
+              "none"
+            ],
+            "title": "Refund"
+          },
+          "refund_amount_kobo": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Amount Kobo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "reason_code",
+          "refund"
+        ],
+        "title": "CancelIn"
       },
       "CancelPolicyOut": {
         "properties": {
@@ -31691,6 +32232,12 @@
             "title": "Renewal Opens On",
             "description": "for a paid running order: the first day its renewal can exist (null otherwise)"
           },
+          "extension_days": {
+            "type": "integer",
+            "title": "Extension Days",
+            "description": "how many days `ends_on` was moved past the term as sold because a carer/nurse place of month 1 went unfilled (0 normally); `GET /packages/orders/{id}/unfilled-slots` has the detail",
+            "default": 0
+          },
           "payment_error": {
             "anyOf": [
               {
@@ -32038,6 +32585,12 @@
             ],
             "title": "Renewal Opens On",
             "description": "for a paid running order: the first day its renewal can exist (null otherwise)"
+          },
+          "extension_days": {
+            "type": "integer",
+            "title": "Extension Days",
+            "description": "how many days `ends_on` was moved past the term as sold because a carer/nurse place of month 1 went unfilled (0 normally); `GET /packages/orders/{id}/unfilled-slots` has the detail",
+            "default": 0
           }
         },
         "type": "object",
@@ -32160,6 +32713,26 @@
           "order"
         ],
         "title": "OrderVerifyOut"
+      },
+      "PackageCancelIn": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "why (optional for the patient)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PackageCancelIn"
       },
       "PackageLabelOut": {
         "properties": {
@@ -34801,6 +35374,39 @@
           "reason"
         ],
         "title": "PayoutUnfreezeIn"
+      },
+      "PendingOfferOut": {
+        "properties": {
+          "caregiver_id": {
+            "type": "string",
+            "title": "Caregiver Id"
+          },
+          "caregiver_name": {
+            "type": "string",
+            "title": "Caregiver Name",
+            "description": "shortened (\"Ada O.\") unless the admin has people.pii"
+          },
+          "offered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Offered At",
+            "description": "when the admin made the offer (naive UTC)"
+          },
+          "offered_by": {
+            "type": "string",
+            "title": "Offered By",
+            "description": "the admin who made it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "caregiver_id",
+          "caregiver_name",
+          "offered_at",
+          "offered_by"
+        ],
+        "title": "PendingOfferOut",
+        "description": "An admin's \"Offer to caregiver\" still waiting for the caregiver's answer (ADM-12). Null when there is none: no offer by hand,\nor the caregiver answered it, or someone took the booking. Read it before offering again."
       },
       "PlanAdminOut": {
         "properties": {
@@ -38053,6 +38659,41 @@
         ],
         "title": "SkillsIn"
       },
+      "SlotCancelResultOut": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "title": "Outcome",
+            "description": "cancelled | already_cancelled (a repeat: nothing changed)"
+          },
+          "refund_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Id",
+            "description": "the refund request Oakly reviews (null on a repeat, or when nothing was left to refund)"
+          },
+          "suggested_refund_kobo": {
+            "type": "integer",
+            "title": "Suggested Refund Kobo",
+            "default": 0
+          },
+          "unfilled": {
+            "$ref": "#/components/schemas/UnfilledOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "unfilled"
+        ],
+        "title": "SlotCancelResultOut"
+      },
       "SpecialistChoiceIn": {
         "properties": {
           "kinds": {
@@ -38228,6 +38869,35 @@
           "label": {
             "type": "string",
             "title": "Label"
+          },
+          "pending_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "an admin's offer still waiting for the caregiver's answer; null when none"
+          },
+          "unstaffed_days": {
+            "type": "integer",
+            "title": "Unstaffed Days",
+            "description": "month 1: whole days since its first visit day with nobody on it (the term is extended by them)",
+            "default": 0
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue",
+            "description": "true once the unfilled alert fired: nobody ever took it within the grace days",
+            "default": false
+          },
+          "refund_option_open": {
+            "type": "boolean",
+            "title": "Refund Option Open",
+            "description": "true once the patient may cancel this place for a refund (never filled, 14 days)",
+            "default": false
           }
         },
         "type": "object",
@@ -39128,6 +39798,265 @@
         ],
         "title": "TokenPairOut"
       },
+      "UnfilledOut": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On",
+            "description": "the last day of the term, moved by `extension_days`"
+          },
+          "sold_ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Sold Ends On",
+            "description": "the last day of the term as bought"
+          },
+          "extension_days": {
+            "type": "integer",
+            "title": "Extension Days"
+          },
+          "grace_days": {
+            "type": "integer",
+            "title": "Grace Days",
+            "description": "Oakly is alerted this many days after a place's first visit day"
+          },
+          "refund_after_days": {
+            "type": "integer",
+            "title": "Refund After Days",
+            "description": "the patient may cancel a place nobody filled this many days after its first visit day"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/UnfilledPositionOut"
+            },
+            "type": "array",
+            "title": "Positions",
+            "description": "every carer/nurse place of month 1"
+          },
+          "whole_order": {
+            "$ref": "#/components/schemas/UnfilledWholeOrderOut",
+            "description": "cancel the whole package because nobody ever filled any place"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "ends_on",
+          "sold_ends_on",
+          "extension_days",
+          "grace_days",
+          "refund_after_days",
+          "positions",
+          "whole_order"
+        ],
+        "title": "UnfilledOut"
+      },
+      "UnfilledPositionOut": {
+        "properties": {
+          "slot_id": {
+            "type": "string",
+            "title": "Slot Id",
+            "description": "the month-1 slot of this place; cancel it with `POST .../slots/{slot_id}/cancel`"
+          },
+          "provider_kind": {
+            "type": "string",
+            "title": "Provider Kind",
+            "description": "carer | nurse"
+          },
+          "ordinal": {
+            "type": "integer",
+            "title": "Ordinal",
+            "description": "which place of that kind: 1, 2, ..."
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "the month-1 slot's status: open | unfilled | filled | done | replacing | void"
+          },
+          "never_filled": {
+            "type": "boolean",
+            "title": "Never Filled",
+            "description": "true while nobody has ever taken this place, in any month"
+          },
+          "first_visit_on": {
+            "type": "string",
+            "format": "date",
+            "title": "First Visit On",
+            "description": "the place's first visit day (Lagos)"
+          },
+          "unstaffed_days": {
+            "type": "integer",
+            "title": "Unstaffed Days",
+            "description": "whole days it went by with nobody, counted up to yesterday (today may still be filled)"
+          },
+          "alerted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alerted At",
+            "description": "when Oakly was alerted (grace days after the first visit day); null before"
+          },
+          "cancel_opens_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Cancel Opens On",
+            "description": "from this day the patient may cancel the place if it is still unfilled"
+          },
+          "position_cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Cancelled At",
+            "description": "set once this place was cancelled"
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel"
+          },
+          "blocked_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Code",
+            "description": "already_cancelled | slot_filled | option_not_open | last_position (cancel the whole package instead) | refund_in_progress | order_cancelled | order_not_running"
+          },
+          "refund_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Kobo",
+            "description": "when can_cancel: the suggested refund for this place for the whole term; Oakly approves it and may approve less"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot_id",
+          "provider_kind",
+          "ordinal",
+          "status",
+          "never_filled",
+          "first_visit_on",
+          "unstaffed_days",
+          "alerted_at",
+          "cancel_opens_on",
+          "position_cancelled_at",
+          "can_cancel",
+          "blocked_code",
+          "refund_kobo"
+        ],
+        "title": "UnfilledPositionOut"
+      },
+      "UnfilledWholeOrderOut": {
+        "properties": {
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel"
+          },
+          "blocked_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Code",
+            "description": "slot_filled | option_not_open | no_position | refund_in_progress | order_cancelled | order_not_running"
+          },
+          "months_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months Used"
+          },
+          "effective_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective On",
+            "description": "the last day the package's visits and add-ons still run"
+          },
+          "monthly_list_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly List Kobo",
+            "description": "the monthly price without any carer/nurse place (what the used months are charged at)"
+          },
+          "already_refunded_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Already Refunded Kobo"
+          },
+          "refund_kobo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Kobo",
+            "description": "the suggested refund; Oakly approves it and may approve less"
+          }
+        },
+        "type": "object",
+        "required": [
+          "can_cancel"
+        ],
+        "title": "UnfilledWholeOrderOut"
+      },
       "UnfreezeOut": {
         "properties": {
           "caregiver_id": {
@@ -39357,6 +40286,16 @@
           "waiting_minutes": {
             "type": "integer",
             "title": "Waiting Minutes"
+          },
+          "pending_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -41109,56 +42048,6 @@
         ],
         "title": "_Price"
       },
-      "app__schemas__admin_booking__CancelIn": {
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 2000,
-            "title": "Reason"
-          },
-          "reason_code": {
-            "type": "string",
-            "enum": [
-              "patient_request",
-              "no_supply",
-              "caregiver_no_show",
-              "safety",
-              "duplicate",
-              "other"
-            ],
-            "title": "Reason Code"
-          },
-          "refund": {
-            "type": "string",
-            "enum": [
-              "full",
-              "partial",
-              "none"
-            ],
-            "title": "Refund"
-          },
-          "refund_amount_kobo": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "exclusiveMinimum": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Refund Amount Kobo"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "reason",
-          "reason_code",
-          "refund"
-        ],
-        "title": "CancelIn"
-      },
       "app__schemas__admin_booking__CandidateList": {
         "properties": {
           "items": {
@@ -41343,26 +42232,6 @@
           "created_at"
         ],
         "title": "AttemptOut"
-      },
-      "app__schemas__care_package__CancelIn": {
-        "properties": {
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason",
-            "description": "why (optional for the patient)"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "CancelIn"
       },
       "app__schemas__care_package__PriceOut": {
         "properties": {

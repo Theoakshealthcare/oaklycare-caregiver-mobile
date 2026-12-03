@@ -174,6 +174,9 @@ const FallGuardReview: React.FC<Props> = ({ route }) => {
               No risk level (a client under 60 gets none).
             </Text>
           )}
+          {result.score !== null ? (
+            <Text variant="small" testID="fallguard-score">{`FallGuard score: ${result.score}`}</Text>
+          ) : null}
           {reviewed && result.originalTier && shown ? (
             <Text variant="small" color={theme.colors.textLight} testID="fallguard-original">
               {result.originalTier === shown ? "Reviewed and kept at this level." : `FallGuard gave ${TIER_STYLES[result.originalTier].label.toLowerCase()}. Reviewed by a clinician.`}
