@@ -115,7 +115,7 @@ describe("care packages: checkout and payment", () => {
     expect(screen.getByText("City is required")).toBeTruthy();
     expect(screen.getByText("House address is required")).toBeTruthy();
     // The fields can be far above the pinned Pay button: it says so itself.
-    expect(screen.getByText("Some details are missing. Scroll up to the fields marked in red.")).toBeTruthy();
+    expect(screen.getByText("Check the fields marked in red.")).toBeTruthy();
     expect(screen.getByText(/Tap “Find this address”/)).toBeTruthy();
     expect(callsTo(calls, "POST", "/api/v1/packages/orders")).toHaveLength(0);
     view.unmount();
