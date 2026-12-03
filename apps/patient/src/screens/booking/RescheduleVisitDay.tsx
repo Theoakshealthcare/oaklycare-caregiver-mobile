@@ -18,7 +18,7 @@ import { reschedulesLeftText, type ReschedulePrice, type VisitDayRescheduleResul
 import { formatDate, formatDateTime, formatNaira, formatTime } from "@/src/domain/format";
 import { newRequestId } from "@/src/domain/requestId";
 import { toLocalDate } from "@/src/domain/slots";
-import { useRescheduleVisitDay, useVisitDayTerms } from "@/src/hooks/useBookings";
+import { useBooking, useRescheduleVisitDay, useVisitDayTerms } from "@/src/hooks/useBookings";
 import type { ScreenParamLists } from "@/src/navigation/Navigations";
 import { priceFromRescheduleError } from "@/src/services/booking.service";
 
@@ -37,6 +37,9 @@ const RescheduleVisitDay: React.FC<Props> = ({ navigation, route }) => {
   const newTime = pick.date && pick.time ? toLocalDate(pick.date, pick.time).toISOString() : null;
   const termsQuery = useVisitDayTerms(id, dayId, newTime);
   const reschedule = useRescheduleVisitDay(id, dayId);
+  /** A care-package visit has no price of its own (its money is on the package order), so the sheet names no amount (SP2-03). */
+  const booking = useBooking(id).data;
+  const inPackage = booking?.inPackage === true;
   const [done, setDone] = useState<VisitDayRescheduleResult | null>(null);
   const [dialog, setDialog] = useState<{ message: string; support: boolean } | null>(null);
   /** Said beside the picker (the time was refused). Cleared by the next pick. */
@@ -148,7 +151,7 @@ const RescheduleVisitDay: React.FC<Props> = ({ navigation, route }) => {
     );
   };
 
-    return (
+  return (
     <Overlay align="center" onClose={close}>
       <ScrollView contentContainerStyle={styles.dialogBody} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {closeRow}
@@ -187,11 +190,18 @@ const RescheduleVisitDay: React.FC<Props> = ({ navigation, route }) => {
           </Card>
         ) : null}
         {current && terms.newTimeOk === true && price ? (
-          <Card tone="tint">
-            <Text weight="bold">Your price stays the same</Text>
-            <DetailRow label="You paid for this booking" value={formatNaira(price.paidAmount)} />
-            <Text variant="small">Moving a visit never changes what you paid.</Text>
-          </Card>
+          inPackage ? (
+            <Card tone="tint">
+              <Text weight="bold">Included in your package</Text>
+              <Text variant="small">Moving it costs nothing extra.</Text>
+            </Card>
+          ) : (
+            <Card tone="tint">
+              <Text weight="bold">Your price stays the same</Text>
+              {booking ? <DetailRow label="You paid for this booking" value={formatNaira(price.paidAmount)} /> : null}
+              <Text variant="small">Moving a visit never changes what you paid.</Text>
+            </Card>
+          )
         ) : null}
         <Card>
           <Text weight="bold">What happens next</Text>

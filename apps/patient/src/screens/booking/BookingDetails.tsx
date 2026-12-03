@@ -138,7 +138,7 @@ const BookingDetails: React.FC<Props> = ({ navigation, route }) => {
               You can move one visit at a time. To change or cancel the whole booking, please contact support.
             </Text>
             <Button small variant="outline" title="View visit days" onPress={() => navigation.replace("VisitDays", { id })} />
-            <Button small variant="outline" title="Contact support" onPress={() => navigation.replace("Contact")} />
+            <Button small variant="outline" title="Contact support" onPress={() => navigation.navigate("Contact")} />
           </Card>
         ) : null}
         {noCaregiverFound(booking) ? (
@@ -148,7 +148,7 @@ const BookingDetails: React.FC<Props> = ({ navigation, route }) => {
             <Text variant="small" color={theme.colors.textLight}>
               Our team can keep looking for you, or you can cancel and get all your money back.
             </Text>
-            <Button small variant="outline" title="Contact support" onPress={() => navigation.replace("Contact")} />
+            <Button small variant="outline" title="Contact support" onPress={() => navigation.navigate("Contact")} />
             {canCancel(booking) ? (
               <Button small variant="danger" title="Cancel for a full refund" onPress={() => navigation.replace("CancelBooking", { id })} />
             ) : null}
@@ -195,7 +195,7 @@ const BookingDetails: React.FC<Props> = ({ navigation, route }) => {
                   ? "You have used all of your free reschedules for this visit. To move it again, please contact support."
                   : "It is too close to the visit to move it in the app. Please contact support and we will help."}
               </Text>
-              <Button small variant="outline" title="Contact support" onPress={() => navigation.replace("Contact")} />
+              <Button small variant="outline" title="Contact support" onPress={() => navigation.navigate("Contact")} />
             </Card>
           ) : null}
           {canCancel(booking) && !noCaregiverFound(booking) ? (

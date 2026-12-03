@@ -17,6 +17,9 @@ import { useNav } from "@/src/navigation/Navigations";
 
 type Field = "forWhom" | "tasks";
 
+/** The step's two messages, in the order they show above Continue. */
+const STEP1_FIELDS: readonly Field[] = ["forWhom", "tasks"];
+
 /**
  * Step 1 of 2 of the care package questionnaire (Care Services Document): who the care is for and which tasks are needed.
  * There is no question about the kind of provider: the backend chooses the package family from the tasks and conditions.
@@ -76,6 +79,7 @@ const PackageStart: React.FC = () => {
           setErrors((prev) => ({ ...prev, forWhom: undefined }));
         }}
         error={errors.forWhom}
+        reserveErrorSpace
       />
       <View style={{ gap: theme.spacing.sm }}>
         <Text weight="bold" style={{ fontSize: theme.sizes.subtitle }} accessibilityRole="header">
@@ -99,16 +103,22 @@ const PackageStart: React.FC = () => {
         values={draft.taskCodes}
         onChange={(values) => changeTasks(tasks.nurse, values)}
       />
-      {/* Both messages are repeated here, beside the button: the "who" field is far above it on a long page. */}
-      {errors.forWhom || errors.tasks ? (
-        <View style={{ gap: theme.spacing.xs }}>
-          {[errors.forWhom, errors.tasks].filter(Boolean).map((message) => (
-            <Text key={message} color={theme.colors.secondary} accessibilityRole="alert">
-              {message}
+      {/* Both messages are repeated here, beside the button: the "who" field is far above it on a long page. Each message has its
+          own line, always there (empty and hidden until the message fills it), and the "who" field keeps its error line too, so
+          pressing Continue with nothing filled in does not push the button down (SP2-05, as SP-20). */}
+      <View style={{ gap: theme.spacing.xs }} testID="step1-error-line">
+        {STEP1_FIELDS.map((field) =>
+          errors[field] ? (
+            <Text key={field} color={theme.colors.secondary} accessibilityRole="alert">
+              {errors[field]}
             </Text>
-          ))}
-        </View>
-      ) : null}
+          ) : (
+            <Text key={field} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: 0 }}>
+              {" "}
+            </Text>
+          ),
+        )}
+      </View>
       <Button title={draft.taskCodes.length > 0 ? `Continue (${countText(draft.taskCodes.length, "task")})` : "Continue"} onPress={next} />
     </AuthPage>
   );

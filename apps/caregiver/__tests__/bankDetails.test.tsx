@@ -337,3 +337,23 @@ describe("bank helpers", () => {
     expect(filterBanks(banks, " ")).toHaveLength(2);
   });
 });
+
+describe("a Finance decision shows on an open bank screen (I-1)", () => {
+  const { useFocusEffect } = jest.requireMock("@react-navigation/native") as { useFocusEffect: jest.Mock };
+  const focus = async () => {
+    const effect = useFocusEffect.mock.calls.at(-1)?.[0] as () => void;
+    await act(async () => effect());
+  };
+
+  it("reads the account again when the screen comes back into view (not on its first showing)", async () => {
+    const getBank = (walletService.getBankAccount as jest.Mock).mockResolvedValueOnce(saved).mockResolvedValue({ ...saved, account_name: "PLACEHOLDER CAREGIVER B" });
+    await renderScreen();
+    expect(await screen.findByText("PLACEHOLDER CAREGIVER A")).toBeTruthy();
+    const before = getBank.mock.calls.length;
+    await focus();
+    expect(getBank).toHaveBeenCalledTimes(before);
+    await focus();
+    expect(await screen.findByText("PLACEHOLDER CAREGIVER B")).toBeTruthy();
+    expect(getBank).toHaveBeenCalledTimes(before + 1);
+  });
+});

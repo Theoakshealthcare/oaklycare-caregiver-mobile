@@ -1,3 +1,4 @@
+import { useFocusEffect } from "@react-navigation/native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { AppState } from "react-native";
@@ -88,6 +89,26 @@ export function useFallguardDraft(questionnaireVersion: string | undefined) {
     staleTime: 0,
     gcTime: 0,
   });
+}
+
+/**
+ * Reads the draft again each time the screen comes back into view (not on its first showing, which `useFallguardDraft` already
+ * reads). The FallGuard tab stays mounted under a questionnaire, so without this, leaving a questionnaire with Back showed "Start"
+ * and no "Continue my assessment" until the app was relaunched (AND-02). Invalidating, rather than refetching, leaves a query that
+ * cannot run yet (no user or version) alone.
+ */
+export function useRefetchFallguardDraftOnFocus() {
+  const queryClient = useQueryClient();
+  const seen = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!seen.current) {
+        seen.current = true;
+        return;
+      }
+      void queryClient.invalidateQueries({ queryKey: [...KEY, "draft"] });
+    }, [queryClient]),
+  );
 }
 
 /**

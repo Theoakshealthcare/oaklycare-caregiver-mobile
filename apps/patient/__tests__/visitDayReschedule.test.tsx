@@ -134,6 +134,21 @@ describe("moving one visit of a recurring booking", () => {
       expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
       view.unmount();
     });
+
+    it("Contact support opens Contact Us over the booking, so Back returns to the booking, not Home (SP2-08)", async () => {
+      const { recurrence, visit_day, ...ordinary } = detail();
+      void recurrence; void visit_day;
+      const { view } = await open({
+        detailBody: { ...ordinary, status: "pending", payment_status: "paid", dispatch_state: "unmatched", caregiver_id: null, caregiver: null, visit_code: null },
+      });
+      await screen.findByText("We couldn't find a caregiver for this time. Your money is safe.");
+      await press("Contact support");
+      expect(await screen.findByText("Contact Us")).toBeTruthy();
+      await press("Go back");
+      expect(await screen.findByText("We couldn't find a caregiver for this time. Your money is safe.")).toBeTruthy();
+      expect(screen.queryByText("Contact Us")).toBeNull();
+      view.unmount();
+    });
   });
 
   describe("the visit days", () => {
@@ -158,6 +173,17 @@ describe("moving one visit of a recurring booking", () => {
   });
 
   describe("the reschedule screen", () => {
+    it("a care-package visit says it is included in the package and names no amount (SP2-03)", async () => {
+      const { view } = await openScreen({ detailBody: detail({ total_amount: 0, package: { kind: "carer", month_index: 1, months_total: 1 } }) });
+      await chooseNewTime();
+      expect(await screen.findByText("Included in your package")).toBeTruthy();
+      expect(screen.getByText("Moving it costs nothing extra.")).toBeTruthy();
+      expect(screen.queryByText("You paid for this booking")).toBeNull();
+      expect(screen.queryByText("Your price stays the same")).toBeNull();
+      expect(screen.queryByText("₦100,000")).toBeNull();
+      view.unmount();
+    });
+
     it("says only this visit moves, shows the price staying the same, and sends a UTC Z time, a request_id and the price it showed", async () => {
       const { view, calls } = await openScreen({ post: () => cap("006-p-reschedule") });
       expect(screen.getByText("Only this visit moves. Your other visits stay as they are. It costs nothing.")).toBeTruthy();

@@ -1,6 +1,6 @@
 import type React from "react";
-import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useRef, useState } from "react";
+import { Pressable, StyleSheet, View, type LayoutChangeEvent, type ScrollView } from "react-native";
 
 import VisitLocationCard from "@/src/components/booking/VisitLocationCard";
 import PriceSummary from "@/src/components/packages/PriceSummary";
@@ -25,6 +25,8 @@ import { usePackageCatalogue, usePackageQuote } from "@/src/hooks/usePackages";
 import { useNav } from "@/src/navigation/Navigations";
 
 type Field = "location" | "state" | "city" | "address" | "picks";
+/** The fields in the order they sit on the page, top first: a failed Pay scrolls to the first one with an error. */
+const FIELD_ORDER: Field[] = ["picks", "state", "city", "address", "location"];
 
 const Heading: React.FC<{ children: string }> = ({ children }) => (
   <Text weight="bold" style={{ fontSize: theme.sizes.subtitle }} accessibilityRole="header">
@@ -50,6 +52,14 @@ const PackageCheckout: React.FC = () => {
   const [checked, setChecked] = useState(false);
   const [dialog, setDialog] = useState<string | null>(null);
   const [changedTotal, setChangedTotal] = useState<number | null>(null);
+  // Where each field sits in the form, so a failed Pay can bring the first error into view: on a 375 pt phone the specialist
+  // error under its options was hidden behind the pinned footer (SP2-04).
+  const scrollRef = useRef<ScrollView>(null);
+  const formTop = useRef(0);
+  const fieldY = useRef<Partial<Record<Field, number>>>({});
+  const placed = (field: Field, e: LayoutChangeEvent) => {
+    fieldY.current[field] = e.nativeEvent.layout.y;
+  };
 
   const selected = quote.data?.selected ?? null;
   const choices = quote.data?.choices_required ?? [];
@@ -69,6 +79,9 @@ const PackageCheckout: React.FC = () => {
     setErrors(found);
     if (Object.keys(found).length > 0) {
       setChecked(true);
+      const first = FIELD_ORDER.find((f) => found[f] && fieldY.current[f] !== undefined);
+      // Just under the top edge, so the field's label shows too.
+      if (first) scrollRef.current?.scrollTo({ y: Math.max(0, formTop.current + (fieldY.current[first] ?? 0) - theme.spacing.md), animated: true });
       return;
     }
     const body = orderBody(form.idempotencyKey, draft, form, choices, selected.price.total_kobo);
@@ -122,6 +135,8 @@ const PackageCheckout: React.FC = () => {
       booking
       {...heading}
       gap={20}
+      scrollRef={scrollRef}
+      onFormLayout={(y) => (formTop.current = y)}
       footer={
         <View style={{ gap: theme.spacing.sm }}>
           {hasErrors || checked ? (
@@ -156,7 +171,7 @@ const PackageCheckout: React.FC = () => {
       <PriceSummary option={selected} nudge={termNudge(catalogue.data.term_discounts, draft.termMonths)} finalAtCheckout={quote.data?.final_price_at_checkout ?? false} />
 
       {choices.map((choice) => (
-        <View key={choiceKey(choice)} style={{ gap: theme.spacing.sm }}>
+        <View key={choiceKey(choice)} style={{ gap: theme.spacing.sm }} testID="checkout-field-picks" onLayout={(e) => placed("picks", e)}>
           <Heading>Choose your specialist visit</Heading>
           <Text variant="small" color={theme.colors.textLight}>
             {`One visit a month: ${visitKindsText(catalogue.data, choice.kinds)}. Oakly arranges it for you.`}
@@ -190,10 +205,18 @@ const PackageCheckout: React.FC = () => {
       <ChipSelect label="When should care start?" options={days} value={form.startsOn} onChange={(startsOn) => set({ startsOn })} />
 
       <Heading>Where do you need care?</Heading>
-      <Select label="State" required placeholder="Select" options={STATES} value={form.state} onChange={(v) => set({ state: v }, "state")} error={errors.state} reserveErrorSpace={checked} />
-      <Input label="City" required placeholder="e.g. Ikeja" value={form.city} onChangeText={(v) => set({ city: v }, "city")} error={errors.city} reserveErrorSpace={checked} />
-      <Input label="House Address" required placeholder="Street, number, landmark" value={form.address} onChangeText={(v) => set({ address: v }, "address")} error={errors.address} reserveErrorSpace={checked} />
-      <VisitLocationCard draft={form} patch={(fields) => patch(fields)} error={errors.location} onResolved={() => setErrors((prev) => ({ ...prev, location: undefined }))} />
+      <View testID="checkout-field-state" onLayout={(e) => placed("state", e)}>
+        <Select label="State" required placeholder="Select" options={STATES} value={form.state} onChange={(v) => set({ state: v }, "state")} error={errors.state} reserveErrorSpace={checked} />
+      </View>
+      <View testID="checkout-field-city" onLayout={(e) => placed("city", e)}>
+        <Input label="City" required placeholder="e.g. Ikeja" value={form.city} onChangeText={(v) => set({ city: v }, "city")} error={errors.city} reserveErrorSpace={checked} />
+      </View>
+      <View testID="checkout-field-address" onLayout={(e) => placed("address", e)}>
+        <Input label="House Address" required placeholder="Street, number, landmark" value={form.address} onChangeText={(v) => set({ address: v }, "address")} error={errors.address} reserveErrorSpace={checked} />
+      </View>
+      <View testID="checkout-field-location" onLayout={(e) => placed("location", e)}>
+        <VisitLocationCard draft={form} patch={(fields) => patch(fields)} error={errors.location} onResolved={() => setErrors((prev) => ({ ...prev, location: undefined }))} />
+      </View>
 
       <Heading>How do you want to pay?</Heading>
       <Text variant="small" color={theme.colors.textLight}>

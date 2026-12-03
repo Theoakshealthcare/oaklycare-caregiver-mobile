@@ -54,7 +54,7 @@ const RecoverCode: React.FC<StackScreenProps<ScreenParamLists, 'RecoverCode'>> =
 
       <View style={{ marginTop: 28, marginBottom: 24 }}>
         <Text variant="page" weight="bold">
-          Verify Email Address
+          Enter the code
         </Text>
         <Text variant="body" color={theme.colors.textLight}>
           Enter the OTP code sent to your mail, {email}

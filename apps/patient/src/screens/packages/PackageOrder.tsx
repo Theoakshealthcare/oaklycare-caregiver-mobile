@@ -1,6 +1,7 @@
 import type { StackScreenProps } from "@react-navigation/stack";
 import type React from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { ActivityIndicator, StyleSheet, View, type ScrollView } from "react-native";
 
 import CancellationSection from "@/src/components/packages/CancellationSection";
 import CareTeamSection from "@/src/components/packages/CareTeamSection";
@@ -43,6 +44,17 @@ const PackageOrder: React.FC<Props> = ({ route }) => {
   const navigation = useNav();
   const order = usePackageOrder(route.params.id);
   const catalogue = usePackageCatalogue();
+  // When the status changes while the page is open (back from a cancel), go to the top, where the new status is said: the page
+  // was left scrolled at the Cancel button, with the new header off screen (SP2-06).
+  const scrollRef = useRef<ScrollView>(null);
+  const o0 = order.data;
+  const statusKey = o0 ? `${o0.status}|${o0.payment_status}|${o0.refund_required}|${o0.cancellation ? "cancelling" : ""}` : null;
+  const shownKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (statusKey === null) return;
+    if (shownKey.current !== null && shownKey.current !== statusKey) scrollRef.current?.scrollTo({ y: 0, animated: true });
+    shownKey.current = statusKey;
+  }, [statusKey]);
 
   if (order.isLoading) {
     return (
@@ -76,7 +88,7 @@ const PackageOrder: React.FC<Props> = ({ route }) => {
   };
 
   return (
-    <Screen title="My package" scroll>
+    <Screen title="My package" scroll scrollRef={scrollRef}>
       <Card tone={kind === "paid" ? "tint" : "plain"}>
         <View style={styles.head}>
           <Text variant="h3" weight="bold" style={styles.name}>

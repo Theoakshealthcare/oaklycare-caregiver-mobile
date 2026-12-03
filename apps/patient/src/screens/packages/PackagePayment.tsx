@@ -123,7 +123,8 @@ const PackagePayment: React.FC<Props> = ({ navigation, route }) => {
   }, [returned, orderId, consumeReturn, check]);
 
   const goHome = () => navigation.navigate("Tabs", { tab: "home", at: Date.now() });
-  const viewPackage = () => navigation.reset({ index: 1, routes: [{ name: "Tabs" }, { name: "PackageOrder", params: { id: orderId } }] });
+  // The package list sits under the package, so Back from it goes to the list (it went to Home after a renewal, SP2-07).
+  const viewPackage = () => navigation.reset({ index: 2, routes: [{ name: "Tabs" }, { name: "MyPackages" }, { name: "PackageOrder", params: { id: orderId } }] });
   const kind = order.data ? orderKind(order.data) : null;
 
   if (state.kind === "paid" || (state.kind === "waiting" && kind === "paid")) {

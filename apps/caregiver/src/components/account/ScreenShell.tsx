@@ -39,7 +39,7 @@ const ScreenShell: React.FC<{
   children: React.ReactNode;
 }> = ({ title, subtitle, centered = false, refreshControl, children }) => (
   <View style={{ flex: 1, backgroundColor: theme.colors.white }}>
-    <KeyboardScrollView refreshControl={refreshControl}>
+    <KeyboardScrollView refreshControl={refreshControl} testID="account-scroll">
       <View style={globalStyles.container}>
         {centered ? <CenteredTitleBar title={title} /> : <HeaderBack />}
         {centered ? null : <View style={{ marginVertical: "5%" }}>

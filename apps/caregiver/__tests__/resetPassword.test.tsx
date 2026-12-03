@@ -72,9 +72,8 @@ const renderReset = () =>
     </>,
   );
 const setPasswords = async (next: string, confirm = next) => {
-  const fields = screen.getAllByPlaceholderText("Enter New Password");
-  await fireEvent.changeText(fields[0], next);
-  await fireEvent.changeText(fields[1], confirm);
+  await fireEvent.changeText(screen.getByPlaceholderText("Enter New Password"), next);
+  await fireEvent.changeText(screen.getByPlaceholderText("Confirm new password"), confirm);
 };
 /** The heading and the button share a title; the button is the last one on the screen. */
 const press = () => fireEvent.press(screen.getAllByText("Reset Password").at(-1) as never);
@@ -103,7 +102,9 @@ describe("Recover password screen (Figma: Recover Password)", () => {
     await renderWith(<RecoverPassword />);
     expect(screen.getByText("Provide your email address to recover your password")).toBeTruthy();
     await fireEvent.changeText(screen.getByPlaceholderText("Provide your Email Address"), ` ${EMAIL} `);
-    await fireEvent.press(screen.getByText("Send Recovery Link"));
+    // Owner wording (L-6): the flow sends a code, not a link.
+    expect(screen.queryByText("Send Recovery Link")).toBeNull();
+    await fireEvent.press(screen.getByText("Send code"));
 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("RecoverCode", { email: EMAIL }));
     expect(post).toHaveBeenCalledWith("/api/v1/auth/password-recovery", { body: { email: EMAIL } });
@@ -111,7 +112,7 @@ describe("Recover password screen (Figma: Recover Password)", () => {
   });
 });
 
-describe("Recover code screen (Figma: Verify Email Address)", () => {
+describe("Recover code screen (titled \"Enter the code\", owner wording L-6)", () => {
   const renderCode = (cleared?: number) =>
     renderWith(<RecoverCode navigation={{} as never} route={{ params: { email: EMAIL, cleared } } as never} />);
   const typeCode = async (digits: string) => {
@@ -121,7 +122,8 @@ describe("Recover code screen (Figma: Verify Email Address)", () => {
 
   it("has the Figma wording, and the fifth digit hands the code to Reset Password without calling the server", async () => {
     await renderCode();
-    expect(screen.getByText("Verify Email Address")).toBeTruthy();
+    expect(screen.getByText("Enter the code")).toBeTruthy();
+    expect(screen.queryByText("Verify Email Address")).toBeNull();
     expect(screen.getByText(`Enter the OTP code sent to your mail, ${EMAIL}`)).toBeTruthy();
     expect(screen.getByText("Didn't receive a code ?")).toBeTruthy();
     await typeCode("13579");
