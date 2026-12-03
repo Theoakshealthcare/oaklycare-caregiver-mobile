@@ -112,6 +112,8 @@ Tests: the touched Vitest files only (booking detail with a real backend capture
 
 No backend bug was found that breaks an endpoint; ADM-12 to ADM-15 are presentation gaps on the endpoints named.
 
+**Update 2026-12-03:** ADM-11 and ADM-12 were fixed in apps#106 and backend#118. **ADM-13 to ADM-30 were fixed in one batch** (owner: "fix them na in one batch"): see [`2026-12-03-admin-sim-pass-leftovers.md`](2026-12-03-admin-sim-pass-leftovers.md). ADM-25 is recorded as no change (the read-only rules are intended).
+
 ## Not verified
 
 - **Real Paystack**: transfers, refunds and the account-name lookup used the local fake; the send jobs (`dispatch_due`) were not run during the walk, so no approved payout or refund moved to Processing on screen.

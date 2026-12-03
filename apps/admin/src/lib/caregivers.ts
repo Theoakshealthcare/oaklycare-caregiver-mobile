@@ -129,8 +129,13 @@ export interface SkillRow {
 
 export interface AuditEntry {
   id: string;
+  /** The raw key ("caregiver.view"): show `action_label`. */
   action: string;
+  /** What the admin did, in words (ADM-14). Optional so an older API still renders (see `adminActionLabel`). */
+  action_label?: string | null;
   admin_user_id: string | null;
+  /** The admin's full name; null only if the admin row is gone. */
+  admin_name?: string | null;
   entity_type: string;
   entity_id: string;
   reason: string | null;

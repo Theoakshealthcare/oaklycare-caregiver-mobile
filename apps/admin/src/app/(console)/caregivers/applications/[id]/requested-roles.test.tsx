@@ -69,6 +69,10 @@ describe("skills editor: requested roles are pre-selected, confirming is the adm
     const section = await skillsSection();
     expect(await section.findByLabelText("Skill 1 service type")).toHaveValue("nurse");
     expect(section.getByLabelText("Skill 2 service type")).toHaveValue("caregiver");
+    // The options read as labels; the value sent stays the service key.
+    expect(section.getByLabelText("Skill 1 service type")).toHaveDisplayValue("Nurse");
+    expect(section.getByLabelText("Skill 2 service type")).toHaveDisplayValue("Caregiver");
+    expect(within(section.getByLabelText("Skill 1 service type")).getByRole("option", { name: "Nutritionist / Dietitian" })).toHaveValue("nutritionist");
     expect(section.getByTestId("requested-tag-0")).toHaveTextContent("requested");
     expect(section.getByTestId("requested-tag-1")).toHaveTextContent("requested");
     expect(section.getByTestId("requested-prefill")).toHaveTextContent("Nothing is confirmed until you press Save skills");

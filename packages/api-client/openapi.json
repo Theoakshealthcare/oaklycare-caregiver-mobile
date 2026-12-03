@@ -19101,12 +19101,30 @@
           },
           "action": {
             "type": "string",
-            "title": "Action"
+            "title": "Action",
+            "description": "The raw key, e.g. 'caregiver.view'. Show action_label."
+          },
+          "action_label": {
+            "type": "string",
+            "title": "Action Label",
+            "description": "What the admin did, in words, e.g. 'Viewed the application'."
           },
           "admin_user_id": {
             "type": "string",
             "format": "uuid",
             "title": "Admin User Id"
+          },
+          "admin_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name",
+            "description": "The admin's full name (null only if the admin row is gone)."
           },
           "entity_type": {
             "type": "string",
@@ -19144,6 +19162,7 @@
         "required": [
           "id",
           "action",
+          "action_label",
           "admin_user_id",
           "entity_type",
           "created_at"
@@ -23512,6 +23531,16 @@
           "match_score": {
             "type": "number",
             "title": "Match Score"
+          },
+          "skill_match": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "partial",
+              "none"
+            ],
+            "title": "Skill Match",
+            "description": "How well the caregiver's specialization fits the service (every candidate holds the skill). The list is sorted by this ('exact' first), then by distance_km."
           }
         },
         "type": "object",
@@ -23520,7 +23549,8 @@
           "full_name",
           "distance_km",
           "estimated_arrival_minutes",
-          "match_score"
+          "match_score",
+          "skill_match"
         ],
         "title": "CandidateOut"
       },
@@ -37560,9 +37590,31 @@
       "RefundRequestIn": {
         "properties": {
           "booking_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Booking Id"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id",
+            "description": "The booking's id. Send this or booking_code, not both."
+          },
+          "booking_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Code",
+            "description": "The booking's 8-character code as the console shows it (any case, spaces ignored). Send this or booking_id, not both."
           },
           "amount_naira": {
             "anyOf": [
@@ -37608,7 +37660,6 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "booking_id",
           "amount_naira",
           "reason_code"
         ],
@@ -39736,6 +39787,18 @@
               }
             ],
             "title": "Detail"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "The raw key behind the title, for notices, offer responses and admin actions (e.g. 'no_caregiver_found', 'declined', 'booking.assign'); null for the other kinds. The title is already the human label: show the title, use the code only to filter or map."
           }
         },
         "type": "object",
@@ -42055,7 +42118,8 @@
               "$ref": "#/components/schemas/CandidateOut"
             },
             "type": "array",
-            "title": "Items"
+            "title": "Items",
+            "description": "Best skill_match first, then nearest (distance_km ascending)."
           }
         },
         "type": "object",

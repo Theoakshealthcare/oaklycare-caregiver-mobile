@@ -54,7 +54,12 @@ export function BatchView({ id }: { id: string }) {
               .map(([s, n]) => `${n} ${humanize(s).toLowerCase()}`)
               .join(", ")}
           </p>
-          {b.approval_reason ? <p className="text-sm">Approved: {b.approval_reason}</p> : null}
+          {b.approval_reason ? (
+            // Only approving sets this reason; a batch that is cancelled yet carries one had every payout cancelled at approval.
+            <p className="text-sm">
+              {b.status === "cancelled" ? "Cancelled at approval" : "Approved"}: {b.approval_reason}
+            </p>
+          ) : null}
         </div>
         {canAct ? (
           <div className="flex gap-2">

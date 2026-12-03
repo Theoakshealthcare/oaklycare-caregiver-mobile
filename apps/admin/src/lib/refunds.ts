@@ -255,3 +255,15 @@ export async function resolveRefund(id: string, body: Schemas["RefundResolveIn"]
     unwrap(await getApi().POST("/api/v1/admin/refunds/{refund_id}/resolve", { params: { path: { refund_id: id } }, body })),
   );
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The 8-character booking code every admin page shows (any case; spaces and a leading "#" are ignored). */
+const BOOKING_CODE = /^[A-Z0-9]{8}$/;
+
+/** What the admin typed in "Booking": the long id or the 8-character code, as the API field it belongs in. */
+export function bookingRef(text: string): { booking_id: string } | { booking_code: string } | null {
+  const trimmed = text.trim();
+  if (UUID.test(trimmed)) return { booking_id: trimmed };
+  const code = trimmed.replace(/\s+/g, "").replace(/^#/, "").toUpperCase();
+  return BOOKING_CODE.test(code) ? { booking_code: code } : null;
+}

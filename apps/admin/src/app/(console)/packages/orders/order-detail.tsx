@@ -24,6 +24,7 @@ import {
   SLOT_STATUS_HINT,
   STAFFING_LABELS,
   fetchOrder,
+  payTermsSplit,
   planName,
   providerLabel,
   readPayTerms,
@@ -299,12 +300,13 @@ function PayTermsCard({ o }: { o: OrderDetail }) {
       </Section>
     );
   }
+  const split = payTermsSplit(terms);
   return (
     <Section title="What providers are paid">
       <p className="text-sm text-muted-foreground">
         Fixed when the order was sold, so a later change of the cut or the weights does not reach it. Oakly&apos;s cut was{" "}
-        {terms.cut_percent}%. Each month: {formatNaira(terms.monthly.pool_kobo)} shared between providers, Oakly keeps{" "}
-        {formatNaira(terms.monthly.platform_kobo)} of {formatNaira(terms.monthly.package_kobo)}.
+        {terms.cut_percent}%. Each month: {formatNaira(split.providersKobo)} shared between providers, Oakly keeps{" "}
+        {formatNaira(split.oaklyKobo)} of {formatNaira(split.priceKobo)}.
       </p>
       <div className="relative overflow-x-auto">
         <table className="w-full text-sm">

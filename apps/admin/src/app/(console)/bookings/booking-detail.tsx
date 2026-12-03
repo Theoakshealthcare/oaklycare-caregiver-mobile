@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { errorMessage } from "@/lib/api";
+import { timelineTitle } from "@/lib/audit-labels";
 import { type BookingDetail, BOOKINGS_KEY, fetchBooking } from "@/lib/bookings";
 import { cancelTermsSummary } from "@/lib/cancel-terms";
 import { EARNINGS_KEY, EARNINGS_READ, HOLD_KIND_LABEL, TYPE_LABEL, fetchEarnings, holdKind, reasonSummary } from "@/lib/earnings";
@@ -500,7 +501,7 @@ function TimelineCard({ b }: { b: BookingDetail }) {
           <li key={`${t.at}-${i}`} className="grid gap-0.5">
             <span className="text-xs text-muted-foreground">{formatWat(t.at)}</span>
             <span>
-              {t.title}
+              {timelineTitle(t.title)}
               {t.actor ? <span className="text-muted-foreground"> · {t.actor}</span> : null}
             </span>
             {t.detail ? <span className="text-muted-foreground">{t.detail}</span> : null}
