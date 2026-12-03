@@ -134,7 +134,8 @@ const CaregiverSetupStep2 = () => {
     <View style={{ flex: 1, backgroundColor: theme.colors.white }}>
       <KeyboardScrollView>
         <View style={[globalStyles.container, FORM_PADDING, { flex: 1, paddingTop: 16 }]}>
-          <HeaderBack />
+          {/* After an app reload the setup stack opens on this step, with no step 1 under it: Back then opens step 1 (CG-G). */}
+          <HeaderBack onFallback={() => navigation.reset({ index: 0, routes: [{ name: "CaregiverSetupStep1" }] })} />
 
           <View style={{ marginTop: 22, marginBottom: 14 }}>
             <Text variant="page" weight="bold">
