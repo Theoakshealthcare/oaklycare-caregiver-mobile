@@ -112,19 +112,26 @@ describe("care packages: browse and quote", () => {
     view.unmount();
   });
 
-  it("keeps a line for the message above Continue from the start, so the first error does not push the button down (SP2-05)", async () => {
+  it("keeps a line for each message above Continue and the who field's error line from the start, so Continue does not move (SP2-05)", async () => {
     const { view } = await renderSignedIn(routes());
     await press("Care Packages");
     await screen.findByRole("button", { name: "Who is the care for?" });
     const line = () => screen.getByTestId("step1-error-line", { includeHiddenElements: true });
-    // Before any error: one line, empty and hidden (it still takes its height).
-    expect(line().children).toHaveLength(1);
+    // Before any error: one line per message, empty and hidden (each still takes its height), and the who field's own error line.
+    expect(line().children).toHaveLength(2);
+    expect(screen.getByTestId("error-space", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByText("Choose at least one task")).toBeNull();
+    // Both messages at once (nothing filled in): they take those same lines, so nothing is added above Continue.
+    await press(/^Continue/);
+    expect(line().children).toHaveLength(2);
+    expect(screen.getAllByText("Tell us who the care is for")).toHaveLength(2);
+    expect(screen.getByText("Choose at least one task")).toBeTruthy();
+    expect(screen.queryByTestId("error-space", { includeHiddenElements: true })).toBeNull();
+    // One message cleared: its line stays, empty again.
     await press("Who is the care for?");
     await press("Mother");
-    await press(/^Continue/);
-    // The message takes that same line: nothing is added above Continue, so it stays where it was.
-    expect(line().children).toHaveLength(1);
+    expect(line().children).toHaveLength(2);
+    expect(screen.queryByText("Tell us who the care is for")).toBeNull();
     expect(screen.getByText("Choose at least one task")).toBeTruthy();
     view.unmount();
   });
