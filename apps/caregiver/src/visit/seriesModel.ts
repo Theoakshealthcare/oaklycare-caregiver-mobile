@@ -67,6 +67,11 @@ export function dayLabel(day: VisitDayInfo): string {
   return day.daysTotal > 0 ? `Day ${day.dayIndex} of ${day.daysTotal}` : `Day ${day.dayIndex}`;
 }
 
+/** The same words with non-breaking spaces, so a narrow card never leaves "6" alone on a line after "Day 2 of" (L-3). */
+export function unbreakable(text: string): string {
+  return text.replace(/ /g, "\u00A0");
+}
+
 /** "2 of 30 days done". */
 export function progressLabel(day: VisitDayInfo): string {
   return `${day.daysCompleted} of ${day.daysTotal} days done`;

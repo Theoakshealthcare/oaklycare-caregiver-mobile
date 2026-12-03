@@ -30,6 +30,14 @@ describe("Contact", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
+  it("uses the shared header: a \"< Back\" link and the page title, no round back button (L-4)", async () => {
+    await render(<Contact />);
+    expect(screen.getByText("Back")).toBeTruthy();
+    expect(screen.getByText("Contact Us")).toBeTruthy();
+    // The round button of the old centred header carried this label and drew no "Back" text.
+    expect(screen.queryByLabelText("Back")).toBeNull();
+  });
+
   it("opens the mail app for the support email", async () => {
     await render(<Contact />);
     expect(screen.getByText("Contact Us")).toBeTruthy();

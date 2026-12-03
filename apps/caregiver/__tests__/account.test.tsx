@@ -123,11 +123,12 @@ describe("Profile screen", () => {
     expect(await screen.findByText("Ada Obi")).toBeTruthy();
     expect(screen.getByText("Profile Settings")).toBeTruthy();
     expect(screen.getByText("Verified User")).toBeTruthy();
-    for (const row of ["Edit Personal Information", "Payment & Earnings", "About Us", "FAQs", "Security", "Contact Us", "Account and Data"]) {
+    for (const row of ["Edit Personal Information", "Payment & Earnings", "About Us", "Security", "Contact Us", "Account and Data"]) {
       expect(screen.getByText(row)).toBeTruthy();
     }
     // Rows for things that are not built (or not for this caregiver) are left out, never drawn dead.
-    for (const missing of ["Live chat", "Care plan", "Refer and earn", "Complaints", "Logout", "Delete account"]) {
+    // FAQs too, until there is a carer FAQ page (L-8).
+    for (const missing of ["FAQs", "Live chat", "Care plan", "Refer and earn", "Complaints", "Logout", "Delete account"]) {
       expect(screen.queryByText(new RegExp(missing, "i"))).toBeNull();
     }
   });
@@ -135,7 +136,7 @@ describe("Profile screen", () => {
   it("lists the rows in the Figma order", async () => {
     await renderWith(<Profile />);
     await screen.findByText("Ada Obi");
-    const order = ["Edit Personal Information", "Payment & Earnings", "About Us", "FAQs", "Security", "Contact Us", "Account and Data"];
+    const order = ["Edit Personal Information", "Payment & Earnings", "About Us", "Security", "Contact Us", "Account and Data"];
     const tree = JSON.stringify(screen.toJSON());
     const positions = order.map((row) => tree.indexOf(row));
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -182,10 +183,7 @@ describe("Profile screen", () => {
     expect(mockNavigate).toHaveBeenCalledWith(route);
   });
 
-  it.each([
-    ["About Us", "https://www.oaklycare.com/about"],
-    ["FAQs", "https://www.oaklycare.com/faq"],
-  ])("%s opens the website page %s in the in-app browser", async (row, url) => {
+  it.each([["About Us", "https://www.oaklycare.com/about"]])("%s opens the website page %s in the in-app browser", async (row, url) => {
     const open = jest.spyOn(inAppBrowser, "openPage").mockResolvedValue(undefined);
     await renderWith(<Profile />);
     await fireEvent.press(screen.getByText(row));

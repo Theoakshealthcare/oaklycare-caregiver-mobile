@@ -39,7 +39,7 @@ const Channel: React.FC<{
 const Contact: React.FC = () => {
   const whatsapp = whatsappUrl();
   return (
-    <ScreenShell title="Contact Us" centered>
+    <ScreenShell title="Contact Us">
       {/* Figma's first row, "Chat with a support agent", is not drawn: the support live chat is not built. */}
       <Channel
         icon="mail"

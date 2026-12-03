@@ -18,6 +18,7 @@ import {
   useFallguardDraft,
   useFallguardHistory,
   useFlushFallguardEvents,
+  useRefetchFallguardDraftOnFocus,
 } from "@/src/hooks/useFallguard";
 import { useNav } from "@/src/navigation/Navigations";
 
@@ -33,6 +34,7 @@ const Fall: React.FC = () => {
   const navigation = useNav();
   const config = useFallguardConfig();
   const draft = useFallguardDraft(config.data?.questionnaireVersion);
+  useRefetchFallguardDraftOnFocus();
   const consent = useFallguardConsent();
   const last = useFallguardHistory().data?.[0];
   const discardDraft = useDiscardFallguardDraft();

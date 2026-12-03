@@ -1,5 +1,5 @@
 import type React from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ScrollView } from "react-native";
 
 import HeaderBack from "@/src/components/back/HeaderBack";
 import { theme } from "@/src/constants/theme";
@@ -28,6 +28,10 @@ interface AuthPageProps {
   booking?: boolean;
   /** Pinned under the scrolling form (Payment Details' button sits at the bottom of the screen in Figma). */
   footer?: React.ReactNode;
+  /** With `scroll`: a handle on the scroll view, so the page can scroll itself (checkout brings its first error into view, SP2-04). */
+  scrollRef?: React.RefObject<ScrollView | null>;
+  /** Where the form starts inside the scrolled content (under the back link and the heading), each time it is laid out. */
+  onFormLayout?: (y: number) => void;
   children: React.ReactNode;
 }
 
@@ -35,7 +39,7 @@ interface AuthPageProps {
  * The chrome of the signed-out Figma screens: "< Back" link, bold 22 pt title, grey subtitle, then the form with 22 pt
  * between fields, all on white with a 20 pt side margin.
  */
-const AuthPage: React.FC<AuthPageProps> = ({ title, subtitle, titleRight, onBackFallback, scroll = true, scrollToEndOnKeyboardShow, gap = 22, booking, footer, children }) => {
+const AuthPage: React.FC<AuthPageProps> = ({ title, subtitle, titleRight, onBackFallback, scroll = true, scrollToEndOnKeyboardShow, gap = 22, booking, footer, scrollRef, onFormLayout, children }) => {
   const body = (
     <View style={styles.content}>
       <HeaderBack onFallback={onBackFallback} />
@@ -52,12 +56,14 @@ const AuthPage: React.FC<AuthPageProps> = ({ title, subtitle, titleRight, onBack
           </Text>
         ) : null}
       </View>
-      <View style={{ gap }}>{children}</View>
+      <View style={{ gap }} testID="auth-page-form" onLayout={onFormLayout ? (e) => onFormLayout(e.nativeEvent.layout.y) : undefined}>
+        {children}
+      </View>
     </View>
   );
   return (
     <View style={styles.screen}>
-      {scroll ? <KeyboardScrollView scrollToEndOnKeyboardShow={scrollToEndOnKeyboardShow}>{body}</KeyboardScrollView> : body}
+      {scroll ? <KeyboardScrollView scrollRef={scrollRef} scrollToEndOnKeyboardShow={scrollToEndOnKeyboardShow}>{body}</KeyboardScrollView> : body}
       {footer ? <BottomBar>{footer}</BottomBar> : null}
     </View>
   );

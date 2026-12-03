@@ -9,6 +9,7 @@ import {
   seriesCommitment,
   seriesOfferLine,
   seriesOfferOf,
+  unbreakable,
   visitDayOf,
   visitDayParam,
 } from "../src/visit/seriesModel";
@@ -102,6 +103,11 @@ describe("the home visit card", () => {
     scheduled_date: "2030-01-03T08:00:00", scheduled_end_date: "2030-01-03T12:00:00", duration_minutes: 240, duration_hours: 4,
     patient_name: "Placeholder Patient", patient_address: "1 Test Close", patient_city: "Lagos", patient_state: "Lagos",
   } as const;
+
+  it("keeps \"Day 2 of 6\" on one line on a narrow phone: the home card joins its words with non-breaking spaces (L-3)", () => {
+    expect(unbreakable("Day 2 of 6")).toBe("Day\u00A02\u00A0of\u00A06");
+    expect(unbreakable("Day 2 of 6")).not.toContain(" ");
+  });
 
   it("carries the day label for a series and null for an ordinary visit", () => {
     expect(toVisitView({ ...visit, recurrence: null, visit_day: DAY } as never).dayLabel).toBe("Day 3 of 30");

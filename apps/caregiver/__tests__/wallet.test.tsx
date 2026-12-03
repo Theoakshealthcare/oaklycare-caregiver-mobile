@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import React from "react";
+import { type RefreshControlProps } from "react-native";
 
 import { ApiError } from "../src/api/errors";
 import { session } from "../src/auth";
@@ -232,5 +233,72 @@ describe("Wallet screen: payouts paused", () => {
     jest.spyOn(walletService, "getWallet").mockResolvedValue(wallet);
     await renderWith(<Wallet />);
     expect(await screen.findByText("Verify account")).toBeTruthy();
+  });
+});
+
+describe("a Finance decision shows on an open wallet (I-1)", () => {
+  const { useFocusEffect } = jest.requireMock("@react-navigation/native") as { useFocusEffect: jest.Mock };
+  /** What the screen gave `useFocusEffect` last: React Navigation calls it each time the screen comes into view. */
+  const focus = async () => {
+    const effect = useFocusEffect.mock.calls.at(-1)?.[0] as () => void;
+    await act(async () => effect());
+  };
+
+  it("reads the wallet and the payout account again when the screen comes back into view, not on its first showing", async () => {
+    const getWallet = jest
+      .spyOn(walletService, "getWallet")
+      .mockResolvedValueOnce({ ...wallet, payout_account_hold: "pending", payout_held_kobo: 2500000 })
+      .mockResolvedValue(wallet);
+    const getBank = walletService.getBankAccount as jest.Mock;
+    await renderWith(<Wallet />);
+    expect(await screen.findByTestId("wallet-hold-text")).toBeTruthy();
+    await focus(); // the first showing: the queries have just fetched
+    expect(getWallet).toHaveBeenCalledTimes(1);
+    expect(getBank).toHaveBeenCalledTimes(1);
+
+    await focus(); // back from another screen, after Finance approved the account
+    expect(getWallet).toHaveBeenCalledTimes(2);
+    expect(getBank).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(screen.queryByTestId("wallet-hold-text")).toBeNull());
+  });
+
+  it("reads them again when the app comes back to the foreground, however fresh the copy", async () => {
+    const { focusManager } = jest.requireActual("@tanstack/react-query") as typeof import("@tanstack/react-query");
+    const getWallet = jest.spyOn(walletService, "getWallet").mockResolvedValue(wallet);
+    await renderWith(<Wallet />);
+    await screen.findByTestId("wallet-balance");
+    expect(getWallet).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(getWallet).toHaveBeenCalledTimes(2));
+    expect(walletService.getBankAccount).toHaveBeenCalledTimes(2);
+    focusManager.setFocused(undefined);
+  });
+
+  it("keeps the pull spinner off while a focus refetch runs; only a pull shows it", async () => {
+    const spinner = () => (screen.getByTestId("account-scroll").props as { refreshControl: { props: RefreshControlProps } }).refreshControl;
+    const getWallet = jest.spyOn(walletService, "getWallet").mockResolvedValue(wallet);
+    await renderWith(<Wallet />);
+    await screen.findByTestId("wallet-balance");
+    await focus(); // the first showing
+
+    // Back on the screen with a slow answer: the refetch runs quietly (on the simulator the spinner flashed and pushed the page down).
+    let finish: (value: typeof wallet) => void = () => undefined;
+    getWallet.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    await focus();
+    expect(getWallet).toHaveBeenCalledTimes(2);
+    // React Query hands state changes over on a timer: let that tick run, so a spinner tied to "refetching" would be on by now.
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(spinner().props.refreshing).toBe(false);
+    await act(async () => finish(wallet));
+
+    // The person's own pull shows it until both reads are back.
+    getWallet.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    await act(async () => spinner().props.onRefresh?.());
+    expect(spinner().props.refreshing).toBe(true);
+    await act(async () => finish(wallet));
+    await waitFor(() => expect(spinner().props.refreshing).toBe(false));
   });
 });

@@ -6,7 +6,7 @@ import { Image, Pressable, StyleSheet, View, useWindowDimensions } from "react-n
 import { messageForError } from "@/src/api/errors";
 import { useBottomBand, useTopBand } from "@/src/components/StatusBar/screenChrome";
 import { takeBookingStart } from "@/src/auth/pendingSignIn";
-import BookBannerArt from "@/src/components/home/book-banner-art";
+import BookBannerArt, { ART_BOTTOM_CLEARANCE, FIGMA_HEIGHT as BANNER_MIN_HEIGHT } from "@/src/components/home/book-banner-art";
 import EmptyCalendar from "@/src/components/home/empty-calendar";
 import NotificationBell from "@/src/components/NotificationBell";
 import Button from "@/src/components/ui/button";
@@ -94,7 +94,7 @@ const Home: React.FC = () => {
           <Text color={theme.colors.textLight}>What do you like to do today?</Text>
         </View>
 
-        <View style={styles.banner}>
+        <View style={styles.banner} testID="home-banner">
           <BookBannerArt width={bannerWidth} />
           <View style={styles.bannerText}>
             <Text variant="page" weight="bold" color={theme.colors.primary}>
@@ -110,7 +110,7 @@ const Home: React.FC = () => {
         <Text weight="bold" style={styles.heading}>
           Quick Service
         </Text>
-        <View style={styles.quickRow}>
+        <View style={styles.quickRow} testID="quick-service-row">
           <Pressable accessibilityRole="button" accessibilityLabel="Book a Nurse" onPress={() => navigation.navigate("BookingStep1")} style={styles.quick}>
             <View style={styles.quickCircle}>
               <Image source={QUICK_NURSE} style={styles.quickIcon} resizeMode="contain" />
@@ -243,7 +243,11 @@ const styles = StyleSheet.create({
   banner: {
     backgroundColor: theme.colors.secondaryLight,
     borderRadius: 22,
-    height: 132,
+    // A minimum, not a fixed height: at a large text size (1.5x on Android) the copy ran out of the card (AND-03).
+    minHeight: BANNER_MIN_HEIGHT,
+    // As tall as the bottom-left art, top and bottom: at the default size the copy already sits this far in (so nothing moves),
+    // and when large text grows the card the copy stays clear of the art instead of running under it (AND-03, seen at 375 pt).
+    paddingVertical: ART_BOTTOM_CLEARANCE,
     overflow: "hidden",
     flexDirection: "row",
     alignItems: "center",
@@ -253,7 +257,8 @@ const styles = StyleSheet.create({
   bannerText: { flex: 1, gap: theme.spacing.xs, paddingRight: theme.spacing.sm },
   startBooking: { paddingHorizontal: theme.spacing.md, minHeight: 40 },
   heading: { fontSize: theme.sizes.subtitle, marginTop: theme.spacing.xs },
-  quickRow: { flexDirection: "row", gap: theme.spacing.md },
+  // Wraps onto a second line when the labels grow with the text size, so "My Packages" is never cut off at the edge (AND-03).
+  quickRow: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.md },
   quick: { alignItems: "center", alignSelf: "flex-start", gap: theme.spacing.xs, paddingLeft: theme.spacing.xs },
   quickCircle: { width: 62, height: 62, borderRadius: 31, backgroundColor: QUICK_TILE_TINT, borderWidth: 1, borderColor: "#D9E4E6", alignItems: "center", justifyContent: "center" },
   quickIcon: { width: 46, height: 37 },

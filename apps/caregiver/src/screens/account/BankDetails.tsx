@@ -13,6 +13,7 @@ import { supportUrl } from "@/src/config/contact";
 import { theme } from "@/src/constants/theme";
 import { showToast } from "@/src/components/ui/toast";
 import { useBankAccount, useBanks, useResolveBankAccount, useSaveBankAccount } from "@/src/hooks/queries";
+import { useRefetchOnFocus } from "@/src/hooks/useRefetchOnFocus";
 import type { Bank, BankAccount, ResolvedAccount } from "@/src/services/wallet.service";
 import { ACCOUNT_NUMBER_LENGTH, accountNumberProblem, bankAccountState, PAUSE_REASON, payoutsPausedUntil } from "@/src/wallet/walletModel";
 
@@ -170,6 +171,7 @@ const BankForm: React.FC<{ hasAccount: boolean; onSaved: (account: BankAccount) 
 
 const BankDetails: React.FC = () => {
   const bank = useBankAccount();
+  useRefetchOnFocus(bank.refetch);
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import React from "react";
 import { Alert, Linking } from "react-native";
 
-import { ABOUT_URL, FAQ_URL } from "../src/config/contact";
+import { ABOUT_URL, CARER_FAQ_URL } from "../src/config/contact";
 import Profile from "../src/screens/account/Profile";
 
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "dismiss" })) }));
@@ -21,11 +21,15 @@ const WebBrowser = jest.requireMock("expo-web-browser") as { openBrowserAsync: j
 beforeEach(() => WebBrowser.openBrowserAsync.mockClear());
 afterEach(() => jest.restoreAllMocks());
 
-describe("Profile: FAQs and About us open in the in-app browser", () => {
-  it.each([
-    ["FAQs", FAQ_URL],
-    ["About Us", ABOUT_URL],
-  ])("%s opens in the in-app browser with a close button, never Safari", async (label, url) => {
+describe("Profile: About us opens in the in-app browser; FAQs is hidden until there is a carer FAQ", () => {
+  it("has no FAQs row while there is no carer FAQ page, so the family FAQ never opens (L-8)", async () => {
+    expect(CARER_FAQ_URL).toBeNull();
+    await render(<Profile />);
+    expect(screen.getByText("About Us")).toBeTruthy();
+    expect(screen.queryByText("FAQs")).toBeNull();
+  });
+
+  it.each([["About Us", ABOUT_URL]])("%s opens in the in-app browser with a close button, never Safari", async (label, url) => {
     const safari = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     await render(<Profile />);
     await fireEvent.press(screen.getByText(label));
@@ -38,8 +42,8 @@ describe("Profile: FAQs and About us open in the in-app browser", () => {
     const safari = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await render(<Profile />);
-    await fireEvent.press(screen.getByText("FAQs"));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith("Couldn't open FAQs", "Check your internet connection and try again."));
+    await fireEvent.press(screen.getByText("About Us"));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith("Couldn't open About Us", "Check your internet connection and try again."));
     expect(safari).not.toHaveBeenCalled();
   });
 });

@@ -9,6 +9,12 @@ import { theme } from "@/src/constants/theme";
  * Positions are points from the banner's own corner (read from the Figma frame).
  */
 const CORAL = theme.colors.secondary;
+/** The Figma banner's height; the banner itself only has it as a minimum (it grows with the text size). */
+export const FIGMA_HEIGHT = 132;
+/** Where the bottom-left group starts, from the top of its Figma-high band. */
+const BOTTOM_GROUP_TOP = 102;
+/** How far the bottom-left group reaches up from the banner's bottom edge: the copy keeps clear of it when it grows (AND-03). */
+export const ART_BOTTOM_CLEARANCE = FIGMA_HEIGHT - BOTTOM_GROUP_TOP;
 const TEAL = theme.colors.primary;
 
 /** One half of the heart: round on three corners, pointed at the bottom corner next to the other half. */
@@ -46,10 +52,14 @@ const BookBannerArt: React.FC<Props> = ({ width }) => {
       <View style={blob(272 + right, -9, 38)} />
       <View style={petal(290 + right, 5, "left")} />
       <View style={petal(317 + right, 6, "right")} />
-      <View style={blob(-8, 118, 24)} />
-      <View style={blob(46, 118, 30)} />
-      <View style={petal(5, 102, "left")} />
-      <View style={petal(31, 102, "right")} />
+      {/* The bottom-left group keeps to the bottom corner when the banner grows with large text (AND-03): it is laid out in a
+          band as tall as the Figma banner, pinned to the bottom. */}
+      <View testID="banner-art-bottom" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: FIGMA_HEIGHT }}>
+        <View style={blob(-8, BOTTOM_GROUP_TOP + 16, 24)} />
+        <View style={blob(46, BOTTOM_GROUP_TOP + 16, 30)} />
+        <View style={petal(5, BOTTOM_GROUP_TOP, "left")} />
+        <View style={petal(31, BOTTOM_GROUP_TOP, "right")} />
+      </View>
     </View>
   );
 };

@@ -589,6 +589,21 @@ describe("FallGuard v2.0 patient flow (against the captured backend payloads)", 
     });
   });
 
+  describe("the FallGuard home after leaving a questionnaire (AND-02)", () => {
+    it("offers 'Continue my assessment' as soon as the person is back on the home, with no relaunch", async () => {
+      const { view } = await renderSignedIn(baseRoutes());
+      await startAssessment();
+      await answerItem("A1", {});
+      expect(await screen.findByText(item("A4").prompt)).toBeTruthy();
+      await waitFor(() => expect(keychainKeys()).toContain(DRAFT_KEY));
+      // Back, question by question and through the welcome screens, until the questionnaire is left.
+      const home = () => screen.queryByRole("button", { name: "Continue my assessment" }) ?? screen.queryByRole("button", { name: "Assessment" });
+      for (let i = 0; i < 10 && !home(); i += 1) await fireEvent.press(screen.getAllByRole("button", { name: "Go back" }).at(-1)!);
+      expect(await screen.findByRole("button", { name: "Continue my assessment" }, { timeout: 3000 })).toBeTruthy();
+      view.unmount();
+    });
+  });
+
   describe("the draft on the server, and reopening a result by id", () => {
     // The captured draft has R1 = yes (which is Urgent while C5 is unanswered, so resuming it opens the Urgent screen); these tests want the
     // plain case, so the red flag is taken out of the captured body.
