@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/src/api/keys";
 import { useSession } from "@/src/auth";
 import { CARE_TEAM_POLL_MS, careTeamPending } from "@/src/domain/careTeam";
-import type { CreatedPackageOrder } from "@/src/domain/packageOrders";
+import type { CreatedPackageOrder, PackageOrder } from "@/src/domain/packageOrders";
+import { mayHaveUnfilledPlaces } from "@/src/domain/packageUnfilled";
 import { packageOrdersService } from "@/src/services/packageOrders.service";
 
 /** The patient's package orders, newest first. Read again each time the screen comes to the front: a payment can settle meanwhile. */
@@ -66,6 +67,45 @@ export function useRenewPackageOrder(id: string) {
     onSuccess: (order: CreatedPackageOrder) => {
       client.setQueryData(queryKeys.packageOrder(order.id), order);
       void client.invalidateQueries({ queryKey: queryKeys.packageOrder(id), exact: true });
+      void client.invalidateQueries({ queryKey: queryKeys.packageOrders, exact: true });
+    },
+  });
+}
+
+/**
+ * The places of a running package nobody has taken (unfilled guide, 2.2), read for every running paid package. Read fresh each time the screen comes to the front; the server recounts twice an hour, so nothing to poll.
+ */
+export function useUnfilledSlots(order: PackageOrder | undefined) {
+  const focused = useIsFocused();
+  const id = order?.id ?? "";
+  return useQuery({
+    queryKey: queryKeys.packageUnfilled(id),
+    queryFn: () => packageOrdersService.unfilled(id),
+    enabled: focused && !!order && mayHaveUnfilledPlaces(order),
+    staleTime: 0,
+  });
+}
+
+/** Cancels one place nobody took. The answer carries the refreshed places; the order is read again (its end date can move back). */
+export function useCancelPlace(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ slotId, reason }: { slotId: string; reason: string | null }) => packageOrdersService.cancelPlace(id, slotId, reason),
+    onSuccess: (result) => {
+      client.setQueryData(queryKeys.packageUnfilled(id), result.unfilled);
+      void client.invalidateQueries({ queryKey: queryKeys.packageOrder(id), exact: true });
+      void client.invalidateQueries({ queryKey: queryKeys.packageOrders, exact: true });
+    },
+  });
+}
+
+/** Cancels the whole package because nobody came; the answer is the whole order, so My package shows the cancellation at once. */
+export function useCancelUnfilledOrder(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (reason: string | null) => packageOrdersService.cancelUnfilled(id, reason),
+    onSuccess: (result) => {
+      client.setQueryData(queryKeys.packageOrder(id), result.order);
       void client.invalidateQueries({ queryKey: queryKeys.packageOrders, exact: true });
     },
   });
