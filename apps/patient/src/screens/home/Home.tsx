@@ -6,7 +6,7 @@ import { Image, Pressable, StyleSheet, View, useWindowDimensions } from "react-n
 import { messageForError } from "@/src/api/errors";
 import { useBottomBand, useTopBand } from "@/src/components/StatusBar/screenChrome";
 import { takeBookingStart } from "@/src/auth/pendingSignIn";
-import BookBannerArt, { FIGMA_HEIGHT as BANNER_MIN_HEIGHT } from "@/src/components/home/book-banner-art";
+import BookBannerArt, { ART_BOTTOM_CLEARANCE, FIGMA_HEIGHT as BANNER_MIN_HEIGHT } from "@/src/components/home/book-banner-art";
 import EmptyCalendar from "@/src/components/home/empty-calendar";
 import NotificationBell from "@/src/components/NotificationBell";
 import Button from "@/src/components/ui/button";
@@ -245,7 +245,9 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     // A minimum, not a fixed height: at a large text size (1.5x on Android) the copy ran out of the card (AND-03).
     minHeight: BANNER_MIN_HEIGHT,
-    paddingVertical: theme.spacing.md,
+    // As tall as the bottom-left art, top and bottom: at the default size the copy already sits this far in (so nothing moves),
+    // and when large text grows the card the copy stays clear of the art instead of running under it (AND-03, seen at 375 pt).
+    paddingVertical: ART_BOTTOM_CLEARANCE,
     overflow: "hidden",
     flexDirection: "row",
     alignItems: "center",
