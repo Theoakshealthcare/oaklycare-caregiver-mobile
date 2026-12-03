@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { BackHandler, Linking } from "react-native";
 
 import App from "../App";
 import { queryClient } from "../src/api/queryClient";
@@ -186,6 +186,26 @@ describe("FallGuard v2.0 patient flow (against the captured backend payloads)", 
       await fireEvent.press(screen.getByRole("button", { name: "Go back" }));
       expect(await screen.findByText(item("A1").prompt)).toBeTruthy();
       expect(screen.getByRole("radio", { name: optionLabel("A1", 1) }).props.accessibilityState.checked).toBe(true);
+      view.unmount();
+    });
+
+    it("Android's hardware Back steps back one question like the on-screen Back", async () => {
+      const addListener = jest.spyOn(BackHandler, "addEventListener");
+      const { view } = await renderSignedIn(baseRoutes());
+      await startAssessment();
+      await choose(optionLabel("A1", 1));
+      await press("Next");
+      expect(await screen.findByText(item("A2").prompt)).toBeTruthy();
+      // Press the hardware Back button: run the handler the screen registered most recently (the last one wins, as on a device).
+      const handlers = addListener.mock.calls.filter(([name]) => name === "hardwareBackPress").map(([, fn]) => fn as () => boolean);
+      let consumed = false;
+      await act(async () => {
+        consumed = handlers[handlers.length - 1]!();
+      });
+      expect(consumed).toBe(true);
+      expect(await screen.findByText(item("A1").prompt)).toBeTruthy();
+      expect(screen.getByRole("radio", { name: optionLabel("A1", 1) }).props.accessibilityState.checked).toBe(true);
+      addListener.mockRestore();
       view.unmount();
     });
 
