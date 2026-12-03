@@ -68,11 +68,15 @@ const Wallet: React.FC = () => {
   const wallet = useWallet();
   const bank = useBankAccount();
 
-  const refresh = () => {
-    void wallet.refetch();
-    void bank.refetch();
-  };
+  const refresh = () => Promise.all([wallet.refetch(), bank.refetch()]);
+  // Coming back to the screen (or the app) reads both again quietly (I-1). Only the person's own pull shows the spinner: tied to
+  // `isRefetching`, every return to the screen flashed it and pushed the page down.
   useRefetchOnFocus(refresh);
+  const [pulling, setPulling] = useState(false);
+  const pull = () => {
+    setPulling(true);
+    void refresh().finally(() => setPulling(false));
+  };
 
   const content = () => {
     if (wallet.isError && !wallet.data) return <ErrorState error={wallet.error} onRetry={() => void wallet.refetch()} />;
@@ -204,7 +208,7 @@ const Wallet: React.FC = () => {
   };
 
   return (
-    <ScreenShell title="Payment & Earning" refreshControl={<RefreshControl refreshing={wallet.isRefetching} onRefresh={refresh} />}>
+    <ScreenShell title="Payment & Earning" refreshControl={<RefreshControl refreshing={pulling} onRefresh={pull} />}>
       {content()}
     </ScreenShell>
   );
