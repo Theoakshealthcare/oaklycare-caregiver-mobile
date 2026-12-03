@@ -1,6 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import type React from "react";
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View, type ScrollView, type StyleProp, type ViewStyle } from "react-native";
 
 import { theme } from "@/src/constants/theme";
 
@@ -60,14 +60,16 @@ interface ScreenProps {
   footer?: React.ReactNode;
   children: React.ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
+  /** With `scroll`: a handle on the scroll view, so the screen can scroll itself (back to the top after a status change, SP2-06). */
+  scrollRef?: React.RefObject<ScrollView | null>;
 }
 
 /** Page chrome shared by the stack screens: header, scrolling body, optional pinned footer. */
-const Screen: React.FC<ScreenProps> = ({ title, noBack, headerRight, centerTitle, scroll, bare, footer, children, contentStyle }) => (
+const Screen: React.FC<ScreenProps> = ({ title, noBack, headerRight, centerTitle, scroll, bare, footer, children, contentStyle, scrollRef }) => (
   <View style={styles.screen}>
     {bare ? null : <Header title={title} noBack={noBack} right={headerRight} center={centerTitle} />}
     {scroll ? (
-      <KeyboardScrollView contentContainerStyle={[styles.content, styles.scrollContent, contentStyle]}>{children}</KeyboardScrollView>
+      <KeyboardScrollView scrollRef={scrollRef} contentContainerStyle={[styles.content, styles.scrollContent, contentStyle]}>{children}</KeyboardScrollView>
     ) : (
       <View style={[styles.content, styles.fill, contentStyle]}>{children}</View>
     )}

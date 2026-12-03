@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { Linking, ScrollView } from "react-native";
 
 import { session } from "../src/auth";
+import { theme } from "../src/constants/theme";
 import { queryClient } from "../src/api/queryClient";
 import { addressKey } from "../src/domain/visitLocation";
 import { EMPTY_PACKAGE_DRAFT } from "../src/domain/packages";
@@ -248,6 +249,30 @@ describe("care packages: checkout and payment", () => {
     await press(/^Pay ₦/);
     await waitFor(() => expect(callsTo(calls, "POST", "/api/v1/packages/orders")).toHaveLength(1), SLOW);
     expect((callsTo(calls, "POST", "/api/v1/packages/orders")[0].body as any).specialist_choices).toEqual([{ kinds: ["nutritionist", "physiotherapist"], kind: "physiotherapist" }]);
+    view.unmount();
+  });
+
+  it("a failed Pay scrolls to the first field with an error, so the specialist error is not left behind the pinned footer (SP2-04)", async () => {
+    const { view } = await renderSignedIn(baseRoutes({ [CREATE]: () => ({ status: 201, body: created() }) }));
+    await toCheckout({ nurse: true });
+    await fillPlace();
+    // Jest lays nothing out: give the form and the fields the positions a phone would (points from the top of the form).
+    const layout = (testID: string, y: number) =>
+      fireEvent(screen.getAllByTestId(testID).at(-1)!, "layout", { nativeEvent: { layout: { x: 0, y, width: 335, height: 120 } } });
+    await layout("auth-page-form", 140);
+    await layout("checkout-field-picks", 620);
+    await layout("checkout-field-state", 900);
+    const scrollTo = ScrollView.prototype.scrollTo as unknown as jest.Mock;
+    scrollTo.mockClear();
+    await press(/^Pay ₦/);
+    expect(scrollTo).toHaveBeenCalledWith({ y: 140 + 620 - theme.spacing.md, animated: true });
+    // Once the specialist is chosen, a Pay with the address missing goes to the address instead.
+    await radio("Physiotherapist");
+    await act(async () => usePackageCheckout.getState().patch({ address: "" }));
+    await layout("checkout-field-address", 1100);
+    scrollTo.mockClear();
+    await press(/^Pay ₦/);
+    expect(scrollTo).toHaveBeenCalledWith({ y: 140 + 1100 - theme.spacing.md, animated: true });
     view.unmount();
   });
 

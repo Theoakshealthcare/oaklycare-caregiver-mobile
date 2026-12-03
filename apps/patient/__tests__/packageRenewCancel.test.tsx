@@ -1,10 +1,12 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { ScrollView } from "react-native";
 
 import { queryClient } from "../src/api/queryClient";
 import { lagosToday, payByDay, priceChangeSentence, refundStatusText, renewAsIsBody, renewalState } from "../src/domain/packageLifecycle";
 import { packageOrderIdOf, parsePushTap, toNotification } from "../src/domain/notifications";
 import { EMPTY_PACKAGE_DRAFT } from "../src/domain/packages";
 import { usePackageDraft } from "../src/hooks/packageDraft";
+import { packagePaymentPolling } from "../src/hooks/usePackagePaymentCheck";
 import { capture } from "../test-utils/captures";
 import { disableCacheGcForTests } from "../test-utils/fakeApi";
 import { calls, catalogueReply, order } from "../test-utils/packages";
@@ -132,6 +134,29 @@ describe("My package: renewal", () => {
     view.unmount();
   });
 
+  it("after paying a renewal, View my package then Back goes to the package list, not Home (SP2-07)", async () => {
+    packagePaymentPolling.intervalMs = 0;
+    const o = running("pr-006-order-with-its-renewal");
+    const renewal = order("pr-007-renewal-order", (b) => {
+      b.id = o.renewal.id;
+      b.payment_expires_at = o.renewal.payment_expires_at;
+    });
+    const paid = { ...renewal, status: "active", payment_status: "paid", paid_at: "2026-12-03T09:00:00", paid_kobo: renewal.price.total_kobo };
+    const { view } = await openOrder(o, {
+      [`GET /api/v1/packages/orders/${renewal.id}`]: () => ({ status: 200, body: paid }),
+      [`POST /api/v1/packages/orders/${renewal.id}/verify-payment`]: () => ({ status: 200, body: { outcome: "paid", order: paid } }),
+    });
+    await press("Renew and pay");
+    expect(await screen.findByText(/Payment Successful\./, {}, SLOW)).toBeTruthy();
+    await press("View my package");
+    expect(await screen.findByText("What you bought")).toBeTruthy();
+    await press("Go back");
+    // The list of the patient's packages (titled "My packages"; Home only has the "My Packages" tile), not Home.
+    expect(await screen.findByText("My packages")).toBeTruthy();
+    packagePaymentPolling.intervalMs = 3_000;
+    view.unmount();
+  });
+
   it("a paid renewal: says the next term is booked and opens it", async () => {
     const o = running("pr-006-order-with-its-renewal", 5, (b) => {
       b.renewal.status = "active";
@@ -219,6 +244,8 @@ describe("My package: cancel", () => {
     await fireEvent.changeText(screen.getByLabelText("Why are you cancelling? (optional)"), "Moving abroad");
     await press("Cancel package");
     expect(await screen.findByText("Cancel this package?")).toBeTruthy();
+    const scrollTo = ScrollView.prototype.scrollTo as unknown as jest.Mock;
+    scrollTo.mockClear();
     await press("Yes, cancel");
     await waitFor(() => expect(calls(all, "POST", `/api/v1/packages/orders/${o.id}/cancel`)).toHaveLength(1));
     expect(calls(all, "POST", `/api/v1/packages/orders/${o.id}/cancel`)[0].body).toEqual({ reason: "Moving abroad" });
@@ -229,6 +256,8 @@ describe("My package: cancel", () => {
     expect(screen.getByText("₦215,000 (Oakly approves the amount)")).toBeTruthy();
     expect(screen.queryByText(/^Refunded/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel package" })).toBeNull();
+    // The page goes back to the top, where the new status is said: it was left scrolled at the Cancel button (SP2-06).
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
     view.unmount();
   });
 

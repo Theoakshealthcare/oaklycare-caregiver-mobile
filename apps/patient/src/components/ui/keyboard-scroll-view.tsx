@@ -17,6 +17,8 @@ interface Props extends ScrollViewProps {
    * in out of view.
    */
   scrollToEndOnKeyboardShow?: boolean;
+  /** The screen's own handle on the scroll view, to scroll it to the first error or back to the top (SP2-04, SP2-06). */
+  scrollRef?: React.RefObject<ScrollView | null>;
 }
 
 /** Space kept between the field being typed in and the top of the keyboard. */
@@ -41,8 +43,9 @@ export const keyboardOverlap = (frameBottom: number, keyboardTop: number) => Mat
  *
  * Taps on buttons still register with the keyboard open, and dragging dismisses it.
  */
-const KeyboardScrollView: React.FC<Props> = ({ scrollToEndOnKeyboardShow, onScroll, ...props }) => {
-  const scrollRef = useRef<ScrollView>(null);
+const KeyboardScrollView: React.FC<Props> = ({ scrollToEndOnKeyboardShow, onScroll, scrollRef: outerRef, ...props }) => {
+  const ownRef = useRef<ScrollView>(null);
+  const scrollRef = outerRef ?? ownRef;
   const frameRef = useRef<View>(null);
   const scrollY = useRef(0);
   const [overlap, setOverlap] = useState(0);
@@ -52,7 +55,7 @@ const KeyboardScrollView: React.FC<Props> = ({ scrollToEndOnKeyboardShow, onScro
     if (!scrollToEndOnKeyboardShow) return;
     const subscription = Keyboard.addListener("keyboardDidShow", () => scrollRef.current?.scrollToEnd({ animated: true }));
     return () => subscription.remove();
-  }, [scrollToEndOnKeyboardShow]);
+  }, [scrollToEndOnKeyboardShow, scrollRef]);
 
   useEffect(() => {
     if (!android) return;
@@ -84,7 +87,7 @@ const KeyboardScrollView: React.FC<Props> = ({ scrollToEndOnKeyboardShow, onScro
       });
     }, 60);
     return () => clearTimeout(timer);
-  }, [android, overlap, scrollToEndOnKeyboardShow]);
+  }, [android, overlap, scrollToEndOnKeyboardShow, scrollRef]);
 
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {

@@ -112,6 +112,23 @@ describe("care packages: browse and quote", () => {
     view.unmount();
   });
 
+  it("keeps a line for the message above Continue from the start, so the first error does not push the button down (SP2-05)", async () => {
+    const { view } = await renderSignedIn(routes());
+    await press("Care Packages");
+    await screen.findByRole("button", { name: "Who is the care for?" });
+    const line = () => screen.getByTestId("step1-error-line", { includeHiddenElements: true });
+    // Before any error: one line, empty and hidden (it still takes its height).
+    expect(line().children).toHaveLength(1);
+    expect(screen.queryByText("Choose at least one task")).toBeNull();
+    await press("Who is the care for?");
+    await press("Mother");
+    await press(/^Continue/);
+    // The message takes that same line: nothing is added above Continue, so it stays where it was.
+    expect(line().children).toHaveLength(1);
+    expect(screen.getByText("Choose at least one task")).toBeTruthy();
+    view.unmount();
+  });
+
   it("lists the PDF's relations in the who dropdown", async () => {
     const { view } = await renderSignedIn(routes());
     await press("Care Packages");

@@ -62,6 +62,7 @@ const PackageStart: React.FC = () => {
   }
 
   const { tasks } = catalogue.data;
+  const messages = [errors.forWhom, errors.tasks].filter((m): m is string => Boolean(m));
   return (
     <AuthPage booking {...heading}>
       <StepBar step={1} total={2} />
@@ -99,16 +100,21 @@ const PackageStart: React.FC = () => {
         values={draft.taskCodes}
         onChange={(values) => changeTasks(tasks.nurse, values)}
       />
-      {/* Both messages are repeated here, beside the button: the "who" field is far above it on a long page. */}
-      {errors.forWhom || errors.tasks ? (
-        <View style={{ gap: theme.spacing.xs }}>
-          {[errors.forWhom, errors.tasks].filter(Boolean).map((message) => (
+      {/* Both messages are repeated here, beside the button: the "who" field is far above it on a long page. The line is always
+          there (empty and hidden until a message fills it), so the first error does not push Continue down (SP2-05, as SP-20). */}
+      <View style={{ gap: theme.spacing.xs }} testID="step1-error-line">
+        {messages.length > 0 ? (
+          messages.map((message) => (
             <Text key={message} color={theme.colors.secondary} accessibilityRole="alert">
               {message}
             </Text>
-          ))}
-        </View>
-      ) : null}
+          ))
+        ) : (
+          <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: 0 }}>
+            {" "}
+          </Text>
+        )}
+      </View>
       <Button title={draft.taskCodes.length > 0 ? `Continue (${countText(draft.taskCodes.length, "task")})` : "Continue"} onPress={next} />
     </AuthPage>
   );
