@@ -3,6 +3,13 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Simulator-pass leftovers, apps half (2026-12-03, branch `fix/apps-sim-pass-leftovers`, [SOP](../sop/2026-12-03-sim-pass-leftovers-apps.md))
+- [x] Patient: SP-20 checkout keeps a cleared error's line, SP-21 vital chart starts at the first reading, SP-23 forgot-password walk, vital report "Ready" wording
+- [x] Both: SP-22 lint really runs in CI (root cause: `--if-present` leaks into nested `pnpm eslint`) and the two `react-hooks` errors it hid
+- [x] Caregiver: CG-A, B, C, G, O, S, AA, AC, AD (plus the Notifications refetch it exposed), AE, AF, AG, AH, K (About, FAQ, Terms in the app)
+- [x] 375 pt simulator walk (iPhone 13 mini) against a scratch API; screenshots `docs/captures/apps-leftovers/`
+- [ ] Backend: `actual_start_time` on the ordinary booking response (CG-T); designer: carer onboarding art (CG-A); real phone for CG-D; CG-R and the empty Active care-plan hint not seen live
+
 ## Care package renewal and cancel screens (2026-12-02, branch `feature/package-renew-cancel-screens`, [SOP](../sop/2026-12-02-package-renew-cancel-screens.md); needs backend #115 and #116)
 - [x] Patient: renewal card on My package (pay the renewal with its price change and last day to pay; renewed; renew again after an unpaid renewal ran out; not renewable), the renewal order's own "Renewal" section
 - [x] Patient: cancel screen with the server's preview and the suggested refund's working, confirm dialog, blocked and refused states (`renewal_paid` opens the renewal), Cancellation section with the refund status; package notices and pushes open the package
