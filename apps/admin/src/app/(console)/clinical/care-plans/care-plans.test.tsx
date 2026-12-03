@@ -134,6 +134,53 @@ describe("CarePlansList", () => {
   });
 });
 
+describe("CarePlanView: the plan", () => {
+  it("shows the diagnosis, risk, dates, review, allergies, goals and tasks, read only", async () => {
+    stubFetch({
+      [DETAIL]: () =>
+        jsonResponse({
+          ...plan([]),
+          risk_level: "high",
+          review_every_days: 14,
+          review_due_on: "2026-12-09",
+          allergies: ["Placeholder allergy"],
+          special_instructions: ["Placeholder instruction"],
+          goals: [{ id: "9f000000-0000-4000-8000-0000000000f1", title: "Placeholder goal", target: "Placeholder target", frequency: "daily", status: "active" }],
+          tasks: [
+            { id: "9f000000-0000-4000-8000-0000000000f2", title: "Placeholder task", time_slot: "morning", time_of_day: "08:00", days_of_week: [1, 3, 5] },
+            { id: "9f000000-0000-4000-8000-0000000000f3", title: "Placeholder daily task", time_slot: "evening", time_of_day: null, days_of_week: [1, 2, 3, 4, 5, 6, 7] },
+          ],
+        }),
+      [RECORD]: () => jsonResponse(record({ history: [] })),
+    });
+    render(withAuth(["careplans.read"], <CarePlanView id={PLAN_ID} />));
+    const section = within(await screen.findByRole("region", { name: "Plan" }));
+    const value = (label: string) => section.getByText(label).nextElementSibling;
+    expect(value("Diagnosis")).toHaveTextContent("Placeholder diagnosis");
+    expect(value("Risk level")).toHaveTextContent("High");
+    expect(value("Starts")).toHaveTextContent("25 Nov 2026");
+    // 30 days from 25 Nov, both days counted, as the backend does.
+    expect(value("Duration")).toHaveTextContent("30 days, to 24 Dec 2026");
+    expect(value("Review due")).toHaveTextContent("9 Dec 2026 (every 14 days)");
+    expect(value("Allergies")).toHaveTextContent("Placeholder allergy");
+    expect(value("Special instructions")).toHaveTextContent("Placeholder instruction");
+    expect(section.getByRole("listitem", { name: "Goal Placeholder goal" })).toHaveTextContent("Daily · Target: Placeholder target");
+    expect(section.getByRole("listitem", { name: "Task Placeholder task" })).toHaveTextContent("Morning, 08:00 · Mon, Wed, Fri");
+    expect(section.getByRole("listitem", { name: "Task Placeholder daily task" })).toHaveTextContent("Evening · Every day");
+    expect(screen.queryByRole("button", { name: /add|edit|stop/i })).toBeNull();
+  });
+
+  it("says when a plan has no goals, tasks, allergies or review date", async () => {
+    stubFetch({ [DETAIL]: () => jsonResponse(plan([])), [RECORD]: () => jsonResponse(record({ history: [] })) });
+    render(withAuth(["careplans.read"], <CarePlanView id={PLAN_ID} />));
+    const section = within(await screen.findByRole("region", { name: "Plan" }));
+    expect(section.getByText("No goals recorded.")).toBeInTheDocument();
+    expect(section.getByText("No tasks recorded.")).toBeInTheDocument();
+    expect(section.getByText("None recorded")).toBeInTheDocument();
+    expect(section.getByText("Not set")).toBeInTheDocument();
+  });
+});
+
 describe("CarePlanView: medications", () => {
   it("shows the notice, the active and stopped medicines and nothing that edits them", async () => {
     stubFetch({

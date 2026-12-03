@@ -16,6 +16,7 @@ import { SkillsEditor } from "@/components/skills-editor";
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { ApiError, errorMessage } from "@/lib/api";
+import { adminActionLabel } from "@/lib/audit-labels";
 import {
   type ApplicationDetail,
   decideBackgroundCheck,
@@ -120,7 +121,7 @@ export function ApplicationDetailView({ id }: { id: string }) {
         <div>
           <h1 className="text-2xl font-semibold">{profile.full_name}</h1>
           <p className="text-sm text-muted-foreground">
-            {profile.specialization ?? "No specialization"} · {profile.state ?? "No state"} · applied {formatWat(profile.created_at)}
+            {profile.specialization ? roleLabel(profile.specialization) : "No specialization"} · {profile.state ?? "No state"} · applied {formatWat(profile.created_at)}
           </p>
         </div>
         <StatusBadge value={profile.profile_status} />
@@ -274,13 +275,13 @@ export function ApplicationDetailView({ id }: { id: string }) {
             {detail.audit_history.map((h) => (
               <li key={h.id} className="rounded-md border p-2">
                 <div className="flex flex-wrap justify-between gap-2">
-                  <span className="font-medium">{h.action}</span>
+                  <span className="font-medium">{adminActionLabel(h.action, h.action_label)}</span>
                   <time dateTime={h.created_at} className="text-xs text-muted-foreground">
                     {formatWat(h.created_at)}
                   </time>
                 </div>
                 {h.reason ? <p className="text-muted-foreground">{h.reason}</p> : null}
-                <p className="text-xs text-muted-foreground">Admin {h.admin_user_id ?? "unknown"}</p>
+                <p className="text-xs text-muted-foreground">By {h.admin_name ?? "an admin no longer on record"}</p>
               </li>
             ))}
           </ol>

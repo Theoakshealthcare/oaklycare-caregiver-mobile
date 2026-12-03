@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 
 import { useAuth } from "@/components/auth-provider";
@@ -49,18 +50,29 @@ function Flags({ b }: { b: BookingListItem }) {
 
 export function BookingsList() {
   const { can } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  // The page lives in the address (like Applications), so a refresh or Back returns to it.
+  const page = Math.max(0, Number(params.get("page") ?? 0) || 0);
+  const offset = page * PAGE_SIZE;
   const [filters, setFilters] = React.useState<BookingFilters>(EMPTY_FILTERS);
   const [qDraft, setQDraft] = React.useState("");
   const [cityDraft, setCityDraft] = React.useState("");
-  const [offset, setOffset] = React.useState(0);
   const list = useQuery({
     queryKey: [...BOOKINGS_KEY, "list", filters, offset],
     queryFn: () => fetchBookings(filters, offset),
   });
 
+  function setParams(next: { page?: number }) {
+    const sp = new URLSearchParams(params.toString());
+    if (next.page !== undefined) sp.set("page", String(next.page));
+    router.replace(`${pathname}?${sp.toString()}`);
+  }
+
   function change(patch: Partial<BookingFilters>) {
     setFilters((f) => ({ ...f, ...patch }));
-    setOffset(0);
+    setParams({ page: 0 });
   }
 
   return (
@@ -251,7 +263,7 @@ export function BookingsList() {
               </tbody>
             </table>
           </div>
-          <Pager offset={offset} pageSize={PAGE_SIZE} total={list.data.total} onChange={setOffset} />
+          <Pager offset={offset} pageSize={PAGE_SIZE} total={list.data.total} onChange={(next) => setParams({ page: Math.floor(next / PAGE_SIZE) })} />
         </>
       )}
     </div>

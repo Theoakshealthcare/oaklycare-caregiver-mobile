@@ -206,6 +206,17 @@ describe("BatchView", () => {
     expect(screen.queryByRole("button", { name: "Cancel batch" })).not.toBeInTheDocument();
   });
 
+  it("says a batch cancelled at approval was cancelled then, not approved", async () => {
+    stubFetch({
+      [`GET ${PATH}`]: () =>
+        jsonResponse(makeBatchDetail([{ ...A, status: "cancelled" }], { status: "cancelled", approval_reason: "Totals checked" })),
+    });
+    render(withAuth(SUPER, <BatchView id={BATCH_ID} />));
+    await screen.findByRole("heading", { name: /Batch 19 Oct 2026/ });
+    expect(screen.getByText("Cancelled at approval: Totals checked")).toBeInTheDocument();
+    expect(screen.queryByText(/^Approved:/)).not.toBeInTheDocument();
+  });
+
   it("shows a load error with the server's message", async () => {
     stubFetch({ [`GET ${PATH}`]: () => jsonResponse({ detail: "Payout batch not found" }, { status: 404 }) });
     render(withAuth(SUPER, <BatchView id={BATCH_ID} />));

@@ -255,6 +255,15 @@ export interface ChangeRow {
 const naira = (n: number | null | undefined) => (n === null || n === undefined ? "—" : formatNairaValue(n));
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? "—" : `${n}%`);
 const mult = (n: number | null | undefined) => (n === null || n === undefined ? "No price" : `${n}x`);
+/**
+ * "2x (₦13,000 / hour)". A service with no price at all reads just "No price" (not "No price (No price)"), and a blank
+ * multiplier that still has a price (the nurse, sold at 1.0) reads "1x, the default (₦5,000 / hour)".
+ */
+const multiplierCell = (m: number | null | undefined, perHour: number | null) => {
+  const blank = m === null || m === undefined;
+  if (perHour === null) return blank ? "No price" : `${mult(m)} (No price)`;
+  return `${blank ? "1x, the default" : mult(m)} (${formatPerHour(perHour)})`;
+};
 
 /** Every field, old then new, so the admin sees the whole list they are about to publish and which lines move. */
 export function changeRows(before: PriceVersion | null, after: Omit<PriceWrite, "reason">): ChangeRow[] {
@@ -278,8 +287,8 @@ export function changeRows(before: PriceVersion | null, after: Omit<PriceWrite, 
     rows.push({
       key: `m-${s}`,
       label: `${SERVICE_LABELS[s]} multiplier`,
-      before: `${mult(b)} (${formatPerHour(beforePrice)})`,
-      after: `${mult(a)} (${formatPerHour(afterPrice)})`,
+      before: multiplierCell(b, beforePrice),
+      after: multiplierCell(a, afterPrice),
       changed: b !== a || beforePrice !== afterPrice,
     });
   }

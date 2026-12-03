@@ -223,6 +223,7 @@ export const CANDIDATES: Candidate[] = [
     distance_km: 0.22,
     estimated_arrival_minutes: 5,
     match_score: 232.56,
+    skill_match: "exact",
   },
   {
     caregiver_id: CAREGIVER_TWO,
@@ -231,6 +232,7 @@ export const CANDIDATES: Candidate[] = [
     distance_km: 0.44,
     estimated_arrival_minutes: 5,
     match_score: 232.12,
+    skill_match: "exact",
   },
 ];
 

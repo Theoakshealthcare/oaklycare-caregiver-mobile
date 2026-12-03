@@ -136,6 +136,10 @@ describe("Assign", () => {
     expect(dialog).toHaveTextContent("use Refresh to see their answer");
     const one = await within(dialog).findByRole("radio", { name: /Placeholder Nurse One.*0\.22 km.*ETA 5 min/ });
     expect(one).not.toBeChecked();
+    // ADM-23: the order is stated (the API sorts by skill match, then distance)
+    expect(within(dialog).getByRole("group", { name: "Caregiver" })).toHaveAccessibleDescription(
+      "Best skill match first (specialization closest to the service), then nearest first.",
+    );
     expect(within(dialog).queryByLabelText(/Assign now, without waiting/)).not.toBeInTheDocument();
     await typeReason(user, dialog, "Closest");
     const confirm = within(dialog).getByRole("button", { name: "Offer to caregiver" });

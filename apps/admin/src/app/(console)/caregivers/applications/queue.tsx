@@ -214,7 +214,7 @@ export function ApplicationsQueue() {
                         ? <span className="text-muted-foreground">{row.requested_skills.map(roleLabel).join(", ")} (requested)</span>
                         : "—"}
                   </td>
-                  <td className="px-3 py-2">{row.specialization ?? "—"}</td>
+                  <td className="px-3 py-2">{row.specialization ? roleLabel(row.specialization) : "—"}</td>
                   <td className="px-3 py-2 whitespace-nowrap">{formatWat(row.submitted_at)}</td>
                   <td className="px-3 py-2 whitespace-nowrap">{formatAge(row.age_in_days)}</td>
                   <td className="px-3 py-2">{row.document_count}</td>

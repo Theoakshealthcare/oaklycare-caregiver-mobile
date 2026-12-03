@@ -124,10 +124,23 @@ function ThresholdDialog({
     >
       <div className="grid gap-1.5">
         <Label htmlFor={inputId}>Minimum time on site (percent of the booked time)</Label>
-        <Input id={inputId} inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={value === null} />
-        <p className="text-xs text-muted-foreground">
+        <Input
+          id={inputId}
+          inputMode="numeric"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          aria-invalid={value === null}
+          aria-describedby={`${inputId}-hint${value === null ? ` ${inputId}-error` : ""}`}
+        />
+        <p id={`${inputId}-hint`} className="text-xs text-muted-foreground">
           A whole number from 0 to 100. Exactly this share is not short; 0 turns the hold off.
         </p>
+        {value === null ? (
+          // Say why Save is unavailable, rather than only greying it.
+          <p id={`${inputId}-error`} role="alert" className="text-xs text-destructive">
+            Enter a whole number between 0 and 100.
+          </p>
+        ) : null}
       </div>
     </ConfirmActionDialog>
   );
