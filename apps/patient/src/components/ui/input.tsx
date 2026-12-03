@@ -12,10 +12,15 @@ interface InputProps extends TextInputProps {
   /** Draws Figma's red star after the label. */
   required?: boolean;
   error?: string;
+  /**
+   * Keep the error line's height when there is no error, so a message that goes away as the person types does not pull the
+   * page up under their finger (SP-20). Turn it on once a form has shown its errors.
+   */
+  reserveErrorSpace?: boolean;
 }
 
 /** A labelled field. A password field (`secureTextEntry`) gets a show / hide eye. */
-const Input: React.FC<InputProps> = ({ label, required, error, secureTextEntry, multiline, style, ...rest }) => {
+const Input: React.FC<InputProps> = ({ label, required, error, reserveErrorSpace, secureTextEntry, multiline, style, ...rest }) => {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
   const isPassword = Boolean(secureTextEntry);
@@ -51,6 +56,10 @@ const Input: React.FC<InputProps> = ({ label, required, error, secureTextEntry, 
       {error ? (
         <Text variant="small" color={theme.colors.secondary} style={styles.error}>
           {error}
+        </Text>
+      ) : reserveErrorSpace ? (
+        <Text variant="small" style={styles.error} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {" "}
         </Text>
       ) : null}
     </View>

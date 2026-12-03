@@ -45,6 +45,9 @@ const PackageCheckout: React.FC = () => {
   const quote = usePackageQuote(draft);
   const create = useCreatePackageOrder();
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  // Set by the first Pay with missing details. From then on each field and the footer keep their error line's height, so a
+  // message that clears as the person types does not move the page under their finger (SP-20).
+  const [checked, setChecked] = useState(false);
   const [dialog, setDialog] = useState<string | null>(null);
   const [changedTotal, setChangedTotal] = useState<number | null>(null);
 
@@ -64,7 +67,10 @@ const PackageCheckout: React.FC = () => {
     if (!form.address.trim()) found.address = "House address is required";
     if (!hasCoordinates(form) || locationIsStale(form)) found.location = "Tap “Find this address” (or “Use my current location” if you are at the care address) so we know where to send the care team";
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      setChecked(true);
+      return;
+    }
     const body = orderBody(form.idempotencyKey, draft, form, choices, selected.price.total_kobo);
     if (!body) return;
     create.mutate(body, {
@@ -118,9 +124,18 @@ const PackageCheckout: React.FC = () => {
       gap={20}
       footer={
         <View style={{ gap: theme.spacing.sm }}>
-          {hasErrors ? (
-            // The fields with a problem can be far above the Pay button: say so here, where the finger is.
-            <Text variant="small" center color={theme.colors.secondary} accessibilityRole="alert">
+          {hasErrors || checked ? (
+            // The fields with a problem can be far above the Pay button: say so here, where the finger is. Once shown, the line
+            // keeps its place (hidden when everything is filled) so the Pay button does not jump.
+            <Text
+              variant="small"
+              center
+              color={theme.colors.secondary}
+              accessibilityRole={hasErrors ? "alert" : undefined}
+              accessibilityElementsHidden={!hasErrors}
+              importantForAccessibility={hasErrors ? "auto" : "no-hide-descendants"}
+              style={hasErrors ? undefined : { opacity: 0 }}
+            >
               Some details are missing. Scroll up to the fields marked in red.
             </Text>
           ) : null}
@@ -175,9 +190,9 @@ const PackageCheckout: React.FC = () => {
       <ChipSelect label="When should care start?" options={days} value={form.startsOn} onChange={(startsOn) => set({ startsOn })} />
 
       <Heading>Where do you need care?</Heading>
-      <Select label="State" required placeholder="Select" options={STATES} value={form.state} onChange={(v) => set({ state: v }, "state")} error={errors.state} />
-      <Input label="City" required placeholder="e.g. Ikeja" value={form.city} onChangeText={(v) => set({ city: v }, "city")} error={errors.city} />
-      <Input label="House Address" required placeholder="Street, number, landmark" value={form.address} onChangeText={(v) => set({ address: v }, "address")} error={errors.address} />
+      <Select label="State" required placeholder="Select" options={STATES} value={form.state} onChange={(v) => set({ state: v }, "state")} error={errors.state} reserveErrorSpace={checked} />
+      <Input label="City" required placeholder="e.g. Ikeja" value={form.city} onChangeText={(v) => set({ city: v }, "city")} error={errors.city} reserveErrorSpace={checked} />
+      <Input label="House Address" required placeholder="Street, number, landmark" value={form.address} onChangeText={(v) => set({ address: v }, "address")} error={errors.address} reserveErrorSpace={checked} />
       <VisitLocationCard draft={form} patch={(fields) => patch(fields)} error={errors.location} onResolved={() => setErrors((prev) => ({ ...prev, location: undefined }))} />
 
       <Heading>How do you want to pay?</Heading>
