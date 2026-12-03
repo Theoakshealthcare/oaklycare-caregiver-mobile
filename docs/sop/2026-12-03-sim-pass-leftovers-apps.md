@@ -29,7 +29,7 @@
 | CG-K | caregiver | About Us and FAQs open `oaklycare.com` in the in-app browser; Terms opens from sign-up (`c06`). All five pages (terms, privacy, cookies, about, faq) return 200. DNS works. Privacy and Cookies were checked by HTTP only, not opened in the app. | `c06`, `c14`, `c15` |
 | CG-O | caregiver | A series offer says "Accepting commits you to all 6 visit days." (single day: "...to this visit day."); single offers show nothing. | `c18` |
 | CG-S | caregiver | A follow-up note prefills the parent's title and the title is optional ("Title (optional)"). | `c23` |
-| CG-T | caregiver | The clock-out timer reads the start from the server after a reload when the booking carries it (`visit_day.actual_start_time` for a series day). **Backend gap:** an ordinary booking's response has no `actual_start_time`, so there it still falls back to the remembered start. Seen: clock-out on a visit started outside the app completes and shows the review screen. | `c24`, `c25` |
+| CG-T | caregiver | The clock-out timer reads the start from the server after a reload when the booking carries it. **Backend gap (corrected by [sim pass 2](2026-12-03-sim-pass-2-caregiver.md), M-2):** the live API returns no `actual_start_time` at all, neither in a series day's `visit_day` nor on an ordinary booking, so after a reload the timer and the short-visit warning are missing in both cases and the app falls back to the remembered start. Seen: clock-out on a visit started outside the app completes and shows the review screen. | `c24`, `c25` |
 
 ## Owner can change (the lead's defaults)
 
@@ -42,7 +42,7 @@ CG-A slide copy; CG-B and CG-C wording; CG-AA format ("Nurse visit • 3 Dec 202
 | CG-D (number pad) | The simulator uses the Mac keyboard, so no on-screen number pad appears. **Needs a real phone.** |
 | CG-R | Not re-checked (placeholder glitch needs the specific state). |
 | CG-AC | Grace has an active plan, so the empty Active list never showed; Jest covers it. The Completed tab's empty state was seen (`c16`). |
-| CG-T, ordinary booking | Needs backend: `actual_start_time` in `BookingResponse`. |
+| CG-T, series day and ordinary booking | Needs backend: `actual_start_time` in `BookingResponse` and in `visit_day` (sim pass 2, M-2). |
 | CG-K Privacy and Cookies | HTTP 200 only. |
 | SP-23 toast | API calls proven, toast not captured. |
 | 17 Pro | Device access was never granted, so everything ran on the 375 pt mini. |

@@ -139,6 +139,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     fontSize: theme.sizes.body,
     color: theme.colors.text,
+    // Explicit, so a placeholder never inherits the visit-code field's letter spacing (iOS reuses the native view).
+    letterSpacing: 0,
   },
   inputWithLeftIcon: {
     paddingLeft: 8,
