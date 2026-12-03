@@ -3,13 +3,21 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## App fixes before the first test APK (2026-12-03, branch `fix/apps-pass-2-before-apk`, [SOP](../sop/2026-12-03-apk-app-fixes.md))
+- [x] Patient: SP2-03 (package visit "Included in your package"), SP2-04 (failed Pay scrolls to the first error), SP2-05 (step 1 error lines reserved), SP2-06 (package page back to the top after a cancel), SP2-07 (Back from a paid renewal goes to My packages), SP2-08 (Contact support keeps the booking)
+- [x] Patient: AND-02 (FallGuard draft read again on focus), AND-03 (Home banner and quick row grow with large text; copy kept clear of the art)
+- [x] Caregiver: L-1 (setup step 1 prefilled), L-3 ("Day N of M" kept together), L-4 (Contact header), L-6 (recovery wording), L-8 (FAQs hidden), I-1 (wallet and bank refetch on focus and foreground, spinner only on a pull)
+- [x] Seen on iOS (iPhone 17 Pro and 375 pt) against a scratch API; screenshots `docs/captures/apk-app-fixes/`; Jest for every touched file
+- [ ] **Android not run** (owner: no emulator): AND-02 and AND-03 are Jest plus iOS only; check them on the test APK at 1.5x text
+- [ ] "Confirm new password" seen in Jest only (the reset code is stored hashed); patient recovery wording parity with L-6 (follow-up)
+
 ## Second verification pass: patient app and admin console (2026-12-03, branch `fix/sim-pass-2-patient-admin`, [SOP](../sop/2026-12-03-sim-pass-2-patient-admin.md))
 - [x] Patient on the iPhone 17 Pro and a 375 pt iPhone 13 mini: sign-up, forgot password success, package renew / cancel / unfilled place, checkout, SP-09 card, chat, FallGuard full run, vitals, reschedule one visit; screenshots `docs/captures/sim-pass-2-patient-admin/`
 - [x] Patient on an Android emulator (debug build): login, booking to Payment Details, package wizard and checkout, FallGuard, hardware Back, 1.5x text
 - [x] Admin console: 33 routes at 1440 / 820 / 375 as Super Admin, six more roles at 1440, read-only mode, pay-weights save, refund raise and finance limit flows; no money or permission defect
 - [x] Fixed: FallGuard review detour (Jest only), checkout footer line, staffing filter overflow at 375 px, Android hardware Back in FallGuard (re-shown)
-- [ ] Owner decisions: reschedule sheet "You paid" line for a package visit (SP2-03), who may read prices (ADM2-03), Finance price requests (ADM2-04), delete-account wording (legal)
-- [ ] Open Low items: SP2-04 to SP2-08, AND-02, AND-03, ADM2-02, 07, 08, 10; re-walk SP2-01 on a simulator; Android on a physical phone (real GPS, notification prompt)
+- [ ] Owner decisions: ~~reschedule sheet "You paid" line for a package visit (SP2-03)~~ (done, see "App fixes before the first test APK"), who may read prices (ADM2-03), Finance price requests (ADM2-04), delete-account wording (legal)
+- [ ] Open Low items: ~~SP2-04 to SP2-08, AND-02, AND-03~~ (fixed, see "App fixes before the first test APK"), ADM2-02, 07, 08, 10; re-walk SP2-01 on a simulator; Android on a physical phone (real GPS, notification prompt)
 
 ## Simulator-pass leftovers, apps half (2026-12-03, branch `fix/apps-sim-pass-leftovers`, [SOP](../sop/2026-12-03-sim-pass-leftovers-apps.md))
 - [x] Patient: SP-20 checkout keeps a cleared error's line, SP-21 vital chart starts at the first reading, SP-23 forgot-password walk, vital report "Ready" wording
@@ -550,7 +558,7 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 - [x] Fixed: CG-R (placeholder letter spacing; Jest test)
 - [ ] Backend M-1: drop the sibling package slot from the bookings list and notifications (CG-N was fixed on Home only)
 - [ ] Backend M-2: `actual_start_time` in `BookingResponse` and `visit_day` (clock-out timer and the short-visit warning are missing after a reload)
-- [ ] Low: step 1 prefill after Back (L-1), payslip PDF repeats the visit code (L-2), 375 pt series-card wrap (L-3), Contact Us header (L-4), "Visit day moved" names nothing (L-5); owner wording and art: L-6 to L-8
+- [ ] Low: payslip PDF repeats the visit code (L-2), "Visit day moved" names nothing (L-5), L-7; L-1, L-3, L-4, L-6, L-8 and I-1 fixed (see "App fixes before the first test APK")
 - [ ] **Android: not run** (the owner said not to launch the emulator); push and push taps, photo and licence upload, Gemini and the microphone are not seen on a simulator
 
 ## Patient app: simulator pass (2026-12-02, branch `fix/patient-sim-pass-1`)
