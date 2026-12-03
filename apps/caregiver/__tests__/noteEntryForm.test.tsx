@@ -16,9 +16,11 @@ jest.mock("../src/hooks/use-navigation", () => ({
 }));
 jest.mock("../src/components/back/HeaderBack", () => ({ __esModule: true, default: () => null }));
 
+// The saved notes the screen lists; a test that needs one sets it.
+const mockNotes: { value: unknown[] } = { value: [] };
 jest.mock("../src/hooks/queries", () => ({
   useBooking: () => ({ data: undefined }),
-  useNotes: () => ({ data: [] }),
+  useNotes: () => ({ data: mockNotes.value }),
 }));
 jest.mock("expo-audio", () => ({
   useAudioRecorder: () => ({ prepareToRecordAsync: async () => {}, record: () => {}, stop: async () => {}, uri: null }),
@@ -37,6 +39,7 @@ describe("Typed visit note form", () => {
     jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   });
   afterEach(async () => {
+    mockNotes.value = [];
     jest.restoreAllMocks();
     await resetOfflineQueue();
     await session.signOut();
@@ -97,6 +100,30 @@ describe("Typed visit note form", () => {
     await waitFor(() => expect(createNote).toHaveBeenCalledTimes(2));
     expect(createNote.mock.calls[0][3]?.clientEntryId).toBe(createNote.mock.calls[1][3]?.clientEntryId);
     await waitFor(() => expect(screen.queryByTestId("note-queue-list")).toBeNull());
+  });
+
+  it("a follow-up prefills the note's title, the title is optional, and an emptied title keeps the note's (CG-S)", async () => {
+    mockNotes.value = [{ id: "n1", title: "Morning visit", content: "Took breakfast well.", created_at: "2026-11-08T09:00:00", addendum_to_id: null }];
+    await render();
+    await fireEvent.press(await screen.findByTestId("booking-note-follow-up-n1"));
+    expect(screen.getByPlaceholderText("Note title").props.value).toBe("Morning visit");
+    expect(screen.getByText("Title (optional)")).toBeTruthy();
+    await fireEvent.changeText(screen.getByPlaceholderText("Note title"), "");
+    await fireEvent.changeText(screen.getByPlaceholderText("Write your note here"), "Placeholder follow-up");
+    await fireEvent.press(screen.getByText("Save Note"));
+    await waitFor(() =>
+      expect(createNote).toHaveBeenCalledWith("b1", "Morning visit", "Placeholder follow-up", expect.objectContaining({ addendumToId: "n1" })),
+    );
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it("Cancel follow-up takes the prefilled title away again", async () => {
+    mockNotes.value = [{ id: "n1", title: "Morning visit", content: "Took breakfast well.", created_at: "2026-11-08T09:00:00", addendum_to_id: null }];
+    await render();
+    await fireEvent.press(await screen.findByTestId("booking-note-follow-up-n1"));
+    await fireEvent.press(screen.getByTestId("note-follow-up-cancel"));
+    expect(screen.getByPlaceholderText("Note title").props.value).toBe("");
+    expect(screen.getByText("Title")).toBeTruthy();
   });
 
   it("restores a title and note left by the previous run and says they are not saved", async () => {
