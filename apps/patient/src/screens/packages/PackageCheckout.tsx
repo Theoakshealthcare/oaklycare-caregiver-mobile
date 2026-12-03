@@ -136,7 +136,7 @@ const PackageCheckout: React.FC = () => {
               importantForAccessibility={hasErrors ? "auto" : "no-hide-descendants"}
               style={hasErrors ? undefined : { opacity: 0 }}
             >
-              Some details are missing. Scroll up to the fields marked in red.
+              Check the fields marked in red.
             </Text>
           ) : null}
           <Button title={`Pay ${formatKobo(selected.price.total_kobo)}`} onPress={pay} loading={create.isPending} />

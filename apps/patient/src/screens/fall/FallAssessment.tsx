@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { StackScreenProps } from "@react-navigation/stack";
 import type React from "react";
 import { useEffect, useMemo, useReducer, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { BackHandler, StyleSheet, View } from "react-native";
 
 import { messageForError } from "@/src/api/errors";
 import DobView from "@/src/components/fall/DobView";
@@ -119,6 +119,24 @@ const Runner: React.FC<{ config: FgConfig; initial: RunnerState; navigation: Pro
     ? { name: me.patient.emergency_contact_name ?? "my emergency contact", phone: me.patient.emergency_contact_phone }
     : null;
 
+  const goBack = () => {
+    if (state.stage === "welcome" && state.welcome === 0) return navigation.goBack();
+    if (state.stage === "welcome") return dispatch({ type: "welcomeBack" });
+    if (safety) return setSafety(false);
+    dispatch({ type: "back" });
+  };
+
+  // Android's Back button does what the on-screen Back does (one question back). It used to leave the questionnaire from any
+  // question. While the urgent screen or a dialog is up it keeps its normal job.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (showUrgent || dialog) return false;
+      goBack();
+      return true;
+    });
+    return () => subscription.remove();
+  });
+
   if (showUrgent) {
     return (
       <UrgentFlow
@@ -177,13 +195,6 @@ const Runner: React.FC<{ config: FgConfig; initial: RunnerState; navigation: Pro
         setDialog("message" in failure ? failure.message : messageForError(error));
       },
     });
-  };
-
-  const goBack = () => {
-    if (state.stage === "welcome" && state.welcome === 0) return navigation.goBack();
-    if (state.stage === "welcome") return dispatch({ type: "welcomeBack" });
-    if (safety) return setSafety(false);
-    dispatch({ type: "back" });
   };
 
   const itemId = stepItemId(state.step);

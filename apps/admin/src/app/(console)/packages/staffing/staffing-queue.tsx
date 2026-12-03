@@ -56,7 +56,7 @@ export function StaffingQueue() {
           {notice}
         </p>
       ) : null}
-      <div className="flex items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
         <label htmlFor="staffing-status">Status</label>
         <Select
           id="staffing-status"
