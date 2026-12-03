@@ -515,8 +515,8 @@ describe("AddVitals (manual entry)", () => {
   it("saves a heart rate for the patient, recorded by the caregiver, then marks the row saved", async () => {
     await openEntry("heart_rate");
     await fireEvent.changeText(screen.getByTestId("entry-value"), "82");
-    await waitFor(() => expect(screen.getByText("Update Heart Rate")).toBeTruthy());
-    await fireEvent.press(screen.getByText("Update Heart Rate"));
+    await waitFor(() => expect(screen.getByText("Save Reading")).toBeTruthy());
+    await fireEvent.press(screen.getByText("Save Reading"));
     await waitFor(() =>
       expect(createSpy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -537,7 +537,7 @@ describe("AddVitals (manual entry)", () => {
   it("does not send an invalid reading and says why", async () => {
     await openEntry("heart_rate");
     await fireEvent.changeText(screen.getByTestId("entry-value"), "abc");
-    await fireEvent.press(screen.getByText("Update Heart Rate"));
+    await fireEvent.press(screen.getByText("Save Reading"));
     expect(await screen.findByTestId("entry-error")).toHaveTextContent("Enter a number for heart rate.");
     expect(createSpy).not.toHaveBeenCalled();
   });
@@ -547,7 +547,7 @@ describe("AddVitals (manual entry)", () => {
     await openEntry("blood_pressure");
     await fireEvent.changeText(screen.getByTestId("entry-systolic"), "300");
     await fireEvent.changeText(screen.getByTestId("entry-diastolic"), "20");
-    await fireEvent.press(screen.getByText("Update Blood Pressure"));
+    await fireEvent.press(screen.getByText("Save Reading"));
     expect(await screen.findByTestId("entry-error")).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId("entry-systolic"), "120");
     expect(screen.queryByTestId("entry-error")).toBeNull();
@@ -557,7 +557,7 @@ describe("AddVitals (manual entry)", () => {
     await openEntry("blood_pressure");
     await fireEvent.changeText(screen.getByTestId("entry-systolic"), "120");
     await fireEvent.changeText(screen.getByTestId("entry-diastolic"), "80");
-    await fireEvent.press(screen.getByText("Update Blood Pressure"));
+    await fireEvent.press(screen.getByText("Save Reading"));
     await waitFor(() => expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ vital_type: "blood_pressure", value: "120/80", unit: "mmHg" }), expect.anything()));
   });
 
@@ -566,7 +566,7 @@ describe("AddVitals (manual entry)", () => {
     await fireEvent.press(screen.getByTestId("unit-mmol/L"));
     await fireEvent.press(screen.getByTestId("context-FBS"));
     await fireEvent.changeText(screen.getByTestId("entry-value"), "5.5");
-    await fireEvent.press(screen.getByText("Update Blood Glucose"));
+    await fireEvent.press(screen.getByText("Save Reading"));
     await waitFor(() => expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ vital_type: "blood_glucose", value: "5.5", unit: "mmol/L", notes: "FBS" }), expect.anything()));
   });
 
@@ -574,7 +574,7 @@ describe("AddVitals (manual entry)", () => {
     await openEntry("temperature");
     await fireEvent.press(screen.getByTestId("unit-°F"));
     await fireEvent.changeText(screen.getByTestId("entry-value"), "98.6");
-    await fireEvent.press(screen.getByText("Update Temperature"));
+    await fireEvent.press(screen.getByText("Save Reading"));
     await waitFor(() => expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ value: "98.6", unit: "°F" }), expect.anything()));
   });
 
@@ -582,7 +582,7 @@ describe("AddVitals (manual entry)", () => {
     createSpy.mockRejectedValue(ACCESS_DENIED);
     await openEntry("sleep_duration");
     await fireEvent.changeText(screen.getByTestId("entry-value"), "6.5");
-    await fireEvent.press(screen.getByText("Update Sleep Duration"));
+    await fireEvent.press(screen.getByText("Save Reading"));
     expect(await screen.findByTestId("entry-error")).toHaveTextContent(/while a visit with the patient is in progress/);
     expect(screen.getByTestId("entry-close")).toBeTruthy();
   });
@@ -591,7 +591,7 @@ describe("AddVitals (manual entry)", () => {
     createSpy.mockRejectedValue(new ApiError(400, { detail: "Placeholder refusal" }, "Placeholder refusal wording"));
     await openEntry("respiratory_rate");
     await fireEvent.changeText(screen.getByTestId("entry-value"), "16");
-    await fireEvent.press(screen.getByText("Update Respiratory Rate"));
+    await fireEvent.press(screen.getByText("Save Reading"));
     expect(await screen.findByTestId("entry-error")).toHaveTextContent(/Placeholder refusal/);
   });
 
@@ -599,7 +599,7 @@ describe("AddVitals (manual entry)", () => {
     createSpy.mockRejectedValueOnce(new ApiError(0, null, "offline")).mockResolvedValue(vital({}));
     await openEntry("respiratory_rate");
     await fireEvent.changeText(screen.getByTestId("entry-value"), "16");
-    await fireEvent.press(screen.getByText("Update Respiratory Rate"));
+    await fireEvent.press(screen.getByText("Save Reading"));
     await waitFor(() => expect(screen.queryByTestId("entry-close")).toBeNull());
     expect(screen.getByTestId("entry-hint-respiratory_rate")).toHaveTextContent("Saved on this phone, will sync");
     await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2)); // the queue tried again straight away (still due)

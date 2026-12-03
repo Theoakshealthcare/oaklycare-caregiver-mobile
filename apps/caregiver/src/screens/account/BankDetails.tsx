@@ -108,7 +108,7 @@ const BankForm: React.FC<{ hasAccount: boolean; onSaved: (account: BankAccount) 
         }}
       />
       <Input
-        label="Enter Account Details"
+        label="Account number"
         value={number}
         keyboardType="number-pad"
         maxLength={10}

@@ -133,6 +133,9 @@ describe("Care plans hub: Assigned tab", () => {
     const list = jest.spyOn(carePlansService, "listPlans").mockResolvedValue({ items: [] });
     await renderHub();
     expect(await screen.findByText("No active care plans")).toBeTruthy();
+    // CG-AC: the list holds only clients of a live visit, so the hint says that (not "create one").
+    expect(screen.getByText("Plans for clients you are visiting now appear here.")).toBeTruthy();
+    expect(screen.queryByText(/Create one for a client/)).toBeNull();
 
     await fireEvent.changeText(screen.getByTestId("plans-search"), "zzz");
     expect(await screen.findByText("No plans match")).toBeTruthy();

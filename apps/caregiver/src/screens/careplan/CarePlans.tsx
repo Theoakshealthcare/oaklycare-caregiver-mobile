@@ -144,6 +144,9 @@ const TemplateCard: React.FC<{ template: CarePlanTemplateItem; onPreview: () => 
 );
 
 /** The hub: Assigned / Templates, search, and "Create New Care Plan" (nurses). */
+/** The empty Active list: the server lists plans only for clients this carer is visiting now (CG-AC). */
+export const ACTIVE_PLANS_HINT = "Plans for clients you are visiting now appear here.";
+
 const CarePlans: React.FC<Props> = ({ route }) => {
   const { navigation } = useNavigation();
   const bookingId = route.params?.bookingId;
@@ -178,7 +181,8 @@ const CarePlans: React.FC<Props> = ({ route }) => {
         <EmptyState
           icon="clipboard"
           title={status === "active" ? "No active care plans" : "No completed care plans"}
-          hint={canAuthor && status === "active" ? "Create one for a client you are visiting." : "Plans for your current clients appear here."}
+          // The server lists plans only for clients of a live visit, so a plan this nurse wrote can vanish after the visit (CG-AC).
+          hint={status === "active" ? ACTIVE_PLANS_HINT : "Plans for your current clients appear here."}
         />
       );
     }
