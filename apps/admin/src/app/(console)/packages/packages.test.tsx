@@ -327,6 +327,13 @@ describe("Package staffing queue", () => {
     expect(screen.getAllByText("Unfilled").length).toBeGreaterThan(0);
   });
 
+  it("lets the filter row wrap, so it does not push the page wider than a phone screen", async () => {
+    stubFetch({ [`GET ${API}/staffing-queue`]: () => jsonResponse(STAFFING) });
+    render(withAuth(READER, <StaffingQueue />));
+    await screen.findAllByText("Unfilled");
+    expect(screen.getByLabelText("Status").parentElement).toHaveClass("flex-wrap");
+  });
+
   it("offers the slot to a chosen caregiver with a reason, through the booking assign action, never forced", async () => {
     const calls = stubFetch({
       [`GET ${API}/staffing-queue`]: () => jsonResponse(STAFFING),
