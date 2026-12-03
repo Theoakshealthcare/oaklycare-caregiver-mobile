@@ -14,6 +14,7 @@
 | `app/(console)/packages/catalogue/page.tsx`, `pay-weights/page.tsx` | `<RequirePermission anyOf={PACKAGES_PRICING_READ}>`: other roles get "You don't have access to this page". |
 | `lib/nav.ts` | The two items use `anyOf: ["pricing.read"]`; Prices stays on `bookings.read`. Comments corrected. |
 | `lib/prices.ts` | Comment corrected (it said there is no `pricing.read`). |
+| `lib/admin-auth-contract.ts` | `KNOWN_PERMISSIONS` (the console's hand-kept copy of the backend's `ALL_PERMISSIONS`; the OpenAPI spec carries no permission strings, so regenerating `packages/api-client` does not update it) gains `pricing.read` and the missing `refunds.approve_above_limit`. |
 
 No API-client change: the permission is a string in `/admin/me`'s `permissions`, and the 403 body is the usual `{"detail": "Access denied. Missing permission: pricing.read"}` (captured live in the backend guide).
 
@@ -21,6 +22,7 @@ No API-client change: the permission is a string in `/admin/me`'s `permissions`,
 
 - Tests first, failing before the change: `components/side-nav.test.tsx` (Support sees Prices but not the two items; Operations sees both) and `app/(console)/packages/packages.test.tsx` (both pages: `bookings.read` only gives the no-access page, `pricing.read` opens them).
 - Locally: those two files (38 passed), `pnpm typecheck`, `pnpm lint` for `apps/admin`. CI runs the rest.
+- CI then caught two older tests that encoded the old rule: `lib/format.test.ts` (every nav permission must be in `KNOWN_PERMISSIONS`) and `lib/packages.test.ts` (the Packages group for `bookings.read`). Both now state ADM2-03; 43 passed locally. Lesson: a permission change also touches `admin-auth-contract.ts` and the nav tests in `lib/`, not only the page and side-nav tests.
 
 ## Operate / roll back
 
