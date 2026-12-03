@@ -8,6 +8,7 @@ import { ErrorState, LoadingState } from "@/src/components/account/StateViews";
 import Text from "@/src/components/ui/text";
 import { theme } from "@/src/constants/theme";
 import { useBankAccount, useWallet } from "@/src/hooks/queries";
+import { useRefetchOnFocus } from "@/src/hooks/useRefetchOnFocus";
 import useNavigation from "@/src/hooks/use-navigation";
 import {
   formatKobo,
@@ -71,6 +72,7 @@ const Wallet: React.FC = () => {
     void wallet.refetch();
     void bank.refetch();
   };
+  useRefetchOnFocus(refresh);
 
   const content = () => {
     if (wallet.isError && !wallet.data) return <ErrorState error={wallet.error} onRetry={() => void wallet.refetch()} />;

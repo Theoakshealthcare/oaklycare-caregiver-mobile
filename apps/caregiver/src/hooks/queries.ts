@@ -164,7 +164,8 @@ export function useCaregiverProfile() {
 
 export function useWallet() {
   const enabled = useSignedIn();
-  return useQuery({ queryKey: queryKeys.wallet, queryFn: walletService.getWallet, enabled });
+  // "always": back in the app, the balance and a Finance decision on the payout account show at once, however fresh the copy (I-1).
+  return useQuery({ queryKey: queryKeys.wallet, queryFn: walletService.getWallet, enabled, refetchOnWindowFocus: "always" });
 }
 
 export function useWalletTransactions(month: string) {
@@ -194,7 +195,7 @@ export function useBookingEarningRow(booking: Booking | undefined) {
 /** `null` data means no account is saved yet (404), not an error. */
 export function useBankAccount() {
   const enabled = useSignedIn();
-  return useQuery({ queryKey: queryKeys.bankAccount, queryFn: walletService.getBankAccount, enabled });
+  return useQuery({ queryKey: queryKeys.bankAccount, queryFn: walletService.getBankAccount, enabled, refetchOnWindowFocus: "always" });
 }
 
 /** The bank list changes rarely (the backend caches it for a day), so keep it for the session. */
