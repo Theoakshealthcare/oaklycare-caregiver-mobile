@@ -6,6 +6,7 @@ import {
   dayLabel,
   progressLabel,
   seriesFinished,
+  seriesCommitment,
   seriesOfferLine,
   seriesOfferOf,
   visitDayOf,
@@ -78,6 +79,9 @@ describe("an offer for a whole series", () => {
     expect(series).toEqual({ visitDays: 30, minutesPerDay: 240, startDate: "2030-01-01", endDate: "2030-01-30" });
     expect(seriesOfferLine(series)).toBe("30 visit days, 4 h each");
     expect(seriesOfferLine({ ...series, visitDays: 1, minutesPerDay: 90 })).toBe("1 visit day, 1.5 h each");
+    // CG-O: the offer says what accepting commits the carer to.
+    expect(seriesCommitment(series)).toBe("Accepting commits you to all 30 visit days.");
+    expect(seriesCommitment({ ...series, visitDays: 1 })).toBe("Accepting commits you to this visit day.");
   });
 
   it("is null for an ordinary offer, and the home offer carries it when the booking is a series", () => {

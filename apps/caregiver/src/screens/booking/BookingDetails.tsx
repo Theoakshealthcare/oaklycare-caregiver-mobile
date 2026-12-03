@@ -13,7 +13,7 @@ import { globalStyles } from "@/src/constants/styles";
 import { theme } from "@/src/constants/theme";
 import { useBooking, useBookingEarningRow } from "@/src/hooks/queries";
 import { packageOf, PACKAGE_COMMITMENT } from "@/src/booking/packageModel";
-import { dayLabel, progressLabel, seriesOfferLine, visitDayOf } from "@/src/visit/seriesModel";
+import { dayLabel, progressLabel, seriesCommitment, seriesOfferLine, visitDayOf } from "@/src/visit/seriesModel";
 import { useOfferActions } from "@/src/hooks/useOfferActions";
 import type { ScreenParamLists } from "@/src/navigation/Navigations";
 import type { Booking, Offer } from "@/src/services/booking.service";
@@ -85,6 +85,10 @@ const OfferDetails: React.FC<{ offer: Offer }> = ({ offer }) => (
     {offer.package ? (
       <Text variant="small" weight="medium" color={theme.colors.primary} style={{ marginTop: theme.spacing.md }} testID="package-commitment">
         {PACKAGE_COMMITMENT}
+      </Text>
+    ) : offer.series ? (
+      <Text variant="small" weight="medium" color={theme.colors.primary} style={{ marginTop: theme.spacing.md }} testID="series-commitment">
+        {seriesCommitment(offer.series)}
       </Text>
     ) : null}
     <Text variant="small" color={theme.colors.textLight} style={{ marginTop: theme.spacing.md }}>
