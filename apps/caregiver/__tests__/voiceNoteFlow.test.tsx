@@ -98,12 +98,13 @@ afterEach(() => {
 });
 
 describe("voice notes off (the default)", () => {
-  it("shows no consent step, no language choice and no upload, and keeps the old message", async () => {
+  it("shows no consent step, no language choice, no mic and no upload, and calls the page 'Visit notes' (CG-Q)", async () => {
     mockMode = "off";
     await render();
     expect(screen.queryByTestId("consent-card")).toBeNull();
     expect(screen.queryByTestId("language-en")).toBeNull();
-    expect(screen.getByText(/Voice recordings are not transcribed yet/)).toBeTruthy();
+    expect(screen.queryByTestId("mic-button")).toBeNull();
+    expect(screen.getByText("Visit notes")).toBeTruthy();
     expect(service.calls).toEqual([]); // off: not even a read
   });
 });

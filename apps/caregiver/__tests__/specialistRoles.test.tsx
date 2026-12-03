@@ -1,12 +1,15 @@
-import { screen } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import React from "react";
+import { Alert } from "react-native";
 
-import DocumentsChecklist, { documentStatusLabel } from "../src/components/setup/DocumentsChecklist";
+import DocumentsChecklist, { canUploadFromStatus, documentStatusLabel } from "../src/components/setup/DocumentsChecklist";
 import { mapHome } from "../src/home/homeModel";
 import { caregiverService, buildDocumentForm } from "../src/services/caregiver.service";
 import { serviceName } from "../src/utils/labels";
 import { renderWithClient } from "../test-utils/carePlanHarness";
 import { session } from "../src/auth";
+
+jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
 
 describe("role names", () => {
   it("names each provider's visit with the catalogue's words, never 'Nurse' for another role", () => {
@@ -75,6 +78,30 @@ describe("documents checklist", () => {
     expect(screen.getByText("Physiotherapist: Not accepted: upload it again")).toBeTruthy();
     expect(screen.getByText("Caregiver: Not needed")).toBeTruthy();
     expect(screen.getByText("blurry.pdf: Unreadable")).toBeTruthy();
+  });
+
+  it("offers an upload for a required licence that is missing or refused, and sends it for that role (CG-J)", async () => {
+    jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    jest.spyOn(caregiverService, "getMyDocuments").mockResolvedValue({
+      documents: [],
+      requirements: [
+        { service_type: "physiotherapist", label: "Physiotherapist", licence_required: true, licence_label: "Physiotherapy practising licence", status: "missing" },
+        { service_type: "nurse", label: "Nurse", licence_required: true, licence_label: "Nursing practising licence", status: "pending" },
+        { service_type: "caregiver", label: "Caregiver", licence_required: false, licence_label: "Care certificate or reference (optional)", status: "missing" },
+      ],
+    } as never);
+    const picker = jest.requireMock("expo-document-picker").getDocumentAsync as jest.Mock;
+    picker.mockResolvedValue({ canceled: false, assets: [{ uri: "file:///c/p.pdf", name: "p.pdf", mimeType: "application/pdf" }] });
+    const upload = jest.spyOn(caregiverService, "uploadDocument").mockResolvedValue({ id: "d2", document_name: "p.pdf" } as never);
+    await renderWithClient(<DocumentsChecklist />);
+    expect(await screen.findByTestId("status-upload-physiotherapist")).toBeTruthy();
+    expect(screen.queryByTestId("status-upload-nurse")).toBeNull(); // waiting for review: nothing to do
+    expect(screen.queryByTestId("status-upload-caregiver")).toBeNull(); // optional
+    await fireEvent.press(screen.getByTestId("status-upload-physiotherapist"));
+    await waitFor(() =>
+      expect(upload).toHaveBeenCalledWith({ uri: "file:///c/p.pdf", name: "p.pdf", mimeType: "application/pdf" }, "license", { serviceType: "physiotherapist" }),
+    );
+    expect(canUploadFromStatus({ licence_required: true, status: "rejected" })).toBe(true);
   });
 
   it("has words for every status", () => {

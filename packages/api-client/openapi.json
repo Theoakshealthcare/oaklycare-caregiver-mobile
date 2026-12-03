@@ -1197,15 +1197,30 @@
               "title": "Month"
             },
             "description": "Payslip month in YYYY-MM format"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(csv|pdf)$",
+              "description": "csv (default): released earnings only. pdf: every earning of the month by status, with payouts (CG-X)",
+              "default": "csv",
+              "title": "Format"
+            },
+            "description": "csv (default): released earnings only. pdf: every earning of the month by status, with payouts (CG-X)"
           }
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "CSV (released earnings) or, with format=pdf, the PDF payslip",
             "content": {
               "application/json": {
                 "schema": {}
-              }
+              },
+              "text/csv": {},
+              "application/pdf": {}
             }
           },
           "422": {
@@ -5748,7 +5763,7 @@
               "schema": {
                 "anyOf": [
                   {
-                    "$ref": "#/components/schemas/app__schemas__care_package__CancelIn"
+                    "$ref": "#/components/schemas/PackageCancelIn"
                   },
                   {
                     "type": "null"
@@ -5885,7 +5900,7 @@
               "schema": {
                 "anyOf": [
                   {
-                    "$ref": "#/components/schemas/app__schemas__care_package__CancelIn"
+                    "$ref": "#/components/schemas/PackageCancelIn"
                   },
                   {
                     "type": "null"
@@ -5957,7 +5972,7 @@
               "schema": {
                 "anyOf": [
                   {
-                    "$ref": "#/components/schemas/app__schemas__care_package__CancelIn"
+                    "$ref": "#/components/schemas/PackageCancelIn"
                   },
                   {
                     "type": "null"
@@ -11908,7 +11923,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__admin_booking__CancelIn"
+                "$ref": "#/components/schemas/CancelIn"
               }
             }
           }
@@ -18075,6 +18090,17 @@
               }
             ],
             "title": "Caregiver Name"
+          },
+          "pending_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "an admin's offer still waiting for the caregiver's answer; null when none"
           }
         },
         "type": "object",
@@ -22699,6 +22725,56 @@
           "caregiver_assigned"
         ],
         "title": "CancelBookingResponse"
+      },
+      "CancelIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason"
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "patient_request",
+              "no_supply",
+              "caregiver_no_show",
+              "safety",
+              "duplicate",
+              "other"
+            ],
+            "title": "Reason Code"
+          },
+          "refund": {
+            "type": "string",
+            "enum": [
+              "full",
+              "partial",
+              "none"
+            ],
+            "title": "Refund"
+          },
+          "refund_amount_kobo": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Amount Kobo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "reason_code",
+          "refund"
+        ],
+        "title": "CancelIn"
       },
       "CancelPolicyOut": {
         "properties": {
@@ -32638,6 +32714,26 @@
         ],
         "title": "OrderVerifyOut"
       },
+      "PackageCancelIn": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "why (optional for the patient)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PackageCancelIn"
+      },
       "PackageLabelOut": {
         "properties": {
           "order_id": {
@@ -35278,6 +35374,39 @@
           "reason"
         ],
         "title": "PayoutUnfreezeIn"
+      },
+      "PendingOfferOut": {
+        "properties": {
+          "caregiver_id": {
+            "type": "string",
+            "title": "Caregiver Id"
+          },
+          "caregiver_name": {
+            "type": "string",
+            "title": "Caregiver Name",
+            "description": "shortened (\"Ada O.\") unless the admin has people.pii"
+          },
+          "offered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Offered At",
+            "description": "when the admin made the offer (naive UTC)"
+          },
+          "offered_by": {
+            "type": "string",
+            "title": "Offered By",
+            "description": "the admin who made it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "caregiver_id",
+          "caregiver_name",
+          "offered_at",
+          "offered_by"
+        ],
+        "title": "PendingOfferOut",
+        "description": "An admin's \"Offer to caregiver\" still waiting for the caregiver's answer (ADM-12). Null when there is none: no offer by hand,\nor the caregiver answered it, or someone took the booking. Read it before offering again."
       },
       "PlanAdminOut": {
         "properties": {
@@ -38741,6 +38870,17 @@
             "type": "string",
             "title": "Label"
           },
+          "pending_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "an admin's offer still waiting for the caregiver's answer; null when none"
+          },
           "unstaffed_days": {
             "type": "integer",
             "title": "Unstaffed Days",
@@ -40146,6 +40286,16 @@
           "waiting_minutes": {
             "type": "integer",
             "title": "Waiting Minutes"
+          },
+          "pending_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingOfferOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -41898,56 +42048,6 @@
         ],
         "title": "_Price"
       },
-      "app__schemas__admin_booking__CancelIn": {
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 2000,
-            "title": "Reason"
-          },
-          "reason_code": {
-            "type": "string",
-            "enum": [
-              "patient_request",
-              "no_supply",
-              "caregiver_no_show",
-              "safety",
-              "duplicate",
-              "other"
-            ],
-            "title": "Reason Code"
-          },
-          "refund": {
-            "type": "string",
-            "enum": [
-              "full",
-              "partial",
-              "none"
-            ],
-            "title": "Refund"
-          },
-          "refund_amount_kobo": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "exclusiveMinimum": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Refund Amount Kobo"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "reason",
-          "reason_code",
-          "refund"
-        ],
-        "title": "CancelIn"
-      },
       "app__schemas__admin_booking__CandidateList": {
         "properties": {
           "items": {
@@ -42132,26 +42232,6 @@
           "created_at"
         ],
         "title": "AttemptOut"
-      },
-      "app__schemas__care_package__CancelIn": {
-        "properties": {
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason",
-            "description": "why (optional for the patient)"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "CancelIn"
       },
       "app__schemas__care_package__PriceOut": {
         "properties": {

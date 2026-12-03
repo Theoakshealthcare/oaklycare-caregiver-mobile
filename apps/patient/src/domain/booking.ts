@@ -73,6 +73,18 @@ export function needsPayment(booking: Pick<Booking, "status" | "paymentStatus">)
 }
 
 /**
+ * Paid, and the caregiver search ended with nobody (`dispatch_state` "unmatched"): the detail says the money is safe and offers
+ * Contact support and Cancel for a full refund (SP-09, owner 2026-12-02; the server refunds every naira of such a cancel, test
+ * `test_cancelling_a_paid_booking_nobody_was_found_for_refunds_every_naira`). Oakly may still find someone, so it is not final.
+ */
+export function noCaregiverFound(booking: Pick<Booking, "status" | "dispatchState" | "paymentStatus">): boolean {
+  return booking.status === "pending" && booking.paymentStatus === "paid" && booking.dispatchState === "unmatched";
+}
+
+/** SP-09: the two sentences the detail shows for `noCaregiverFound` (owner's wording). */
+export const NO_CAREGIVER_FOUND_TEXT = "We couldn't find a caregiver for this time. Your money is safe.";
+
+/**
  * One plain sentence for where a booking is. `status` comes first: `dispatch_state` is never cleared on a cancelled
  * booking (it can still read "dispatching"), so it only matters while the booking is `pending` and paid.
  */

@@ -5786,6 +5786,8 @@ export interface components {
             caregiver_id: string | null;
             /** Caregiver Name */
             caregiver_name: string | null;
+            /** @description an admin's offer still waiting for the caregiver's answer; null when none */
+            pending_offer?: components["schemas"]["PendingOfferOut"] | null;
         };
         /**
          * AdminTemplate
@@ -7612,6 +7614,23 @@ export interface components {
             /** Caregiver Assigned */
             caregiver_assigned: boolean;
             refund?: components["schemas"]["RefundSummary"] | null;
+        };
+        /** CancelIn */
+        CancelIn: {
+            /** Reason */
+            reason: string;
+            /**
+             * Reason Code
+             * @enum {string}
+             */
+            reason_code: "patient_request" | "no_supply" | "caregiver_no_show" | "safety" | "duplicate" | "other";
+            /**
+             * Refund
+             * @enum {string}
+             */
+            refund: "full" | "partial" | "none";
+            /** Refund Amount Kobo */
+            refund_amount_kobo?: number | null;
         };
         /** CancelPolicyOut */
         CancelPolicyOut: {
@@ -11400,6 +11419,14 @@ export interface components {
             outcome: string;
             order: components["schemas"]["OrderOut"];
         };
+        /** PackageCancelIn */
+        PackageCancelIn: {
+            /**
+             * Reason
+             * @description why (optional for the patient)
+             */
+            reason?: string | null;
+        };
         /**
          * PackageLabelOut
          * @description The care package slot or visit a child booking staffs (null for every ordinary booking). A slot's child has ``slot_id`` and
@@ -12440,6 +12467,31 @@ export interface components {
              * @default false
              */
             write_off_shortfall: boolean;
+        };
+        /**
+         * PendingOfferOut
+         * @description An admin's "Offer to caregiver" still waiting for the caregiver's answer (ADM-12). Null when there is none: no offer by hand,
+         *     or the caregiver answered it, or someone took the booking. Read it before offering again.
+         */
+        PendingOfferOut: {
+            /** Caregiver Id */
+            caregiver_id: string;
+            /**
+             * Caregiver Name
+             * @description shortened ("Ada O.") unless the admin has people.pii
+             */
+            caregiver_name: string;
+            /**
+             * Offered At
+             * Format: date-time
+             * @description when the admin made the offer (naive UTC)
+             */
+            offered_at: string;
+            /**
+             * Offered By
+             * @description the admin who made it
+             */
+            offered_by: string;
         };
         /** PlanAdminOut */
         PlanAdminOut: {
@@ -13857,6 +13909,8 @@ export interface components {
             waiting_minutes: number;
             /** Label */
             label: string;
+            /** @description an admin's offer still waiting for the caregiver's answer; null when none */
+            pending_offer?: components["schemas"]["PendingOfferOut"] | null;
             /**
              * Unstaffed Days
              * @description month 1: whole days since its first visit day with nobody on it (the term is extended by them)
@@ -14481,6 +14535,7 @@ export interface components {
             queue_reason: "address_check" | "unmatched" | "sla_breached";
             /** Waiting Minutes */
             waiting_minutes: number;
+            pending_offer?: components["schemas"]["PendingOfferOut"] | null;
         };
         /** UnmatchedList */
         UnmatchedList: {
@@ -15138,23 +15193,6 @@ export interface components {
             /** Credit Kobo */
             credit_kobo: number;
         };
-        /** CancelIn */
-        app__schemas__admin_booking__CancelIn: {
-            /** Reason */
-            reason: string;
-            /**
-             * Reason Code
-             * @enum {string}
-             */
-            reason_code: "patient_request" | "no_supply" | "caregiver_no_show" | "safety" | "duplicate" | "other";
-            /**
-             * Refund
-             * @enum {string}
-             */
-            refund: "full" | "partial" | "none";
-            /** Refund Amount Kobo */
-            refund_amount_kobo?: number | null;
-        };
         /** CandidateList */
         app__schemas__admin_booking__CandidateList: {
             /** Items */
@@ -15214,14 +15252,6 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-        };
-        /** CancelIn */
-        app__schemas__care_package__CancelIn: {
-            /**
-             * Reason
-             * @description why (optional for the patient)
-             */
-            reason?: string | null;
         };
         /** PriceOut */
         app__schemas__care_package__PriceOut: {
@@ -16187,6 +16217,8 @@ export interface operations {
             query: {
                 /** @description Payslip month in YYYY-MM format */
                 month: string;
+                /** @description csv (default): released earnings only. pdf: every earning of the month by status, with payouts (CG-X) */
+                format?: string;
             };
             header?: never;
             path?: never;
@@ -16194,13 +16226,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description CSV (released earnings) or, with format=pdf, the PDF payslip */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": unknown;
+                    "text/csv": unknown;
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */
@@ -19477,7 +19511,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["app__schemas__care_package__CancelIn"] | null;
+                "application/json": components["schemas"]["PackageCancelIn"] | null;
             };
         };
         responses: {
@@ -19572,7 +19606,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["app__schemas__care_package__CancelIn"] | null;
+                "application/json": components["schemas"]["PackageCancelIn"] | null;
             };
         };
         responses: {
@@ -19621,7 +19655,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["app__schemas__care_package__CancelIn"] | null;
+                "application/json": components["schemas"]["PackageCancelIn"] | null;
             };
         };
         responses: {
@@ -23316,7 +23350,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__schemas__admin_booking__CancelIn"];
+                "application/json": components["schemas"]["CancelIn"];
             };
         };
         responses: {

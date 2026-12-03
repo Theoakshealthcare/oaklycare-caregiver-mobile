@@ -1,3 +1,5 @@
+import { formatDate, formatDateTime } from "./format";
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** "2026-11-08" in the phone's own time zone. */
@@ -35,12 +37,13 @@ export function ordinal(n: number): string {
   return `${n}${suffix}`;
 }
 
-/** The field text Figma draws: "March 20th 10:00 am". */
+/**
+ * A picked slot in the app's one date format, the one lists and details use: "10 Dec 2026, 9:00 AM" ("10 Dec 2026" with no time).
+ * SP-12 (owner, 2026-12-02): it was Figma's "December 10th 9:00 am", so the picker and the summary read differently from the rest.
+ */
 export function formatSlot(date: string, time: string): string {
   const d = toLocalDate(date, time || "00:00");
-  const hour = d.getHours();
-  const clock = `${hour % 12 === 0 ? 12 : hour % 12}:${pad(d.getMinutes())} ${hour < 12 ? "am" : "pm"}`;
-  return `${MONTH_NAMES[d.getMonth()]} ${ordinal(d.getDate())}${time ? ` ${clock}` : ""}`;
+  return time ? formatDateTime(d.toISOString()) : formatDate(d.toISOString());
 }
 
 /**

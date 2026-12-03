@@ -1,5 +1,5 @@
-import { type CaregiverTransaction } from "../src/services/wallet.service";
-import { buildPayslipText, sharePayslip } from "../src/wallet/payslip";
+import { walletService } from "../src/services/wallet.service";
+import { sharePayslip } from "../src/wallet/payslip";
 
 const mockCreate = jest.fn();
 const mockWrite = jest.fn();
@@ -18,90 +18,40 @@ jest.mock("expo-sharing", () => ({
   shareAsync: (...args: unknown[]) => mockShare(...args),
 }));
 
-// Noon UTC keeps the calendar day the same in every time zone the tests may run in.
-const tx = (over: Partial<CaregiverTransaction>): CaregiverTransaction => ({
-  id: "t1",
-  type: "earning",
-  amount: 4000000,
-  status: "pending_clearance",
-  bank_name: null,
-  account_number: null,
-  account_name: null,
-  reference: null,
-  narration: "Visit AAAA1111",
-  created_at: "2026-11-07T12:00:00",
-  updated_at: "2026-11-07T12:00:00",
-  available_at: "2026-11-08T12:00:00",
-  ...over,
-});
+const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]); // "%PDF-"
 
-const MONTH = [
-  tx({ id: "a", status: "successful", amount: 5500000, narration: "Visit PAID0001", available_at: null }),
-  tx({ id: "b", status: "pending_clearance", narration: "Visit PEND0002" }),
-  tx({ id: "c", status: "held", narration: "Visit HELD0003", available_at: null }),
-  tx({ id: "d", status: "voided", amount: 1000000, narration: "Visit VOID0004", available_at: null }),
-  tx({ id: "e", type: "withdrawal", status: "successful", amount: 2000000, narration: "Weekly payout", bank_name: "Placeholder Bank", account_number: "0000000000" }),
-];
-
-describe("buildPayslipText", () => {
-  const text = buildPayslipText("2026-11", MONTH);
-
-  it("names the month and lists every status, pending and held included", () => {
-    expect(text).toContain("Oakly payslip: November 2026");
-    for (const heading of ["AVAILABLE", "PENDING", "UNDER REVIEW", "CANCELLED", "PAYOUTS TO YOUR BANK"]) {
-      expect(text).toContain(heading);
-    }
-    for (const visit of ["Visit PAID0001", "Visit PEND0002", "Visit HELD0003", "Visit VOID0004"]) {
-      expect(text).toContain(visit);
-    }
-  });
-
-  it("gives a count and a total per section", () => {
-    expect(text).toContain("AVAILABLE  (1, ₦55,000.00)");
-    expect(text).toContain("PENDING  (1, ₦40,000.00)");
-    expect(text).toContain("UNDER REVIEW  (1, ₦40,000.00)");
-    expect(text).toContain("PAYOUTS TO YOUR BANK  (1, ₦20,000.00)");
-  });
-
-  it("explains what pending and under review mean, and when pending money arrives", () => {
-    expect(text).toMatch(/Oakly is reviewing these visits before they are paid/);
-    expect(text).toMatch(/Available from /);
-  });
-
-  it("is plain readable text, not a CSV header", () => {
-    expect(text).not.toMatch(/^Date,Amount/);
-    expect(text.endsWith("\n")).toBe(true);
-  });
-
-  it("leaves out sections that have no rows", () => {
-    const only = buildPayslipText("2026-11", [MONTH[1] as CaregiverTransaction]);
-    expect(only).toContain("PENDING");
-    expect(only).not.toContain("UNDER REVIEW");
-    expect(only).not.toContain("PAYOUTS TO YOUR BANK");
-  });
-});
-
-describe("sharePayslip", () => {
+describe("sharePayslip (CG-X: the server's PDF)", () => {
   beforeEach(() => {
+    jest.restoreAllMocks();
     jest.clearAllMocks();
     mockIsAvailable.mockResolvedValue(true);
     mockShare.mockResolvedValue(undefined);
   });
 
-  it("saves the text to the cache and opens the share sheet on it", async () => {
-    await sharePayslip("2026-11", MONTH);
+  it("fetches the month's PDF from the server, saves the bytes to the cache and opens the share sheet on a .pdf", async () => {
+    const get = jest.spyOn(walletService, "getPayslipPdf").mockResolvedValue(PDF);
+    await sharePayslip("2026-11");
+    expect(get).toHaveBeenCalledWith("2026-11");
     expect(mockCreate).toHaveBeenCalledWith({ overwrite: true });
-    expect(mockWrite).toHaveBeenCalledWith(buildPayslipText("2026-11", MONTH));
-    expect(mockShare).toHaveBeenCalledWith("file:///cache/payslip_2026-11.txt", {
-      mimeType: "text/plain",
-      UTI: "public.plain-text",
+    expect(mockWrite).toHaveBeenCalledWith(PDF);
+    expect(mockShare).toHaveBeenCalledWith("file:///cache/payslip_2026-11.pdf", {
+      mimeType: "application/pdf",
+      UTI: "com.adobe.pdf",
       dialogTitle: "Payslip November 2026",
     });
   });
 
-  it("explains when this device cannot share files", async () => {
+  it("explains when this device cannot share files, before asking the server", async () => {
+    const get = jest.spyOn(walletService, "getPayslipPdf").mockResolvedValue(PDF);
     mockIsAvailable.mockResolvedValue(false);
-    await expect(sharePayslip("2026-11", MONTH)).rejects.toThrow("Sharing isn't available on this device.");
+    await expect(sharePayslip("2026-11")).rejects.toThrow("Sharing isn't available on this device.");
+    expect(get).not.toHaveBeenCalled();
+    expect(mockShare).not.toHaveBeenCalled();
+  });
+
+  it("a server failure reaches the caller and nothing is shared", async () => {
+    jest.spyOn(walletService, "getPayslipPdf").mockRejectedValue(new Error("boom"));
+    await expect(sharePayslip("2026-11")).rejects.toThrow("boom");
     expect(mockShare).not.toHaveBeenCalled();
   });
 });

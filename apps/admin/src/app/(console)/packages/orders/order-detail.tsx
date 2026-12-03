@@ -7,6 +7,7 @@ import * as React from "react";
 
 import { useAuth } from "@/components/auth-provider";
 import { SlotAssignDialog } from "@/components/slot-assign-dialog";
+import { PendingOfferNote } from "@/components/pending-offer";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -164,7 +165,11 @@ function StaffingCard({ o, onDone }: { o: OrderDetail; onDone: (n: string) => vo
                         <td className="px-3 py-2">{providerLabel(s.provider_kind, s.ordinal)}</td>
                         <td className="px-3 py-2">
                           <StatusBadge value={s.status} />
-                          <p className="mt-1 text-xs text-muted-foreground">{SLOT_STATUS_HINT[s.status]}</p>
+                          {s.pending_offer ? (
+                            <PendingOfferNote offer={s.pending_offer} />
+                          ) : (
+                            <p className="mt-1 text-xs text-muted-foreground">{SLOT_STATUS_HINT[s.status]}</p>
+                          )}
                         </td>
                         <td className="px-3 py-2">{s.caregiver_name ?? "—"}</td>
                         <td className="px-3 py-2">

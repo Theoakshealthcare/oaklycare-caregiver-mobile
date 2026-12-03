@@ -532,7 +532,7 @@ describe("bookings (real backend calls, answered with captured bodies)", () => {
       for (const heading of ["Where do you need Care ?", "Contact Details", "Preference"]) expect(screen.getByText(heading)).toBeTruthy();
       expect(screen.getByText("My Mother")).toBeTruthy();
       expect(screen.getByText("1 hour 30 minutes")).toBeTruthy();
-      expect(screen.getByText(/^\w+ 15th 8:00 pm$/)).toBeTruthy();
+      expect(screen.getByText(/^15 \w{3} \d{4}, 8:00 PM$/)).toBeTruthy(); // SP-12: the one date format
       expect(screen.getByText("ada.placeholder@example.com")).toBeTruthy();
       // Several choices read as one line each, in the list's order, however they were ticked.
       expect(screen.getByText("Walking assistance, Wound dressing")).toBeTruthy();

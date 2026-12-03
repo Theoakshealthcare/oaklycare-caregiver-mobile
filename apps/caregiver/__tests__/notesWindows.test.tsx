@@ -65,7 +65,7 @@ describe("visit notes: the add window", () => {
     await render();
     expect(screen.getByTestId("note-form")).toBeTruthy();
     expect(screen.getByTestId("note-save-bar")).toBeTruthy();
-    expect(screen.getByTestId("mic-button")).toBeTruthy();
+    expect(screen.queryByTestId("mic-button")).toBeNull(); // voice notes off here: no mic at all (CG-Q)
     expect(screen.queryByTestId("notes-window-banner")).toBeNull();
   });
 

@@ -29,8 +29,8 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 ## Admin console: verification pass (2026-12-02, branch `fix/admin-verification-pass-1`, [SOP](../sop/2026-12-02-verification-pass-admin.md))
 - [x] Every built page and its dialogs walked in Chromium at 1440 and 820 px as Super Admin, Finance, Operations and Read-only Analyst against a local API (180+ shots in `docs/captures/sim-pass-admin/`)
 - [x] Fixed: recurring booking visit days on the booking page (ADM-07), tables widening the page at tablet width (ADM-10), and 8 Low text/label defects (ADM-01 to ADM-06, ADM-08, ADM-09)
-- [ ] **Decision:** Read-only Analyst can open nothing (ADM-11)
-- [ ] **Backend field:** show a pending manual offer on staffing / unmatched rows (ADM-12)
+- [x] **Decision:** Read-only Analyst can open nothing (ADM-11): owner 2026-12-02 "give it reads"; `bookings.read` + `people.read` granted (backend#118), `payments.read` / `caregivers.read` wait for PII masking on those endpoints
+- [x] **Backend field:** show a pending manual offer on staffing / unmatched rows (ADM-12): backend#118 + console, see "Sim-pass decisions" below
 - [ ] Low list ADM-13 to ADM-30 (labels from the backend timeline and history, catalogue message, rounding wording, prices a11y name, refund by code, ...)
 - [ ] **Not verified:** real Paystack and the send jobs, e-mail delivery, Safari/Firefox, screen reader, 375 px, the Verification / Support / Clinical Reviewer roles page by page
 
@@ -525,12 +525,20 @@ Owner decisions (2026-11-07): move the old app into the monorepo on SDK 57, copi
 ## Caregiver app: simulator pass (2026-12-02, branch `fix/caregiver-sim-pass-1`)
 - [x] Every caregiver screen walked on iPhone 17 Pro (code-default flags) and the main ones on iPhone 16e (APK `preview` flags: KYC api, voice notes live) against a local API with seeded data ([SOP](../sop/2026-12-02-sim-pass-caregiver.md), screenshots `docs/captures/sim-pass-caregiver/`); no screen broken, no sample data
 - [x] Fixed: accept refusals show the server's reason (not "not approved"), series earning says how many days it covers (card and Job Details), Home availability switch looks on when on (iOS), select sheets clear the home indicator in brand teal, earnings list does not repeat the visit code, three copy slips
-- [ ] Owner decisions: licence-less role at sign-up (CG-J), mic when voice notes are off and whether the APK ships live voice notes (CG-Q), consent page wording (CG-H), payslip as PDF (CG-X)
-- [ ] Backend: KYC `provider_available` ignores missing Dojah config (CG-AB); sibling package-slot offer stays listed after one is held (CG-N)
+- [x] Owner decisions 2026-12-02: CG-J, CG-Q, CG-X built (see "Sim-pass decisions" below); the `preview` profile keeps `VOICE_NOTES=live`
+- [ ] Consent page wording (CG-H): legal, open
+- [x] Backend: CG-AB and CG-N fixed in backend#118
 - [ ] Not verified: real Paystack, real push, Dojah's hosted page, voice recording, Android, VoiceOver, a real phone, a 375 pt phone, legal pages (DNS down)
 
 ## Patient app: simulator pass (2026-12-02, branch `fix/patient-sim-pass-1`)
 - [x] Every patient screen walked on iPhone 17 Pro and the main ones on iPhone 16e against a local API with seeded data ([SOP](sop/2026-12-02-sim-pass-patient.md), screenshots `docs/captures/sim-pass-patient/`); no screen broken, no sample data
 - [x] Fixed: no Cancel on a recurring booking (Contact support instead), package visit shows no ₦0 amount, package checkout says when details are missing, Contact Us capital, Urgent / report screens colour the status bar strips, whole-booking reschedule buttons visible
-- [ ] Owner decisions: FallGuard v2 score shown or not (SP-07), Delete Account wording (SP-08), what a paid booking with no caregiver found tells the patient (SP-09), sign-up terms wording (SP-10)
+- [x] Owner decisions 2026-12-02: SP-07, SP-08 (interim wording, pending legal), SP-09, SP-10 to SP-12, SP-14 to SP-16, SP-18 built (see "Sim-pass decisions" below); SP-17 closed (not a bug)
+- [ ] Open: SP-13 (FallGuard clinical content), SP-19 (support e-mail)
 - [ ] Not verified: real Paystack, real push, Android, VoiceOver, a real phone, a 375 pt phone, FallGuard Part B/C and submit through the app, package payment return screen
+
+## Sim-pass decisions (2026-12-02, branch `fix/sim-pass-decisions-apps`; backend Theoakshealthcare/backend#118; [SOP](../sop/2026-12-02-sim-pass-decisions-apps.md))
+- [x] Patient: SP-08 Delete Account interim wording (pending legal), SP-09 no-caregiver card (Contact support, Cancel for a full refund), SP-10 "Create Account" terms line, SP-11 "Send Recovery Code", SP-12 one date format, SP-14 date of birth judged when complete, SP-15 dated report file, SP-16 "No notes yet"
+- [x] Caregiver: CG-J licence before Save + upload on the status screen, CG-Q "Visit notes" without a mic when voice notes are off, CG-X server PDF payslip and honest "Ready" page, SP-07 clinician sees the score
+- [x] Admin: ADM-12 pending offer on staffing, order slots and unmatched; refund detail handles a package-order refund (no booking)
+- [ ] Owner: ADM-11 `payments.read` / `caregivers.read` for the analyst after PII masking; SP-08 legal approval and a purge job

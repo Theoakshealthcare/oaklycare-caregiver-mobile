@@ -20,8 +20,8 @@ import { authService } from "@/src/services/auth.service";
 
 type Field = "name" | "email" | "password" | "terms";
 
-/** The Figma terms line says "By tapping Get Started"; change this one word if the owner decides it should name the button. */
-export const TERMS_ACTION = "Get Started";
+/** The terms line names the button the person taps (owner, 2026-12-02, SP-10; Figma said "Get Started"). */
+export const TERMS_ACTION = "Create Account";
 
 const CreateAccount: React.FC = () => {
   const navigation = useNav();
