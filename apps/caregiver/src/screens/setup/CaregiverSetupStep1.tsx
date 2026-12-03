@@ -16,12 +16,12 @@ import Select from "@/src/components/ui/select"
 import HeaderBack from "@/src/components/back/HeaderBack"
 import { globalStyles, FORM_PADDING } from "@/src/constants/styles"
 import Navigation from "@/src/hooks/use-navigation"
-import { caregiverService, type CaregiverProfileStep1 } from "@/src/services/caregiver.service"
-import { useFormOptions } from "@/src/hooks/queries"
+import { caregiverService, type CaregiverProfile, type CaregiverProfileStep1 } from "@/src/services/caregiver.service"
+import { useCaregiverProfile, useFormOptions } from "@/src/hooks/queries"
 import { messageForError } from "@/src/api/errors"
 import { queryKeys } from "@/src/api/keys"
 import { authService } from "@/src/services/auth.service"
-import { PHONE_PREFIX, isPhoneBlank, phoneForSave } from "@/src/utils/phone"
+import { isPhoneBlank, phoneForSave, toPhoneFieldValue } from "@/src/utils/phone"
 
 type Gender = CaregiverProfileStep1["gender"]
 
@@ -30,18 +30,32 @@ const NIGERIAN_STATES = [
   "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue", "Borno", "Cross River", "Delta", "Ebonyi", "Edo", "Ekiti", "Enugu", "Federal Capital Territory", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi", "Kwara", "Lagos", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun", "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara"
 ]
 
+const GENDERS: readonly string[] = ["male", "female", "other"]
+
+/**
+ * What the server already holds for step 1, as the form shows it. After Back from step 2 or an app reload the form opened empty
+ * although the data was saved, and the carer had to type it all again (L-1).
+ */
+export function step1FromProfile(profile: CaregiverProfile | undefined) {
+  const dob = profile?.date_of_birth ?? ""
+  return {
+    date_of_birth: /^\d{4}-\d{2}-\d{2}/.test(dob) ? dob.slice(0, 10) : "",
+    gender: (GENDERS.includes(profile?.gender ?? "") ? profile?.gender : "") as Gender | "",
+    state: profile?.state ?? "",
+    address: profile?.address ?? "",
+    emergency_contact_phone: toPhoneFieldValue(profile?.emergency_contact_phone),
+  }
+}
+
 const CaregiverSetupStep1 = () => {
   const { navigation } = Navigation()
   const queryClient = useQueryClient()
   const { data: formOptions } = useFormOptions()
+  const { data: profile } = useCaregiverProfile()
 
-  const [formData, setFormData] = useState({
-    date_of_birth: "",
-    gender: "" as Gender | "",
-    state: "",
-    address: "",
-    emergency_contact_phone: PHONE_PREFIX,
-  })
+  // What the carer typed wins over what was saved; a field they have not touched shows the saved value (as step 2 does).
+  const [edits, setEdits] = useState<Partial<ReturnType<typeof step1FromProfile>>>({})
+  const formData = { ...step1FromProfile(profile), ...edits }
 
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -49,13 +63,14 @@ const CaregiverSetupStep1 = () => {
     mutationFn: (payload: CaregiverProfileStep1) => caregiverService.updateProfileStep1(payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.verificationStatus })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.caregiverProfile })
       navigation.navigate("CaregiverSetupStep2")
     },
     onError: (error) => Alert.alert("Error", messageForError(error)),
   })
 
   const updateFormData = (field: keyof typeof formData, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
+    setEdits((prev) => ({ ...prev, [field]: value }))
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }))
     }
