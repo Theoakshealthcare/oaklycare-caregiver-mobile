@@ -3,6 +3,14 @@
 The single master checklist for all of Oakly (backend, caregiver app, admin console, WhatsApp
 channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update it there.
 
+## Second verification pass: patient app and admin console (2026-12-03, branch `fix/sim-pass-2-patient-admin`, [SOP](../sop/2026-12-03-sim-pass-2-patient-admin.md))
+- [x] Patient on the iPhone 17 Pro and a 375 pt iPhone 13 mini: sign-up, forgot password success, package renew / cancel / unfilled place, checkout, SP-09 card, chat, FallGuard full run, vitals, reschedule one visit; screenshots `docs/captures/sim-pass-2-patient-admin/`
+- [x] Patient on an Android emulator (debug build): login, booking to Payment Details, package wizard and checkout, FallGuard, hardware Back, 1.5x text
+- [x] Admin console: 33 routes at 1440 / 820 / 375 as Super Admin, six more roles at 1440, read-only mode, pay-weights save, refund raise and finance limit flows; no money or permission defect
+- [x] Fixed: FallGuard review detour (Jest only), checkout footer line, staffing filter overflow at 375 px, Android hardware Back in FallGuard (re-shown)
+- [ ] Owner decisions: reschedule sheet "You paid" line for a package visit (SP2-03), who may read prices (ADM2-03), Finance price requests (ADM2-04), delete-account wording (legal)
+- [ ] Open Low items: SP2-04 to SP2-08, AND-02, AND-03, ADM2-02, 07, 08, 10; re-walk SP2-01 on a simulator; Android on a physical phone (real GPS, notification prompt)
+
 ## Simulator-pass leftovers, apps half (2026-12-03, branch `fix/apps-sim-pass-leftovers`, [SOP](../sop/2026-12-03-sim-pass-leftovers-apps.md))
 - [x] Patient: SP-20 checkout keeps a cleared error's line, SP-21 vital chart starts at the first reading, SP-23 forgot-password walk, vital report "Ready" wording
 - [x] Both: SP-22 lint really runs in CI (root cause: `--if-present` leaks into nested `pnpm eslint`) and the two `react-hooks` errors it hid
