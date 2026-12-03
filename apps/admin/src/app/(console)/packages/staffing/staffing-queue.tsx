@@ -10,6 +10,7 @@ import { Pager } from "@/components/pager";
 import { PendingOfferNote } from "@/components/pending-offer";
 import { SlotAssignDialog } from "@/components/slot-assign-dialog";
 import { StatusBadge } from "@/components/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
@@ -18,6 +19,7 @@ import { formatMinutes, formatNaira, formatWat, humanize } from "@/lib/format";
 import {
   ASSIGNABLE_SLOT_STATUSES,
   ORDERS_PAGE_SIZE,
+  OVERDUE_FILTERS,
   SLOT_ASSIGN,
   SLOT_STATUS_HINT,
   STAFFING_KEY,
@@ -30,12 +32,13 @@ export function StaffingQueue() {
   const { can } = useAuth();
   const mayAssign = can(SLOT_ASSIGN);
   const [status, setStatus] = React.useState("");
+  const [overdue, setOverdue] = React.useState("");
   const [offset, setOffset] = React.useState(0);
   const [assigning, setAssigning] = React.useState<StaffingItem | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const list = useQuery({
-    queryKey: [...STAFFING_KEY, status, offset],
-    queryFn: () => fetchStaffingQueue({ status: status || undefined, offset }),
+    queryKey: [...STAFFING_KEY, status, overdue, offset],
+    queryFn: () => fetchStaffingQueue({ status: status || undefined, overdue: overdue === "" ? undefined : overdue === "true", offset }),
   });
 
   return (
@@ -44,7 +47,8 @@ export function StaffingQueue() {
         <h1 className="text-2xl font-semibold">Package staffing</h1>
         <p className="text-sm text-muted-foreground">
           Care package positions that still need a caregiver, most urgent first: slots nobody accepted come before slots being
-          replaced, then slots still being offered. Assigning offers the whole month to one caregiver, who must accept.
+          replaced, then slots still being offered. Overdue places (nobody took a first-month place within the grace days, and
+          Oakly was alerted) are listed first. Assigning offers the whole month to one caregiver, who must accept.
         </p>
       </div>
       {notice ? (
@@ -70,6 +74,24 @@ export function StaffingQueue() {
             </option>
           ))}
         </Select>
+        <label htmlFor="staffing-overdue" className="ml-4">
+          Overdue
+        </label>
+        <Select
+          id="staffing-overdue"
+          className="w-44"
+          value={overdue}
+          onChange={(e) => {
+            setOverdue(e.target.value);
+            setOffset(0);
+          }}
+        >
+          {OVERDUE_FILTERS.map((f) => (
+            <option key={f.value} value={f.value}>
+              {f.label}
+            </option>
+          ))}
+        </Select>
       </div>
 
       {list.isPending ? (
@@ -84,8 +106,10 @@ export function StaffingQueue() {
           onRetry={() => void list.refetch()}
         />
       ) : list.data.items.length === 0 ? (
-        status ? (
-          <EmptyState title={`No positions are ${status}`} hint="Try another status, or choose All." />
+        overdue === "true" ? (
+          <EmptyState title="No place is overdue" hint="Every first-month place was taken within the grace days, or is still inside them." />
+        ) : status || overdue ? (
+          <EmptyState title={status ? `No positions are ${status}` : "No positions match"} hint="Try another filter, or choose All." />
         ) : (
           <EmptyState title="Every package position has a caregiver" hint="Nothing needs staffing right now. New paid orders appear here until someone accepts." />
         )
@@ -126,7 +150,21 @@ export function StaffingQueue() {
                       <div className="text-xs text-muted-foreground">{s.label.split(": ")[1] ?? s.label}</div>
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">{formatWat(s.first_visit_at)}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{formatMinutes(s.waiting_minutes)}</td>
+                    <td className="px-3 py-2">
+                      <span className="whitespace-nowrap">{formatMinutes(s.waiting_minutes)}</span>
+                      {s.overdue ? (
+                        <div className="mt-1">
+                          <Badge tone="danger">
+                            Overdue: {s.unstaffed_days} {s.unstaffed_days === 1 ? "day" : "days"} unfilled
+                          </Badge>
+                        </div>
+                      ) : s.unstaffed_days > 0 ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {s.unstaffed_days} {s.unstaffed_days === 1 ? "day" : "days"} unfilled
+                        </p>
+                      ) : null}
+                      {s.refund_option_open ? <p className="mt-1 max-w-[12rem] text-xs text-muted-foreground">The patient may now cancel this place for a refund.</p> : null}
+                    </td>
                     <td className="px-3 py-2">
                       <PatientCell patient={s.patient as { full_name?: string | null; phone?: string | null; masked: boolean }} />
                     </td>
