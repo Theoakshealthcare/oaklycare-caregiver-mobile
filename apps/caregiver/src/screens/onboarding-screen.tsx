@@ -136,7 +136,6 @@ const OnboardingScreen = () => {
             title={item.title}
             subtitle={item.subtitle}
             description={item.description}
-            headlineLines={"headlineLines" in item ? item.headlineLines : undefined}
             descriptionLines={item.descriptionLines}
             dotsTop={item.dotsTop}
             image={item.image}
