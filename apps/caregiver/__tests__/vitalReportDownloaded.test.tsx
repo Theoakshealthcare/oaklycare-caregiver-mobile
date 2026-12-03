@@ -27,12 +27,13 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe("Vital Report Downloaded Successfully page", () => {
+describe("Vital Report Ready page", () => {
   it("shows the success title and a Share Report button, and Close goes back", async () => {
     holdReport(PATIENT, "id\n1\n");
     await render(<VitalReportDownloaded {...props()} />);
     expect(screen.getByTestId("report-title")).toHaveTextContent(REPORT_DOWNLOADED_TITLE);
-    expect(REPORT_DOWNLOADED_TITLE).toBe("Vital Report Downloaded Successfully");
+    expect(REPORT_DOWNLOADED_TITLE).toBe("Vital Report Ready");
+    expect(screen.getByText("Tap Share Report to save it or send it.")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("report-close"));
     expect(mockGoBack).toHaveBeenCalled();
   });

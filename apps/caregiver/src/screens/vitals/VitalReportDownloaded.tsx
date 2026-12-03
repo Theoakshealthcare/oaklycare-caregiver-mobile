@@ -16,7 +16,12 @@ import { dropReport, heldReport } from "@/src/vitals/reportStore";
 
 type Props = StackScreenProps<ScreenParamLists, "VitalReportDownloaded">;
 
-export const REPORT_DOWNLOADED_TITLE = "Vital Report Downloaded Successfully";
+/**
+ * "Vital Report Ready". Figma said "Downloaded Successfully", but nothing is saved on the phone until the person shares it, and iOS
+ * does not say whether the share sheet saved it, so the page says the report is ready and what to do (as CG-X for the payslip).
+ */
+export const REPORT_DOWNLOADED_TITLE = "Vital Report Ready";
+export const REPORT_READY_BODY = "Tap Share Report to save it or send it.";
 
 /**
  * The full page after "Download Report" (Figma "Vital - report downloaded"): the shared success look and Share Report, which
@@ -54,6 +59,9 @@ const VitalReportDownloaded: React.FC<Props> = ({ route }) => {
         <View style={{ marginTop: 32, paddingHorizontal: theme.spacing.lg }}>
           <Text variant="page" weight="bold" color={theme.colors.successTitle} center testID="report-title">
             {REPORT_DOWNLOADED_TITLE}
+          </Text>
+          <Text variant="fine" color={theme.colors.textLight} center style={{ marginTop: 12 }}>
+            {REPORT_READY_BODY}
           </Text>
         </View>
       </View>
