@@ -383,6 +383,32 @@ describe("the runner reducer", () => {
     expect(reduce(s, { type: "next" }).step).toBe(itemStep("A4"));
   });
 
+  describe("a question opened from the review screen", () => {
+    const atReview = { ...run([...toFlow, { type: "setDob", dob: "1950-01-01" }, { type: "next" }]), step: "review", trail: [itemStep("C8")] };
+
+    it("Back returns to the review screen", () => {
+      const s = reduce(atReview, { type: "goto", step: itemStep("B3") });
+      expect(s.step).toBe(itemStep("B3"));
+      expect(reduce(s, { type: "back" }).step).toBe("review");
+    });
+
+    it("Next after answering returns to the review screen, not on to the question after it", () => {
+      let s = reduce(atReview, { type: "goto", step: itemStep("B3") });
+      s = reduce(s, { type: "answer", id: "B3", value: 1 });
+      s = reduce(s, { type: "next" });
+      expect(s.step).toBe("review");
+      expect(s.answers.B3).toBe(1);
+    });
+
+    it("Back clears the detour, so a later Next from a normal question walks on in order", () => {
+      let s = reduce(atReview, { type: "goto", step: itemStep("B3") });
+      s = reduce(s, { type: "back" });
+      expect(s.returnTo).toBeUndefined();
+      s = { ...s, step: itemStep("B3") };
+      expect(reduce(s, { type: "next" }).step).toBe(nextStep(config, s.answers, itemStep("B3")));
+    });
+  });
+
   it("resets to the start", () => {
     const saved = run([...toFlow, { type: "setDob", dob: "1950-01-01" }, { type: "next" }, { type: "answer", id: "A1", value: 0 }]);
     expect(reduce(saved, { type: "reset" })).toEqual(initialRunnerState);

@@ -11,6 +11,8 @@ export interface RunnerState {
   welcome: number;
   step: StepId;
   trail: StepId[];
+  /** Set when a question is opened from the review screen: Next goes back there, not on to the question after it. */
+  returnTo?: StepId;
   /** `YYYY-MM-DD` or "" */
   dob: string;
   answers: FgAnswers;
@@ -54,6 +56,7 @@ export function createRunnerReducer(config: FgConfig) {
           const age = ageOn(state.dob, action.today);
           if (age !== null && age < config.minAge) return { ...state, trail: [...state.trail, state.step], step: "referral" };
         }
+        if (state.returnTo) return { ...state, trail: [...state.trail, state.step], step: state.returnTo, returnTo: undefined };
         return { ...state, trail: [...state.trail, state.step], step: nextStep(config, state.answers, state.step) };
       }
       case "back": {
@@ -63,10 +66,11 @@ export function createRunnerReducer(config: FgConfig) {
         const trail = [...state.trail];
         let step = trail.pop() as StepId;
         while (trail.length > 0 && !sequence.has(step) && step !== "referral") step = trail.pop() as StepId;
-        return { ...state, trail, step };
+        return { ...state, trail, step, returnTo: undefined };
       }
       case "goto":
-        return { ...state, trail: [...state.trail, state.step], step: action.step };
+        // Only the review screen detours (its "go back to this question" buttons); anywhere else goto is a plain jump.
+        return { ...state, trail: [...state.trail, state.step], step: action.step, returnTo: state.step === "review" ? "review" : state.returnTo };
       case "reset":
         return initialRunnerState;
     }
