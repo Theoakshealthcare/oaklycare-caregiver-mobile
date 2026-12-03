@@ -93,7 +93,7 @@ describe("Change password screen", () => {
     await submit();
     expect(screen.getByText("Enter your current password")).toBeTruthy();
     expect(screen.getByText("Enter a new password")).toBeTruthy();
-    expect(screen.getByText("Please confirm your new password")).toBeTruthy();
+    expect(screen.getByText("Enter your new password again")).toBeTruthy();
 
     await fill(CURRENT, "short1", "short1");
     await submit();

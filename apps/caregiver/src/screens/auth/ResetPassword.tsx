@@ -57,14 +57,14 @@ const ResetPassword: React.FC<StackScreenProps<ScreenParamLists, 'ResetPassword'
     const next: Record<string, string> = {};
 
     if (!newPassword) {
-      next.password = 'Password is required';
+      next.password = 'Enter a new password';
     } else {
       const weak = weakPasswordMessage(newPassword);
       if (weak) next.password = weak;
     }
 
     if (!confirmPassword) {
-      next.confirm = 'Please confirm your password';
+      next.confirm = 'Enter your new password again';
     } else if (newPassword !== confirmPassword) {
       next.confirm = 'Passwords do not match';
     }

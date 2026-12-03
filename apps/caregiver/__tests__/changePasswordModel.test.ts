@@ -41,7 +41,7 @@ describe("validatePasswordForm", () => {
     expect(validatePasswordForm({ current: "", next: "", confirm: "" })).toEqual({
       current: "Enter your current password",
       new: "Enter a new password",
-      confirm: "Please confirm your new password",
+      confirm: "Enter your new password again",
     });
   });
 

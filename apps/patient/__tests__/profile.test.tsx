@@ -184,7 +184,7 @@ describe("profile (live-shaped)", () => {
       expect(validatePasswordForm({ current: "", next: "", confirm: "" })).toEqual({
         current: "Enter your current password",
         new: "Enter a new password",
-        confirm: "Please confirm your new password",
+        confirm: "Enter your new password again",
       });
       expect(validatePasswordForm({ current: "a", next: "short", confirm: "short" }).new).toBe("Password must be at least 8 characters.");
       expect(validatePasswordForm({ current: "a", next: "aaaaaaaa", confirm: "aaaaaaaa" }).new).toBe("Password is too repetitive.");
