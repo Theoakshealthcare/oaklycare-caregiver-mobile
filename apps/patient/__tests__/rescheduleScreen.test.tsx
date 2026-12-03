@@ -209,12 +209,18 @@ describe("patient reschedule screens", () => {
       const latest = new Date(Date.now() + 28 * 86_400_000);
       const beyond = new Date(latest.getFullYear(), latest.getMonth(), latest.getDate() + 1);
       const now = new Date();
-      // Walk to the month of the day after the last allowed one.
-      let steps = (beyond.getFullYear() - now.getFullYear()) * 12 + beyond.getMonth() - now.getMonth();
+      // Walk to the month of the LAST ALLOWED day. The calendar never pages past it, so when
+      // the last allowed day is a month's final day (e.g. today 3 Dec + 28 days = 31 Dec), the
+      // day after sits in a month the picker cannot reach: that is the rule, not a failure.
+      let steps = (latest.getFullYear() - now.getFullYear()) * 12 + latest.getMonth() - now.getMonth();
       while (steps-- > 0) await press("Next month");
-      expect(screen.getByRole("button", { name: `${monthName(beyond.getMonth())} ${beyond.getDate()}` }).props.accessibilityState.disabled).toBe(true);
       expect(screen.getByRole("button", { name: `${monthName(latest.getMonth())} ${latest.getDate()}` }).props.accessibilityState.disabled).toBe(false);
       expect(screen.getByRole("button", { name: "Next month" }).props.accessibilityState.disabled).toBe(true); // the last month has no month after it
+      if (beyond.getMonth() === latest.getMonth()) {
+        expect(screen.getByRole("button", { name: `${monthName(beyond.getMonth())} ${beyond.getDate()}` }).props.accessibilityState.disabled).toBe(true);
+      } else {
+        expect(screen.queryByRole("button", { name: `${monthName(beyond.getMonth())} ${beyond.getDate()}` })).toBeNull();
+      }
       view.unmount();
     });
   });
