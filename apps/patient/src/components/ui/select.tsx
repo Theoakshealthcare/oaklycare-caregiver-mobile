@@ -52,7 +52,7 @@ const Select: React.FC<SelectProps> = ({ label, required, placeholder = "Select"
           {error}
         </Text>
       ) : reserveErrorSpace ? (
-        <Text variant="small" style={styles.error} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text variant="small" style={styles.error} testID="error-space" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {" "}
         </Text>
       ) : null}
