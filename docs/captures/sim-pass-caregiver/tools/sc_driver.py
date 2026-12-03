@@ -60,7 +60,9 @@ WEBHOOK = "/api/v1/payment/paystack/webhook"
 FG = "/api/v1/fallguard"
 ADDR = {"patient_address": "12 Admiralty Way, Lekki Phase 1", "patient_latitude": 6.4474, "patient_longitude": 3.4723,
         "patient_city": "Lagos", "patient_state": "Lagos"}
-PORT_PAYSTACK, PORT_CTL, PORT_PUSH = 9942, 9943, 9944
+# Ports: SC_PORT_BASE (default 9942) gives Paystack, ctl/checkout and Expo on BASE, BASE+1, BASE+2, so two sessions can run it.
+_BASE = int(os.environ.get("SC_PORT_BASE", "9942"))
+PORT_PAYSTACK, PORT_CTL, PORT_PUSH = _BASE, _BASE + 1, _BASE + 2
 
 
 def zero_answers() -> list:
@@ -541,6 +543,46 @@ def main() -> None:
                           " ORDER BY b.scheduled_date", (f"{cg}@example.com", f"{cg}@example.com"))
             return {"bookings": [{"id": str(r[0]), "code": r[1], "status": r[2], "service": r[3], "at_utc": r[4], "series": r[5],
                                   "package": r[6], "patient": r[7]} for r in rows], "kinds": kinds()}
+        # --- pass 2 (2026-12-03) ---------------------------------------------------------------------------------------------
+        if action == "bankdecide":  # Finance's decision through the REAL admin API (a fresh placeholder admin per call)
+            adm = seed_admin_session(rec, db, env, f"fin{uuid.uuid4().hex[:6]}@example.com")
+            cid = caregiver_id(cg)
+            items = check(rec.http.get("/api/v1/admin/payouts/bank-reviews", headers=H(adm)), "bank reviews")["items"]
+            item = next((i for i in items if str(i["caregiver_id"]) == cid), None)
+            if item is None:
+                return {"error": "no pending review for " + cg}
+            verb = "approve" if arg("decision", "approve") == "approve" else "reject"
+            r = rec.http.post(f"/api/v1/admin/payouts/bank-reviews/{cid}/{verb}", headers=H(adm),
+                              json={"reason": arg("reason", "Placeholder Finance review"), "review_token": item["review_token"]})
+            return {"status_code": r.status_code, "decision": verb}
+        if action == "dayresched":  # the booker moves ONE visit day of a series (REAL patient API); day = 1-based index
+            tp = ptoken(booker_of(bid))
+            days = check(rec.http.get(f"/api/v1/booking/{bid}/visit-days", headers=H(tp)), "visit days")
+            rows = days["visit_days"]
+            day = next(d for d in rows if int(d["day_index"]) == int(arg("day", "2")))
+            new = datetime.fromisoformat(str(day["starts_at"]).replace("Z", "")) + timedelta(hours=float(arg("shift_h", "2")))
+            r = rec.http.post(f"/api/v1/booking/{bid}/visit-days/{day['id']}/reschedule", headers=H(tp),
+                              json={"new_scheduled_date": new.strftime("%Y-%m-%dT%H:%M:00"), "request_id": uuid.uuid4().hex})
+            return {"status_code": r.status_code, "body": r.json() if r.content else None}
+        if action == "chatage":  # SQL (stands in for waiting): the visit ended `h` hours ago, so the 24 h chat window is judged
+            db.run("UPDATE bookings SET actual_end_time = now() at time zone 'utc' - make_interval(mins => %s) WHERE id = %s",
+                   (int(float(arg("h", "25")) * 60), bid))
+            return {"aged": bid}
+        if action == "staleloc":  # SQL (stands in for waiting): the carer's last fix is `h` hours old
+            db.run("UPDATE caregiver_locations SET updated_at = now() at time zone 'utc' - make_interval(mins => %s),"
+                   " location_nudged_at = NULL WHERE caregiver_id = %s", (int(float(arg("h", "7")) * 60), caregiver_id(cg)))
+            return {"stale": cg}
+        if action == "nudge":  # IN-PROCESS: one run of the real location_nudge job body (push goes to the fake Expo)
+            from app.services.location_nudge import nudge_stale_locations
+            s = Session()
+            try:
+                n = nudge_stale_locations(s)
+                s.commit()
+                return {"nudged": n}
+            finally:
+                s.close()
+        if action == "sql1":  # read-only helper for the walk: one scalar
+            return {"value": one(arg("q"))} if arg("q", "").lower().startswith("select") else {"error": "select only"}
         return {"error": "unknown action"}
 
     class Handler(BaseHTTPRequestHandler):
