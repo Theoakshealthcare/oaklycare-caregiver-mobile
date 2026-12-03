@@ -41,7 +41,7 @@ describe("sign-up: the agree line", () => {
   it("opens Terms and Privacy in the in-app browser, never Safari", async () => {
     const safari = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     await render(withClient(<CreateAccount />));
-    await fireEvent.press(screen.getByText("Terms of Services"));
+    await fireEvent.press(screen.getByText("Terms of Service"));
     await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(TERMS_URL, CLOSE_BUTTON));
     await fireEvent.press(screen.getByText("Privacy Policy"));
     await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(PRIVACY_URL, CLOSE_BUTTON));
@@ -50,10 +50,10 @@ describe("sign-up: the agree line", () => {
     expect(safari).not.toHaveBeenCalled();
   });
 
-  it("keeps the sentence word for word", async () => {
+  it("names the Create Account button and says Terms of Service (CG-B)", async () => {
     await render(withClient(<CreateAccount />));
-    expect(screen.getByText(/By tapping Get Started, you agree to our/)).toHaveTextContent(
-      "By tapping Get Started, you agree to our Terms of Services. Learn how we process your data in our Privacy Policy and Cookies Policy",
+    expect(screen.getByText(/By tapping Create Account, you agree to our/)).toHaveTextContent(
+      "By tapping Create Account, you agree to our Terms of Service. Learn how we process your data in our Privacy Policy and Cookies Policy",
     );
   });
 
@@ -61,7 +61,7 @@ describe("sign-up: the agree line", () => {
     await render(withClient(<CreateAccount />));
     await fireEvent.press(screen.getAllByText("Create Account").at(-1)!);
     expect(await screen.findByText("You must agree to the terms")).toBeTruthy();
-    await fireEvent.press(screen.getByText("Terms of Services"));
+    await fireEvent.press(screen.getByText("Terms of Service"));
     await fireEvent.press(screen.getByText("Privacy Policy"));
     // ticking the box clears this error; a link tap must not
     expect(screen.getByText("You must agree to the terms")).toBeTruthy();

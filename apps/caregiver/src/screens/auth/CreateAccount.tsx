@@ -17,8 +17,8 @@ import { messageForError } from '@/src/api/errors';
 import { authService } from '@/src/services/auth.service';
 import { rememberPendingSignIn } from '@/src/auth/pendingSignIn';
 
-/** The Figma terms line says "By tapping Get Started"; change this one word if the owner decides it should name the button. */
-export const TERMS_ACTION = 'Get Started';
+/** The terms line names the button the person taps (CG-B, owner batch 2026-12-03; Figma said "Get Started", as patient SP-10). */
+export const TERMS_ACTION = 'Create Account';
 
 const CreateAccount: React.FC = () => {
   const { navigation } = Navigation();
@@ -171,7 +171,7 @@ const CreateAccount: React.FC = () => {
               <View style={{ flex: 1 }}>
                 <Text variant="fine">
                   {`By tapping ${TERMS_ACTION}, you agree to our `}
-                  <LegalLink page="terms">Terms of Services</LegalLink>.
+                  <LegalLink page="terms">Terms of Service</LegalLink>.
                   {' '}Learn how we process your data in our{' '}
                   <LegalLink page="privacy">Privacy Policy</LegalLink>
                   {' '}and{' '}
