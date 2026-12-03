@@ -8,7 +8,8 @@ channel) lives in the backend repo: `docs/checklist/MASTER_CHECKLIST.md`. Update
 - [x] Patient on an Android emulator (debug build): login, booking to Payment Details, package wizard and checkout, FallGuard, hardware Back, 1.5x text
 - [x] Admin console: 33 routes at 1440 / 820 / 375 as Super Admin, six more roles at 1440, read-only mode, pay-weights save, refund raise and finance limit flows; no money or permission defect
 - [x] Fixed: FallGuard review detour (Jest only), checkout footer line, staffing filter overflow at 375 px, Android hardware Back in FallGuard (re-shown)
-- [ ] Owner decisions: reschedule sheet "You paid" line for a package visit (SP2-03), who may read prices (ADM2-03), Finance price requests (ADM2-04), delete-account wording (legal)
+- [x] Owner decisions 2026-12-03: who may read the catalogue and pay weights (ADM2-03: Super Admin, Operations, Finance via `pricing.read`; console PR on `fix/console-role-scope-and-server-text` + backend#124, [SOP](../sop/2026-12-03-console-role-scope.md)), Finance price requests (ADM2-04: no change)
+- [ ] Owner decisions still open: reschedule sheet "You paid" line for a package visit (SP2-03), delete-account wording (legal)
 - [ ] Open Low items: SP2-04 to SP2-08, AND-02, AND-03, ADM2-02, 07, 08, 10; re-walk SP2-01 on a simulator; Android on a physical phone (real GPS, notification prompt)
 
 ## Simulator-pass leftovers, apps half (2026-12-03, branch `fix/apps-sim-pass-leftovers`, [SOP](../sop/2026-12-03-sim-pass-leftovers-apps.md))

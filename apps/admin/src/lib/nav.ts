@@ -52,9 +52,10 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Package orders", href: "/packages/orders", anyOf: ["bookings.read"], available: true },
       { label: "Package staffing", href: "/packages/staffing", anyOf: ["bookings.read"], available: true },
-      // Reads need bookings.read; changing the catalogue or the weights needs pricing.write, checked on the page.
-      { label: "Package catalogue", href: "/packages/catalogue", anyOf: ["bookings.read"], available: true },
-      { label: "Provider pay weights", href: "/packages/pay-weights", anyOf: ["bookings.read"], available: true },
+      // The catalogue and the pay weights need pricing.read (Super Admin, Operations, Finance; owner decision ADM2-03,
+      // 2026-12-03); changing them needs pricing.write, checked on the page.
+      { label: "Package catalogue", href: "/packages/catalogue", anyOf: ["pricing.read"], available: true },
+      { label: "Provider pay weights", href: "/packages/pay-weights", anyOf: ["pricing.read"], available: true },
     ],
   },
   {
@@ -75,7 +76,7 @@ export const NAV: NavGroup[] = [
       { label: "Earnings", href: "/money/earnings", anyOf: ["payments.read"], available: true },
       { label: "Payouts", href: "/money/payouts", anyOf: ["payments.read"], available: true },
       { label: "Reconciliation", href: "/money/reconciliation", anyOf: ["payments.reconcile"], available: false },
-      // Reads need bookings.read (the backend has no pricing.read); changing prices needs pricing.write, checked on the page.
+      // Reads need bookings.read, so Support keeps this read-only page (ADM2-03); changing prices needs pricing.write.
       { label: "Prices", href: "/money/prices", anyOf: ["bookings.read"], available: true },
     ],
   },
