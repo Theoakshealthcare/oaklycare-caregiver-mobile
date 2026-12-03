@@ -64,7 +64,7 @@ const RecoverPassword: React.FC = () => {
         />
 
         <Button
-          title="Send Recovery Link"
+          title="Send code"
           onPress={handleSendRecoveryLink}
           loading={recover.isPending}
         />

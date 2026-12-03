@@ -12,7 +12,7 @@ import type { Offer } from "@/src/services/booking.service";
 import { formatDuration, formatVisitTime } from "@/src/utils/dates";
 import { serviceName } from "@/src/utils/labels";
 import { PackageBadges } from "@/src/components/booking/BookingBlocks";
-import { seriesOfferLine } from "@/src/visit/seriesModel";
+import { seriesOfferLine, unbreakable } from "@/src/visit/seriesModel";
 
 /** The availability switch when on (see the Switch below): iOS gets its own look, a white knob on a green track. */
 export const AVAILABLE_TRACK = Platform.OS === "ios" ? theme.colors.toast : theme.colors.switchTrack;
@@ -226,7 +226,7 @@ export const AppointmentCard: React.FC<{
               <Feather name="calendar" size={12} /> {visit.when} {"•"} {visit.duration}
             </Text>
             <Text variant="label" weight="medium" color={theme.colors.primary}>
-              {visit.dayLabel ? `${visit.statusLabel} • ${visit.dayLabel}` : visit.statusLabel}
+              {visit.dayLabel ? `${visit.statusLabel} • ${unbreakable(visit.dayLabel)}` : visit.statusLabel}
             </Text>
           </View>
         </Pressable>

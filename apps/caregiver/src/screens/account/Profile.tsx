@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 
-import { ABOUT_URL, FAQ_URL } from "@/src/config/contact";
+import { ABOUT_URL, CARER_FAQ_URL } from "@/src/config/contact";
 import HeaderBack from "@/src/components/back/HeaderBack";
 import Image from "@/src/components/ui/image";
 import Text from "@/src/components/ui/text";
@@ -11,6 +11,8 @@ import { theme } from "@/src/constants/theme";
 import { useCaregiverHome, useMe } from "@/src/hooks/queries";
 import useNavigation from "@/src/hooks/use-navigation";
 import { openPageOrAlert } from "@/src/services/openPageOrAlert";
+
+const faqUrl = CARER_FAQ_URL;
 
 /** FAQs and About us open inside the app; a page that cannot open says so in the app's usual alert. */
 const openInApp = openPageOrAlert;
@@ -106,7 +108,8 @@ const Profile: React.FC = () => {
           <MenuRow icon="credit-card" label="Payment & Earnings" onPress={() => navigation.navigate("Wallet")} />
           {canAuthorCarePlans ? <MenuRow icon="folder" label="Care Plan" onPress={() => navigation.navigate("CarePlans")} /> : null}
           <MenuRow icon="info" label="About Us" onPress={() => openInApp("About Us", ABOUT_URL)} />
-          <MenuRow icon="help-circle" label="FAQs" onPress={() => openInApp("FAQs", FAQ_URL)} />
+          {/* FAQs stays hidden until there is a carer FAQ page: the site's FAQ is the family one (L-8, owner decision 2026-12-03). */}
+          {faqUrl ? <MenuRow icon="help-circle" label="FAQs" onPress={() => openInApp("FAQs", faqUrl)} /> : null}
           <MenuRow icon="lock" label="Security" onPress={() => navigation.navigate("ChangePassword")} />
           <MenuRow icon="phone" label="Contact Us" onPress={() => navigation.navigate("Contact")} />
           <MenuRow icon="file-text" label="Account and Data" onPress={() => navigation.navigate("AccountData")} />

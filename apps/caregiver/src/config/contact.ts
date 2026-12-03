@@ -22,7 +22,11 @@ export function supportUrl(number: string = WHATSAPP_NUMBER): string {
 
 /** Public pages on the Oakly website, opened in the phone's browser. */
 export const ABOUT_URL = "https://www.oaklycare.com/about";
-export const FAQ_URL = "https://www.oaklycare.com/faq";
+/**
+ * The carers' FAQ page. None exists yet (the site's /faq is the family FAQ, "How do I book a caregiver or nurse?"), so the FAQs row
+ * is hidden until the owner supplies one (L-8, decision 2026-12-03). Set the address here and the row comes back.
+ */
+export const CARER_FAQ_URL: string | null = null;
 /** The legal pages (supplied by the owner, 2026-11-08; the Cookies Policy page 2026-11-23). The wording of what a person agrees to lives on these pages, not here. */
 export const TERMS_URL = "https://www.oaklycare.com/terms";
 export const PRIVACY_URL = "https://www.oaklycare.com/privacy";

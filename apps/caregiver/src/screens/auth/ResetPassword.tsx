@@ -106,7 +106,7 @@ const ResetPassword: React.FC<StackScreenProps<ScreenParamLists, 'ResetPassword'
 
         <Input
           label="Confirm New Password"
-          placeholder="Enter New Password"
+          placeholder="Confirm new password"
           value={confirmPassword}
           onChangeText={(t: string) => {
             setConfirmPassword(t);
