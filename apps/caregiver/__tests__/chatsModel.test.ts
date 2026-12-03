@@ -1,4 +1,4 @@
-import { AVATAR_ROW_LIMIT, filterChats, initialOf, listTime } from "../src/chats/chatsModel";
+import { AVATAR_ROW_LIMIT, chatContext, filterChats, initialOf, listTime } from "../src/chats/chatsModel";
 import type { ChatSummary } from "../src/services/chats.service";
 
 const chat = (name: string): ChatSummary =>
@@ -8,6 +8,12 @@ const chat = (name: string): ChatSummary =>
 const sent = (d: Date) => d.toISOString().replace("Z", "");
 
 describe("chats model", () => {
+  it("tells one client's conversations apart by service and visit date (CG-AA)", () => {
+    // A fixed mid-day UTC time, so the local date is the 25th in any time zone from UTC-9 to UTC+13.
+    expect(chatContext({ service_type: "nurse", scheduled_date: "2026-11-25T12:00:00" })).toMatch(/^Nurse visit • 25 Nov 2026$/);
+    expect(chatContext({ service_type: "physiotherapy", scheduled_date: "2026-12-01T12:00:00" })).toContain("1 Dec 2026");
+  });
+
   it("draws the first letter of the name, upper case, with a fallback", () => {
     expect(initialOf("  ada okafor")).toBe("A");
     expect(initialOf("")).toBe("P");
