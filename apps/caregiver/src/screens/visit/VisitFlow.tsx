@@ -26,6 +26,7 @@ import {
   SHORT_VISIT_CONFIRM_MESSAGE,
   stepForStatus,
   submitVisitCode,
+  visitStartOf,
   visitStarts,
 } from "@/src/visit/visitFlow";
 import { partOfDay } from "@/src/home/homeBlocks";
@@ -79,7 +80,8 @@ const VisitFlow: React.FC<Props> = ({ route, navigation, now = Date.now }) => {
       setClockOutOpen(true);
     }
   }, [route.params.clockOut, inProgress]);
-  const elapsed = useElapsed(visitStarts.get(bookingId), clockOutOpen, now);
+  const startedAt = visitStartOf(bookingId, booking);
+  const elapsed = useElapsed(startedAt, clockOutOpen, now);
 
   const goHome = () => navigation.popTo("BottomNavigation", { tab: "home", at: Date.now() });
 
@@ -100,7 +102,7 @@ const VisitFlow: React.FC<Props> = ({ route, navigation, now = Date.now }) => {
           setCompletedShort(
             result.actualEndTime !== null &&
               isShortVisit(
-                result.actualStartTime ? parseBackendDate(result.actualStartTime).getTime() : visitStarts.get(bookingId),
+                result.actualStartTime ? parseBackendDate(result.actualStartTime).getTime() : startedAt,
                 parseBackendDate(result.actualEndTime).getTime(),
                 booking?.duration_hours,
               ),
@@ -145,7 +147,7 @@ const VisitFlow: React.FC<Props> = ({ route, navigation, now = Date.now }) => {
     ]);
 
   /** Under half of the booked time on site: finishing now holds the pay for Finance review, so say so first. */
-  const finishingShort = () => isShortVisit(visitStarts.get(bookingId), now(), booking?.duration_hours);
+  const finishingShort = () => isShortVisit(startedAt, now(), booking?.duration_hours);
 
   const confirmComplete = () => setClockOutOpen(true);
 

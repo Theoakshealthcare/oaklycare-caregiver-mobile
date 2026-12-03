@@ -126,6 +126,24 @@ describe("Complete tap: clock-out dialog", () => {
     expect(screen.getByTestId("dialog-notice")).not.toHaveTextContent(/Finance/);
   });
 
+  it("after a reload, times a recurring visit day from the server's start (CG-T)", async () => {
+    // The app never saw the start (memory empty, as after a reload); the polled booking's current day carries it.
+    mockBooking.value = inProgress({ visit_day: { day_index: 2, days_total: 6, status: "in_progress", actual_start_time: STARTED } });
+    await renderVisit(at("2026-11-08T10:06:00"));
+    await fireEvent.press(await screen.findByText("Complete visit"));
+    expect(screen.getByTestId("dialog-timer")).toHaveTextContent("00:06:00");
+    // 6 minutes of 4 hours is short: the warning comes from the same server start.
+    expect(screen.getByTestId("dialog-notice")).toHaveTextContent(/Finance/);
+  });
+
+  it("prefers the server's start over a stale one the app remembers", async () => {
+    visitStarts.record(BOOKING, "2026-11-07T10:00:00"); // yesterday's day of the series
+    mockBooking.value = inProgress({ actual_start_time: STARTED });
+    await renderVisit(at("2026-11-08T11:00:00"));
+    await fireEvent.press(await screen.findByText("Complete visit"));
+    expect(screen.getByTestId("dialog-timer")).toHaveTextContent("01:00:00");
+  });
+
   it("shows no timer, and no invented one, when the app never saw the start (a visit resumed after a restart)", async () => {
     mockBooking.value = inProgress();
     await renderVisit(at("2026-11-08T10:01:00"));
