@@ -24,6 +24,7 @@ import PackageCancel from "@/src/screens/packages/PackageCancel";
 import PackageCheckout from "@/src/screens/packages/PackageCheckout";
 import PackageConditions from "@/src/screens/packages/PackageConditions";
 import PackageOrder from "@/src/screens/packages/PackageOrder";
+import PackageUnfilledCancel from "@/src/screens/packages/PackageUnfilledCancel";
 import PackagePayment from "@/src/screens/packages/PackagePayment";
 import PackagePlans from "@/src/screens/packages/PackagePlans";
 import PackageStart from "@/src/screens/packages/PackageStart";
@@ -96,6 +97,7 @@ export const APP_SCREENS: ScreenDef[] = [
   { name: "MyPackages", component: MyPackages },
   { name: "PackageOrder", component: PackageOrder },
   { name: "PackageCancel", component: PackageCancel },
+  { name: "PackageUnfilledCancel", component: PackageUnfilledCancel },
   // The details sheet and the cancel dialogs are drawn over the bookings list, as the designs show them.
   { name: "BookingDetails", component: BookingDetails, options: { presentation: "transparentModal", animation: "slide_from_bottom", cardStyle: { backgroundColor: "transparent" } } },
   { name: "CancelBooking", component: CancelBooking, options: { presentation: "transparentModal", animation: "fade", cardStyle: { backgroundColor: "transparent" } } },

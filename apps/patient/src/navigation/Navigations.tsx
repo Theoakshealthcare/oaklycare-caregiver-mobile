@@ -47,6 +47,8 @@ export type ScreenParamLists = {
   PackageOrder: { id: string };
   /** Cancel a package: the server's preview (when care ends, the refund it suggests), an optional reason, confirm. */
   PackageCancel: { id: string };
+  /** Cancel a place nobody took (`slotId`), or the whole package when every place is empty (`slotId: null`): refund, reason, confirm. */
+  PackageUnfilledCancel: { id: string; slotId: string | null };
   BookingDetails: { id: string };
   CancelBooking: { id: string };
   RescheduleBooking: { id: string };
